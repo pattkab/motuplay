@@ -1,0 +1,13 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+plugins {
+    id "com.android.application" version "8.11.1" apply false
+}
+
+rootProject.name = "tiny-wheels-city-rush"
+include ':app'

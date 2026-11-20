@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!78 &1
+TagManager:
+  serializedVersion: 2
+  tags:
+  - Obstacle
+  - Coin
+  - Star
+  - PowerUp
+  - RoadSegment
+  - BusStop
+  - Checkpoint
+  - Opponent
+  layers:
+  - Default
+  - TransparentFX
+  - Ignore Raycast
+  -
+  - Water
+  - UI
+  -
+  -
+  - Vehicles
+  - Obstacles
+  - Collectibles
+  - Road
+  - Props

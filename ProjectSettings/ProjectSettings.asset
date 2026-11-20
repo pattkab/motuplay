@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 26
+  productGUID: 94b7e88c03fa4a9b83e6012c4187f5d2
+  AndroidProfiler: 0
+  defaultScreenOrientation: 1
+  targetDevice: 2
+  useOnDemandResources: 0
+  accelerometerFrequency: 60
+  companyName: Potentia Motus Games
+  productName: 'Tiny Wheels: City Rush'
+  defaultCursor: {fileID: 0}
+  cursorHotspot: {x: 0, y: 0}
+  m_SplashScreenBackgroundColor: {r: 0.168, g: 0.776, b: 0.988, a: 1}
+  defaultScreenWidth: 1080
+  defaultScreenHeight: 2160
+  defaultScreenWidthWeb: 720
+  defaultScreenHeightWeb: 1280
+  m_RenderingPath: 1
+  m_MobileRenderingPath: 1
+  activeColorSpace: 1
+  m_ApplicationBundleIdentifier: com.potentiamotus.tinywheelscityrush
+  bundleVersion: 1.0.0
+  AndroidBundleVersionCode: 1
+  androidMinSdkVersion: 24
+  androidTargetSdkVersion: 35
+  iOSLaunchScreenType: 0
+  iOSManualSafeAreaBehavior: 1

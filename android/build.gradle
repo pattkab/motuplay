@@ -1,0 +1,11 @@
+allprojects {
+    layout.buildDirectory.set(file("/tmp/tinywheels_build/${project.name}"))
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+tasks.register('clean', Delete) {
+    delete file("/tmp/tinywheels_build")
+}
