@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Street Food Tycoon — MotuPlay Arcade</title>
+  <meta name="motuplay:game-id" content="street-food-tycoon">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 9/14; background: #1E293B; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); touch-action: manipulation; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    .interactive { pointer-events: auto; }
+    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .hidden { display: none !important; }
+    h1 { font-size: 32px; font-weight: 900; color: #F59E0B; text-transform: uppercase; }
+    .btn { background: #EAB308; color: #0F172A; border: none; padding: 14px 32px; font-size: 18px; font-weight: 900; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(234,179,8,0.4); }
+    .btn:active { transform: scale(0.95); }
+    .hud { padding: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { background: rgba(0,0,0,0.6); padding: 8px 14px; border-radius: 16px; font-weight: 800; font-size: 14px; border: 1px solid rgba(255,255,255,0.1); }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="gameCanvas" width="480" height="720"></canvas>
+    <div class="ui-layer">
+      <div class="hud interactive">
+        <div class="badge">💰 <span id="hud-coins">0</span></div>
+        <div class="badge">🍽️ SERVED: <span id="hud-served">0</span></div>
+        <div class="badge">⏱️ <span id="hud-timer">90</span>s</div>
+      </div>
+    </div>
+
+    <div id="start-overlay" class="overlay interactive">
+      <h1>Street Food Tycoon</h1>
+      <p style="color:#94A3B8; max-width:340px;">Cook sizzling Rolex wraps, grill beef skewers, and pour fresh juice for hungry customers before their patience runs out!</p>
+      <button class="btn" id="btn-start">OPEN FOOD STALL</button>
+    </div>
+
+    <div id="game-over-overlay" class="overlay interactive hidden">
+      <h1>SHIFT COMPLETED!</h1>
+      <p id="game-over-desc">You served 0 happy customers and earned 0 coins.</p>
+      <button class="btn" id="btn-restart">START NEW SHIFT</button>
+    </div>
+  </div>
+
+  <script src="/sdk/motuplay-sdk.js"></script>
+  <script>
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    function beep(f, t='sine', d=0.1) {
+      if(!audioCtx) audioCtx = new AudioCtx();
+      try {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + d);
+      }catch(e){}
+    }
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let state = 'menu';
+    let coins = 0;
+    let servedCount = 0;
+    let timeLeft = 90;
+    let lastTime = performance.now();
+    let timerAccumulator = 0;
+
+    // Cooking stations
+    // 2 Grills for Skewers, 2 Pans for Rolex, 2 Juice Dispensers
+    let stations = [
+      { id: 0, type: 'rolex', x: 60, y: 520, w: 90, h: 80, state: 'empty', progress: 0 },
+      { id: 1, type: 'rolex', x: 160, y: 520, w: 90, h: 80, state: 'empty', progress: 0 },
+      { id: 2, type: 'skewer', x: 260, y: 520, w: 90, h: 80, state: 'empty', progress: 0 },
+      { id: 3, type: 'skewer', x: 360, y: 520, w: 90, h: 80, state: 'empty', progress: 0 },
+      { id: 4, type: 'juice', x: 150, y: 620, w: 80, h: 70, state: 'ready', progress: 1 },
+      { id: 5, type: 'juice', x: 250, y: 620, w: 80, h: 70, state: 'ready', progress: 1 }
+    ];
+
+    // Customers waiting in queue (up to 3)
+    let customers = [];
+    let customerSpawnTimer = 0;
+
+    function initGame() {
+      coins = 0;
+      servedCount = 0;
+      timeLeft = 90;
+      customers = [];
+      customerSpawnTimer = 0;
+      for (const s of stations) {
+        if (s.type === 'juice') { s.state = 'ready'; }
+        else { s.state = 'empty'; s.progress = 0; }
+      }
+      state = 'playing';
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('game-over-overlay').classList.add('hidden');
+      document.getElementById('hud-coins').innerText = coins;
+      document.getElementById('hud-served').innerText = servedCount;
+      document.getElementById('hud-timer').innerText = timeLeft;
+      spawnCustomer();
+      if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
+    }
+
+    function spawnCustomer() {
+      if (customers.length >= 3) return;
+      const orderTypes = ['rolex', 'skewer', 'juice'];
+      const order = orderTypes[Math.floor(Math.random() * orderTypes.length)];
+      const customerSlot = [80, 240, 400];
+      const slotX = customerSlot[customers.length];
+
+      customers.push({
+        x: slotX,
+        y: 180,
+        order,
+        patience: 25,
+        maxPatience: 25,
+        avatarColor: ['#F87171', '#60A5FA', '#34D399', '#FBBF24'][Math.floor(Math.random() * 4)]
+      });
+      beep(440, 'triangle', 0.1);
+    }
+
+    function handleStationTap(st) {
+      if (st.type === 'juice') {
+        // Serve juice to customer who wants it
+        tryServe('juice');
+        beep(540, 'sine', 0.1);
+        return;
+      }
+
+      if (st.state === 'empty') {
+        // Start cooking
+        st.state = 'cooking';
+        st.progress = 0;
+        beep(300, 'sawtooth', 0.08);
+      } else if (st.state === 'cooked') {
+        // Collect & Serve
+        const served = tryServe(st.type);
+        if (served) {
+          st.state = 'empty';
+          st.progress = 0;
+          beep(680, 'sine', 0.12);
+        }
+      } else if (st.state === 'burnt') {
+        // Throw away burnt food
+        st.state = 'empty';
+        st.progress = 0;
+        beep(140, 'sawtooth', 0.2);
+      }
+    }
+
+    function tryServe(foodType) {
+      const idx = customers.findIndex(c => c.order === foodType);
+      if (idx !== -1) {
+        // Customer served!
+        const c = customers[idx];
+        const tip = Math.floor((c.patience / c.maxPatience) * 15);
+        coins += (30 + tip);
+        servedCount++;
+        customers.splice(idx, 1);
+        document.getElementById('hud-coins').innerText = coins;
+        document.getElementById('hud-served').innerText = servedCount;
+        return true;
+      }
+      return false;
+    }
+
+    function update(dt) {
+      if (state !== 'playing') return;
+
+      // Timer
+      timerAccumulator += dt;
+      if (timerAccumulator >= 1) {
+        timeLeft--;
+        timerAccumulator = 0;
+        document.getElementById('hud-timer').innerText = timeLeft;
+        if (timeLeft <= 0) {
+          state = 'gameover';
+          beep(523, 'sine', 0.2);
+          document.getElementById('game-over-desc').innerText = `You served ${servedCount} happy customers and earned ${coins} coins!`;
+          document.getElementById('game-over-overlay').classList.remove('hidden');
+          if (typeof MotuPlay !== 'undefined') {
+            MotuPlay.submitScore(coins);
+            MotuPlay.gameOver({ coins, served: servedCount });
+          }
+          return;
+        }
+      }
+
+      // Customer spawn
+      customerSpawnTimer += dt;
+      if (customerSpawnTimer > 4.5 && customers.length < 3) {
+        spawnCustomer();
+        customerSpawnTimer = 0;
+      }
+
+      // Customer patience
+      for (let i = customers.length - 1; i >= 0; i--) {
+        const c = customers[i];
+        c.patience -= dt;
+        if (c.patience <= 0) {
+          // Customer stormed off angry!
+          customers.splice(i, 1);
+          beep(120, 'sawtooth', 0.3);
+        }
+      }
+
+      // Cooking station timers
+      for (const s of stations) {
+        if (s.state === 'cooking') {
+          s.progress += dt / 4.0; // 4 seconds to cook
+          if (s.progress >= 1.0) {
+            s.state = 'cooked';
+            s.progress = 0;
+            beep(520, 'triangle', 0.1);
+          }
+        } else if (s.state === 'cooked') {
+          s.progress += dt / 8.0; // 8 seconds before burning
+          if (s.progress >= 1.0) {
+            s.state = 'burnt';
+            beep(100, 'sawtooth', 0.2);
+          }
+        }
+      }
+    }
+
+    function handleClick(e) {
+      if (state !== 'playing') return;
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const x = (clientX - rect.left) * (canvas.width / rect.width);
+      const y = (clientY - rect.top) * (canvas.height / rect.height);
+
+      for (const s of stations) {
+        if (x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h) {
+          handleStationTap(s);
+          return;
+        }
+      }
+    }
+
+    canvas.addEventListener('mousedown', handleClick);
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleClick(e); });
+
+    document.getElementById('btn-start').addEventListener('click', initGame);
+    document.getElementById('btn-restart').addEventListener('click', initGame);
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Restaurant Stall Background
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, 480, 720);
+
+      // Food counter counter-top
+      ctx.fillStyle = '#78350F';
+      ctx.fillRect(0, 320, 480, 400);
+      ctx.fillStyle = '#B45309';
+      ctx.fillRect(0, 320, 480, 20);
+
+      // Draw Customers
+      for (const c of customers) {
+        // Customer cartoon face
+        ctx.fillStyle = c.avatarColor;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 28, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Eyes
+        ctx.fillStyle = '#0F172A';
+        ctx.beginPath();
+        ctx.arc(c.x - 8, c.y - 4, 3, 0, Math.PI * 2);
+        ctx.arc(c.x + 8, c.y - 4, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Order speech bubble
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.roundRect(c.x - 30, c.y - 80, 60, 42, 10);
+        ctx.fill();
+
+        // Order Icon
+        ctx.fillStyle = '#0F172A';
+        ctx.font = '22px sans-serif';
+        ctx.textAlign = 'center';
+        const icon = c.order === 'rolex' ? '🌯' : (c.order === 'skewer' ? '🍢' : '🥤');
+        ctx.fillText(icon, c.x, c.y - 52);
+
+        // Patience bar
+        const pRatio = Math.max(0, c.patience / c.maxPatience);
+        ctx.fillStyle = pRatio > 0.4 ? '#22C55E' : '#EF4444';
+        ctx.fillRect(c.x - 26, c.y + 36, 52 * pRatio, 6);
+      }
+
+      // Draw Cooking Stations
+      for (const s of stations) {
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.roundRect(s.x, s.y, s.w, s.h, 12);
+        ctx.fill();
+
+        // Label
+        ctx.fillStyle = '#FFF';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        const title = s.type === 'rolex' ? '🌯 ROLEX' : (s.type === 'skewer' ? '🍢 SKEWER' : '🥤 JUICE');
+        ctx.fillText(title, s.x + s.w/2, s.y + 20);
+
+        if (s.state === 'cooking') {
+          ctx.fillStyle = '#F59E0B';
+          ctx.fillRect(s.x + 10, s.y + 40, (s.w - 20) * s.progress, 12);
+          ctx.fillStyle = '#FEF08A';
+          ctx.font = '10px sans-serif';
+          ctx.fillText('COOKING...', s.x + s.w/2, s.y + 68);
+        } else if (s.state === 'cooked') {
+          ctx.fillStyle = '#22C55E';
+          ctx.fillRect(s.x + 10, s.y + 40, (s.w - 20), 12);
+          ctx.fillStyle = '#4ADE80';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText('READY! TAP', s.x + s.w/2, s.y + 68);
+        } else if (s.state === 'burnt') {
+          ctx.fillStyle = '#EF4444';
+          ctx.fillRect(s.x + 10, s.y + 40, (s.w - 20), 12);
+          ctx.fillStyle = '#F87171';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText('BURNT! TAP', s.x + s.w/2, s.y + 68);
+        } else if (s.state === 'ready') {
+          ctx.fillStyle = '#38BDF8';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText('TAP TO SERVE', s.x + s.w/2, s.y + 52);
+        } else {
+          ctx.fillStyle = '#94A3B8';
+          ctx.font = '10px sans-serif';
+          ctx.fillText('TAP TO COOK', s.x + s.w/2, s.y + 52);
+        }
+      }
+    }
+
+    function loop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof MotuPlay !== 'undefined') {
+        MotuPlay.init({ gameId: 'street-food-tycoon' }).then(() => MotuPlay.gameReady());
+      }
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>

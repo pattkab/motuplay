@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Traffic Tangle: Gridlock Puzzle — MotuPlay Arcade</title>
+  <meta name="motuplay:game-id" content="traffic-tangle">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 1/1; background: #1E293B; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); touch-action: none; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    .interactive { pointer-events: auto; }
+    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .hidden { display: none !important; }
+    h1 { font-size: 32px; font-weight: 900; color: #38BDF8; text-transform: uppercase; }
+    .btn { background: #0284C7; color: white; border: none; padding: 14px 32px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(2,132,199,0.4); }
+    .btn:active { transform: scale(0.95); }
+    .hud { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 15px; border: 1px solid rgba(255,255,255,0.1); }
+    .action-bar { padding: 16px; display: flex; justify-content: center; gap: 16px; }
+    .icon-btn { background: #334155; border: 1px solid #475569; color: white; padding: 10px 20px; font-size: 14px; font-weight: bold; border-radius: 20px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="gameCanvas" width="600" height="600"></canvas>
+    <div class="ui-layer">
+      <div class="hud interactive">
+        <div class="badge">🚦 LEVEL: <span id="hud-level">1</span></div>
+        <div class="badge">🖐️ MOVES: <span id="hud-moves">0</span></div>
+        <div class="badge">⭐ TARGET: <span id="hud-target">8</span></div>
+      </div>
+      <div class="action-bar interactive">
+        <button class="icon-btn" id="btn-reset">🔄 Reset Level</button>
+      </div>
+    </div>
+
+    <div id="start-overlay" class="overlay interactive">
+      <h1>Traffic Tangle</h1>
+      <p style="color:#94A3B8; max-width:360px;">Clear the gridlock! Drag the cars and trucks to clear a path so the Red Hero Car can reach the EXIT on the right.</p>
+      <button class="btn" id="btn-start">START PUZZLE</button>
+    </div>
+
+    <div id="win-overlay" class="overlay interactive hidden">
+      <h1 style="color:#4ADE80;">GRIDLOCK CLEARED!</h1>
+      <p id="win-desc">You freed the car in 0 moves!</p>
+      <button class="btn" id="btn-next">NEXT LEVEL ▶</button>
+    </div>
+  </div>
+
+  <script src="/sdk/motuplay-sdk.js"></script>
+  <script>
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    function beep(f, t='sine', d=0.1) {
+      if(!audioCtx) audioCtx = new AudioCtx();
+      try {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + d);
+      }catch(e){}
+    }
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const GRID_SIZE = 6;
+    const CELL = 80;
+    const OFFSET = 60; // border margin
+    let currentLevel = 0;
+    let moves = 0;
+    let state = 'menu';
+
+    // Levels definitions (cars with orientation 'h' or 'v', x, y, length, color, isHero)
+    const LEVELS = [
+      {
+        target: 8,
+        vehicles: [
+          { id: 0, x: 1, y: 2, len: 2, dir: 'h', color: '#EF4444', isHero: true },
+          { id: 1, x: 0, y: 0, len: 2, dir: 'v', color: '#3B82F6' },
+          { id: 2, x: 3, y: 1, len: 3, dir: 'v', color: '#EAB308' },
+          { id: 3, x: 4, y: 0, len: 2, dir: 'h', color: '#10B981' },
+          { id: 4, x: 1, y: 4, len: 3, dir: 'h', color: '#8B5CF6' },
+          { id: 5, x: 5, y: 3, len: 3, dir: 'v', color: '#F97316' }
+        ]
+      },
+      {
+        target: 12,
+        vehicles: [
+          { id: 0, x: 0, y: 2, len: 2, dir: 'h', color: '#EF4444', isHero: true },
+          { id: 1, x: 2, y: 1, len: 3, dir: 'v', color: '#3B82F6' },
+          { id: 2, x: 3, y: 2, len: 2, dir: 'v', color: '#10B981' },
+          { id: 3, x: 4, y: 2, len: 2, dir: 'h', color: '#F59E0B' },
+          { id: 4, x: 0, y: 3, len: 2, dir: 'v', color: '#8B5CF6' },
+          { id: 5, x: 1, y: 4, len: 3, dir: 'h', color: '#EC4899' },
+          { id: 6, x: 4, y: 4, len: 2, dir: 'v', color: '#06B6D4' }
+        ]
+      },
+      {
+        target: 15,
+        vehicles: [
+          { id: 0, x: 1, y: 2, len: 2, dir: 'h', color: '#EF4444', isHero: true },
+          { id: 1, x: 0, y: 1, len: 2, dir: 'h', color: '#3B82F6' },
+          { id: 2, x: 3, y: 0, len: 3, dir: 'v', color: '#EAB308' },
+          { id: 3, x: 4, y: 1, len: 2, dir: 'v', color: '#10B981' },
+          { id: 4, x: 0, y: 3, len: 3, dir: 'v', color: '#8B5CF6' },
+          { id: 5, x: 1, y: 3, len: 2, dir: 'h', color: '#F97316' },
+          { id: 6, x: 3, y: 4, len: 3, dir: 'h', color: '#06B6D4' },
+          { id: 7, x: 5, y: 2, len: 2, dir: 'v', color: '#64748B' }
+        ]
+      }
+    ];
+
+    let vehicles = [];
+    let selectedVehicle = null;
+    let dragStartPos = null;
+    let dragStartVehiclePos = 0;
+
+    function loadLevel(lvl) {
+      currentLevel = lvl % LEVELS.length;
+      moves = 0;
+      vehicles = JSON.parse(JSON.stringify(LEVELS[currentLevel].vehicles));
+      document.getElementById('hud-level').innerText = currentLevel + 1;
+      document.getElementById('hud-moves').innerText = moves;
+      document.getElementById('hud-target').innerText = LEVELS[currentLevel].target;
+      document.getElementById('win-overlay').classList.add('hidden');
+      state = 'playing';
+      draw();
+    }
+
+    function isOccupied(gridX, gridY, excludeId) {
+      if (gridX < 0 || gridX >= GRID_SIZE || gridY < 0 || gridY >= GRID_SIZE) return true;
+      for (const v of vehicles) {
+        if (v.id === excludeId) continue;
+        if (v.dir === 'h') {
+          if (gridY === v.y && gridX >= v.x && gridX < v.x + v.len) return true;
+        } else {
+          if (gridX === v.x && gridY >= v.y && gridY < v.y + v.len) return true;
+        }
+      }
+      return false;
+    }
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function onPointerDown(e) {
+      if (state !== 'playing') return;
+      const pos = getPointerPos(e);
+      const gx = Math.floor((pos.x - OFFSET) / CELL);
+      const gy = Math.floor((pos.y - OFFSET) / CELL);
+
+      for (const v of vehicles) {
+        if (v.dir === 'h') {
+          if (gy === v.y && gx >= v.x && gx < v.x + v.len) {
+            selectedVehicle = v;
+            dragStartPos = pos;
+            dragStartVehiclePos = v.x;
+            beep(400, 'sine', 0.05);
+            break;
+          }
+        } else {
+          if (gx === v.x && gy >= v.y && gy < v.y + v.len) {
+            selectedVehicle = v;
+            dragStartPos = pos;
+            dragStartVehiclePos = v.y;
+            beep(400, 'sine', 0.05);
+            break;
+          }
+        }
+      }
+    }
+
+    function onPointerMove(e) {
+      if (!selectedVehicle || state !== 'playing') return;
+      const pos = getPointerPos(e);
+
+      if (selectedVehicle.dir === 'h') {
+        const deltaCells = Math.round((pos.x - dragStartPos.x) / CELL);
+        let targetX = dragStartVehiclePos + deltaCells;
+        targetX = Math.max(0, Math.min(GRID_SIZE - selectedVehicle.len, targetX));
+
+        // Ensure path is unobstructed
+        const step = targetX > selectedVehicle.x ? 1 : -1;
+        while (selectedVehicle.x !== targetX) {
+          const next = selectedVehicle.x + step;
+          const checkX = step > 0 ? next + selectedVehicle.len - 1 : next;
+          if (isOccupied(checkX, selectedVehicle.y, selectedVehicle.id)) break;
+          selectedVehicle.x = next;
+        }
+      } else {
+        const deltaCells = Math.round((pos.y - dragStartPos.y) / CELL);
+        let targetY = dragStartVehiclePos + deltaCells;
+        targetY = Math.max(0, Math.min(GRID_SIZE - selectedVehicle.len, targetY));
+
+        const step = targetY > selectedVehicle.y ? 1 : -1;
+        while (selectedVehicle.y !== targetY) {
+          const next = selectedVehicle.y + step;
+          const checkY = step > 0 ? next + selectedVehicle.len - 1 : next;
+          if (isOccupied(selectedVehicle.x, checkY, selectedVehicle.id)) break;
+          selectedVehicle.y = next;
+        }
+      }
+      draw();
+    }
+
+    function onPointerUp() {
+      if (!selectedVehicle) return;
+      if (selectedVehicle.dir === 'h' && selectedVehicle.x !== dragStartVehiclePos) {
+        moves++;
+        beep(300, 'sine', 0.08);
+      } else if (selectedVehicle.dir === 'v' && selectedVehicle.y !== dragStartVehiclePos) {
+        moves++;
+        beep(300, 'sine', 0.08);
+      }
+      document.getElementById('hud-moves').innerText = moves;
+
+      // Check win condition (hero car reached x=4, y=2)
+      const hero = vehicles.find(v => v.isHero);
+      if (hero && hero.x >= 4) {
+        // Victory!
+        state = 'win';
+        beep(523, 'triangle', 0.15);
+        setTimeout(() => beep(659, 'triangle', 0.2), 120);
+        setTimeout(() => beep(784, 'triangle', 0.3), 240);
+        document.getElementById('win-desc').innerText = `You cleared Level ${currentLevel + 1} in ${moves} moves!`;
+        document.getElementById('win-overlay').classList.remove('hidden');
+        if (typeof MotuPlay !== 'undefined') {
+          MotuPlay.submitScore(1000 - moves * 20);
+        }
+      }
+
+      selectedVehicle = null;
+      dragStartPos = null;
+      draw();
+    }
+
+    canvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onPointerDown(e); });
+    window.addEventListener('touchmove', onPointerMove);
+    window.addEventListener('touchend', onPointerUp);
+
+    document.getElementById('btn-reset').addEventListener('click', () => loadLevel(currentLevel));
+    document.getElementById('btn-start').addEventListener('click', () => {
+      document.getElementById('start-overlay').classList.add('hidden');
+      loadLevel(0);
+      if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
+    });
+    document.getElementById('btn-next').addEventListener('click', () => loadLevel(currentLevel + 1));
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Grid background
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(OFFSET, OFFSET, GRID_SIZE * CELL, GRID_SIZE * CELL);
+
+      // Draw grid lines
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      for (let i = 0; i <= GRID_SIZE; i++) {
+        ctx.beginPath();
+        ctx.moveTo(OFFSET + i * CELL, OFFSET);
+        ctx.lineTo(OFFSET + i * CELL, OFFSET + GRID_SIZE * CELL);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(OFFSET, OFFSET + i * CELL);
+        ctx.lineTo(OFFSET + GRID_SIZE * CELL, OFFSET + i * CELL);
+        ctx.stroke();
+      }
+
+      // Draw EXIT gate on right side at row 2
+      ctx.fillStyle = '#22C55E';
+      ctx.fillRect(OFFSET + GRID_SIZE * CELL, OFFSET + 2 * CELL + 4, 16, CELL - 8);
+      ctx.fillStyle = '#FFF';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('EXIT', OFFSET + GRID_SIZE * CELL + 18, OFFSET + 2 * CELL + 44);
+
+      // Draw Vehicles
+      for (const v of vehicles) {
+        const vx = OFFSET + v.x * CELL + 4;
+        const vy = OFFSET + v.y * CELL + 4;
+        const vw = v.dir === 'h' ? v.len * CELL - 8 : CELL - 8;
+        const vh = v.dir === 'v' ? v.len * CELL - 8 : CELL - 8;
+
+        ctx.fillStyle = v.color;
+        ctx.beginPath();
+        ctx.roundRect(vx, vy, vw, vh, 12);
+        ctx.fill();
+
+        // Windshields
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        if (v.dir === 'h') {
+          ctx.roundRect(vx + vw - 24, vy + 6, 16, vh - 12, 4);
+          ctx.roundRect(vx + 8, vy + 6, 12, vh - 12, 4);
+        } else {
+          ctx.roundRect(vx + 6, vy + vh - 24, vw - 12, 16, 4);
+          ctx.roundRect(vx + 6, vy + 8, vw - 12, 12, 4);
+        }
+        ctx.fill();
+
+        if (v.isHero) {
+          ctx.fillStyle = '#FFF';
+          ctx.font = 'bold 14px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('HERO', vx + vw/2, vy + vh/2 + 5);
+        }
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof MotuPlay !== 'undefined') {
+        MotuPlay.init({ gameId: 'traffic-tangle' }).then(() => MotuPlay.gameReady());
+      }
+      draw();
+    });
+  </script>
+</body>
+</html>

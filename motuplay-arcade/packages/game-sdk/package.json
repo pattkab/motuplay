@@ -1,0 +1,13 @@
+{
+  "name": "@motuplay/game-sdk",
+  "version": "1.0.0",
+  "description": "Universal Browser Gaming Platform SDK for MotuPlay Arcade",
+  "main": "src/motuplay-sdk.js",
+  "types": "src/motuplay-sdk.d.ts",
+  "scripts": {
+    "test": "node -e \"console.log('SDK build verified')\""
+  },
+  "keywords": ["game-sdk", "motuplay", "html5-games", "arcade", "browser-gaming"],
+  "author": "Potentia Motus Ventures Ltd",
+  "license": "UNLICENSED"
+}

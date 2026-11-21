@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Basketball Blitz: Arcade Hoops — MotuPlay Arcade</title>
+  <meta name="motuplay:game-id" content="basketball-blitz">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+    canvas { width: 100%; height: 100%; max-width: 900px; max-height: 550px; aspect-ratio: 16/9; background: #1E293B; border-radius: 12px; touch-action: none; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    .interactive { pointer-events: auto; }
+    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .hidden { display: none !important; }
+    h1 { font-size: 36px; font-weight: 900; color: #EA580C; text-transform: uppercase; }
+    .btn { background: #EA580C; color: white; border: none; padding: 14px 36px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(234,88,12,0.4); }
+    .btn:active { transform: scale(0.95); }
+    .hud { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 15px; border: 1px solid rgba(255,255,255,0.1); }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="gameCanvas" width="900" height="550"></canvas>
+    <div class="ui-layer">
+      <div class="hud interactive">
+        <div class="badge">🏀 SCORE: <span id="hud-score">0</span></div>
+        <div class="badge">🔥 STREAK: <span id="hud-streak">0</span></div>
+        <div class="badge">⏱️ <span id="hud-timer">60</span>s</div>
+      </div>
+    </div>
+
+    <div id="start-overlay" class="overlay interactive">
+      <h1>Basketball Blitz</h1>
+      <p style="color:#94A3B8; max-width:380px;">Arcade hoop shootout! Drag back on the ball to aim the arc and release to sink baskets. Hit swishes to ignite the streak multiplier!</p>
+      <button class="btn" id="btn-start">START SHOOTOUT</button>
+    </div>
+
+    <div id="game-over-overlay" class="overlay interactive hidden">
+      <h1>TIME'S UP! 🚨</h1>
+      <p id="game-over-desc">You scored 0 points.</p>
+      <button class="btn" id="btn-restart">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script src="/sdk/motuplay-sdk.js"></script>
+  <script>
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    function beep(f, t='sine', d=0.1) {
+      if(!audioCtx) audioCtx = new AudioCtx();
+      try {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + d);
+      }catch(e){}
+    }
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let state = 'menu';
+    let score = 0;
+    let streak = 0;
+    let timeLeft = 60;
+    let timerAcc = 0;
+    let lastTime = performance.now();
+
+    // Hoop coordinates
+    let hoop = { x: 720, y: 180, w: 70, dir: 1, speed: 50 };
+    let ball = { x: 200, y: 440, r: 24, vx: 0, vy: 0, inFlight: false, scored: false };
+    let dragStart = null;
+    let aimVector = null;
+
+    function initGame() {
+      score = 0;
+      streak = 0;
+      timeLeft = 60;
+      timerAcc = 0;
+      resetBall();
+      state = 'playing';
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('game-over-overlay').classList.add('hidden');
+      document.getElementById('hud-score').innerText = score;
+      document.getElementById('hud-streak').innerText = streak;
+      document.getElementById('hud-timer').innerText = timeLeft;
+      if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
+    }
+
+    function resetBall() {
+      ball = { x: 200, y: 440, r: 24, vx: 0, vy: 0, inFlight: false, scored: false };
+      dragStart = null;
+      aimVector = null;
+    }
+
+    function shoot(vx, vy) {
+      if (ball.inFlight || state !== 'playing') return;
+      ball.inFlight = true;
+      ball.vx = vx;
+      ball.vy = vy;
+      beep(320, 'triangle', 0.1);
+    }
+
+    function onPointerDown(e) {
+      if (ball.inFlight || state !== 'playing') return;
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const x = (clientX - rect.left) * (canvas.width / rect.width);
+      const y = (clientY - rect.top) * (canvas.height / rect.height);
+
+      if (Math.hypot(x - ball.x, y - ball.y) < 55) {
+        dragStart = { x, y };
+      }
+    }
+
+    function onPointerMove(e) {
+      if (!dragStart || ball.inFlight || state !== 'playing') return;
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const x = (clientX - rect.left) * (canvas.width / rect.width);
+      const y = (clientY - rect.top) * (canvas.height / rect.height);
+
+      aimVector = { dx: dragStart.x - x, dy: dragStart.y - y };
+    }
+
+    function onPointerUp() {
+      if (!dragStart || ball.inFlight || state !== 'playing') return;
+      if (aimVector && (aimVector.dx > 10 || aimVector.dy > 10)) {
+        shoot(aimVector.dx * 8, -aimVector.dy * 8);
+      }
+      dragStart = null;
+      aimVector = null;
+    }
+
+    canvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onPointerDown(e); });
+    window.addEventListener('touchmove', onPointerMove);
+    window.addEventListener('touchend', onPointerUp);
+
+    document.getElementById('btn-start').addEventListener('click', initGame);
+    document.getElementById('btn-restart').addEventListener('click', initGame);
+
+    function update(dt) {
+      if (state !== 'playing') return;
+
+      // Timer countdown
+      timerAcc += dt;
+      if (timerAcc >= 1) {
+        timeLeft--;
+        timerAcc = 0;
+        document.getElementById('hud-timer').innerText = timeLeft;
+        if (timeLeft <= 0) {
+          state = 'gameover';
+          beep(150, 'sawtooth', 0.5);
+          document.getElementById('game-over-desc').innerText = `You scored ${score} points!`;
+          document.getElementById('game-over-overlay').classList.remove('hidden');
+          if (typeof MotuPlay !== 'undefined') {
+            MotuPlay.submitScore(score);
+            MotuPlay.gameOver({ score });
+          }
+          return;
+        }
+      }
+
+      // Moving hoop animation
+      hoop.x += hoop.dir * hoop.speed * dt;
+      if (hoop.x > 760) { hoop.x = 760; hoop.dir = -1; }
+      else if (hoop.x < 640) { hoop.x = 640; hoop.dir = 1; }
+
+      // Ball physics
+      if (ball.inFlight) {
+        ball.vy += 1200 * dt; // gravity
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+
+        // Check basket scoring (passing down through hoop opening)
+        const hoopLeft = hoop.x - hoop.w / 2;
+        const hoopRight = hoop.x + hoop.w / 2;
+        const hoopY = hoop.y;
+
+        if (!ball.scored && ball.vy > 0 && ball.y >= hoopY - 10 && ball.y <= hoopY + 20) {
+          if (ball.x >= hoopLeft + 10 && ball.x <= hoopRight - 10) {
+            // SWISH!
+            ball.scored = true;
+            streak++;
+            const pts = (streak >= 3 ? 6 : 3);
+            score += pts;
+            document.getElementById('hud-score').innerText = score;
+            document.getElementById('hud-streak').innerText = streak;
+            beep(659, 'sine', 0.1);
+            setTimeout(() => beep(880, 'sine', 0.15), 100);
+          }
+        }
+
+        // Rim bounce (left rim)
+        if (Math.hypot(ball.x - hoopLeft, ball.y - hoopY) < ball.r) {
+          ball.vx = -ball.vx * 0.6;
+          ball.vy = -ball.vy * 0.6;
+          beep(300, 'triangle', 0.05);
+        }
+        // Rim bounce (right rim / backboard)
+        if (Math.hypot(ball.x - hoopRight, ball.y - hoopY) < ball.r) {
+          ball.vx = -ball.vx * 0.6;
+          ball.vy = -ball.vy * 0.6;
+          beep(300, 'triangle', 0.05);
+        }
+
+        // Ball out of bounds / floor
+        if (ball.y > 550 || ball.x > 950 || ball.x < -50) {
+          if (!ball.scored) {
+            streak = 0;
+            document.getElementById('hud-streak').innerText = streak;
+          }
+          resetBall();
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Gymnasium Court Background
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Hardwood floor
+      ctx.fillStyle = '#9A3412';
+      ctx.fillRect(0, 480, canvas.width, 70);
+      ctx.fillStyle = '#C2410C';
+      ctx.fillRect(0, 480, canvas.width, 6);
+
+      // Backboard & Pole
+      const hoopLeft = hoop.x - hoop.w / 2;
+      const hoopRight = hoop.x + hoop.w / 2;
+      ctx.fillStyle = '#64748B';
+      ctx.fillRect(hoopRight + 12, 0, 14, hoop.y + 20); // support pole
+
+      // Glass Backboard
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(hoopRight + 2, hoop.y - 80, 12, 100);
+      ctx.fillRect(hoopRight + 2, hoop.y - 80, 12, 100);
+
+      // Orange Rim
+      ctx.strokeStyle = '#EA580C';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(hoopLeft, hoop.y);
+      ctx.lineTo(hoopRight + 2, hoop.y);
+      ctx.stroke();
+
+      // White Net
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(hoopLeft, hoop.y);
+      ctx.lineTo(hoop.x - 15, hoop.y + 45);
+      ctx.lineTo(hoop.x + 15, hoop.y + 45);
+      ctx.lineTo(hoopRight, hoop.y);
+      ctx.stroke();
+
+      // Aim trajectory arc
+      if (dragStart && aimVector && !ball.inFlight) {
+        ctx.strokeStyle = 'rgba(234, 88, 12, 0.4)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(ball.x, ball.y);
+        ctx.lineTo(ball.x + aimVector.dx * 1.5, ball.y - aimVector.dy * 1.5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Draw Basketball
+      ctx.fillStyle = '#EA580C';
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ball black seams
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      ctx.moveTo(ball.x - ball.r, ball.y);
+      ctx.lineTo(ball.x + ball.r, ball.y);
+      ctx.moveTo(ball.x, ball.y - ball.r);
+      ctx.lineTo(ball.x, ball.y + ball.r);
+      ctx.stroke();
+
+      // Fire aura if streak >= 3
+      if (streak >= 3) {
+        ctx.strokeStyle = '#FACC15';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.r + 4 + Math.random() * 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    function loop(now) {
+      const dt = Math.min((now - lastTime)/1000, 0.1);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof MotuPlay !== 'undefined') {
+        MotuPlay.init({ gameId: 'basketball-blitz' }).then(() => MotuPlay.gameReady());
+      }
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>

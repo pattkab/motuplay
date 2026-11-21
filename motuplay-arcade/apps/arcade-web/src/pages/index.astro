@@ -1,0 +1,167 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+import GameCard from '../components/GameCard.astro';
+import { GAME_REGISTRY } from '@motuplay/game-sdk';
+
+const featuredGame = GAME_REGISTRY.find(g => g.slug === 'tiny-wheels') || GAME_REGISTRY[0];
+const drivingGames = GAME_REGISTRY.filter(g => g.category === 'driving' || g.category === 'racing');
+const puzzleGames = GAME_REGISTRY.filter(g => g.category === 'puzzle' || g.category === 'brain');
+const sportsActionGames = GAME_REGISTRY.filter(g => g.category === 'sports' || g.category === 'action' || g.category === 'simulation');
+---
+
+<Layout title="Free Online Games — Instant Play">
+  <Navbar />
+
+  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full space-y-10">
+    <!-- HERO FEATURED GAME BANNER (TINY WHEELS) -->
+    <section class="relative rounded-3xl overflow-hidden bg-gradient-to-r from-surface via-surfaceLight to-surface border border-surfaceLight/80 shadow-2xl p-6 sm:p-8 lg:p-10 flex flex-col md:flex-row items-center justify-between gap-8">
+      <div class="max-w-xl space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-xs font-bold uppercase tracking-wider">
+          <span>🔥 Flagship 3D Game</span>
+          <span>•</span>
+          <span>No Download Needed</span>
+        </div>
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white font-display">
+          {featuredGame.title}
+        </h1>
+        <p class="text-sm sm:text-base text-textSecondary leading-relaxed">
+          {featuredGame.fullDescription}
+        </p>
+
+        <!-- Feature Pills -->
+        <div class="flex flex-wrap gap-2 pt-1">
+          <span class="text-xs bg-surfaceLight px-2.5 py-1 rounded-lg text-textSecondary font-semibold">🚌 School Bus Adventures</span>
+          <span class="text-xs bg-surfaceLight px-2.5 py-1 rounded-lg text-textSecondary font-semibold">⚡ Endless City Dash</span>
+          <span class="text-xs bg-surfaceLight px-2.5 py-1 rounded-lg text-textSecondary font-semibold">🏁 Mini Racing Championship</span>
+          <span class="text-xs bg-surfaceLight px-2.5 py-1 rounded-lg text-textSecondary font-semibold">🚗 10 Miniature Vehicles</span>
+        </div>
+
+        <div class="pt-4 flex flex-wrap items-center gap-4">
+          <a
+            href={`/games/${featuredGame.slug}`}
+            class="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-gradient-to-r from-primary to-primaryHover hover:from-primaryHover hover:to-primary text-white font-extrabold text-base shadow-lg shadow-primary/30 hover:scale-105 transition-all"
+          >
+            <span>▶ PLAY NOW</span>
+          </a>
+          <a
+            href={`/guides/${featuredGame.slug}`}
+            class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-surfaceLight hover:bg-surfaceLight/80 text-white font-bold text-sm border border-surfaceLight transition-colors"
+          >
+            📖 Gameplay Guide
+          </a>
+        </div>
+      </div>
+
+      <!-- Hero Visual Card -->
+      <div class="w-full md:w-80 lg:w-96 aspect-[4/3] rounded-2xl bg-gradient-to-tr from-primary/30 to-secondary/30 border border-secondary/30 flex flex-col items-center justify-center text-center p-6 shadow-inner relative overflow-hidden group">
+        <div class="text-7xl mb-3 group-hover:scale-110 transition-transform duration-300">🚌</div>
+        <span class="text-xs font-bold uppercase tracking-widest text-secondary">3D Arcade Driving</span>
+        <h3 class="text-lg font-bold text-white mt-1">Sunny School Bus</h3>
+        <span class="text-xs text-textSecondary mt-1">Ready for pickup route</span>
+        <div class="mt-4 px-3 py-1 rounded-full bg-surface/90 border border-surfaceLight text-[11px] text-accent font-bold">
+          ⭐ 4.9 Rated • Instant 60 FPS
+        </div>
+      </div>
+    </section>
+
+    <!-- POPULAR & FEATURED GAMES GRID -->
+    <section class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight font-display">Featured Games</h2>
+          <p class="text-xs sm:text-sm text-textSecondary">Hand-picked arcade originals ready to play right now</p>
+        </div>
+        <a href="/category/driving" class="text-xs font-bold text-secondary hover:underline">View All →</a>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        {GAME_REGISTRY.slice(0, 10).map((game) => (
+          <GameCard game={game} badge={game.featured ? 'Featured' : undefined} />
+        ))}
+      </div>
+    </section>
+
+    <!-- DRIVING & RACING SECTION -->
+    <section class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight font-display">🚗 Driving & Racing Games</h2>
+          <p class="text-xs sm:text-sm text-textSecondary">High-speed road racing, motorcycle deliveries, and stunt challenges</p>
+        </div>
+        <a href="/category/racing" class="text-xs font-bold text-secondary hover:underline">View All →</a>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        {drivingGames.map((game) => (
+          <GameCard game={game} />
+        ))}
+      </div>
+    </section>
+
+    <!-- PUZZLE & BRAIN SECTION -->
+    <section class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight font-display">🧩 Puzzle & Brain Games</h2>
+          <p class="text-xs sm:text-sm text-textSecondary">Satisfying sorting, line clearing, arrow untangling, and fruit merging</p>
+        </div>
+        <a href="/category/puzzle" class="text-xs font-bold text-secondary hover:underline">View All →</a>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        {puzzleGames.map((game) => (
+          <GameCard game={game} />
+        ))}
+      </div>
+    </section>
+
+    <!-- SPORTS, ACTION & SIMULATION SECTION -->
+    <section class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight font-display">⚡ Sports, Action & Simulation</h2>
+          <p class="text-xs sm:text-sm text-textSecondary">Shootouts, 3-point shootarounds, street-food cooking, and savannah sprints</p>
+        </div>
+        <a href="/category/sports" class="text-xs font-bold text-secondary hover:underline">View All →</a>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        {sportsActionGames.map((game) => (
+          <GameCard game={game} />
+        ))}
+      </div>
+    </section>
+
+    <!-- WHY MOTUPLAY INFORMATIONAL SECTION -->
+    <section class="rounded-2xl bg-surface border border-surfaceLight p-6 sm:p-8 space-y-6">
+      <div class="text-center max-w-2xl mx-auto space-y-2">
+        <h2 class="text-2xl font-extrabold text-white font-display">Why Play on MotuPlay Arcade?</h2>
+        <p class="text-sm text-textSecondary">Built for gamers of all ages who want quick, high-quality entertainment without the clutter.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+        <div class="bg-surfaceLight/50 p-5 rounded-xl border border-surfaceLight/60 space-y-2">
+          <div class="text-2xl">⚡</div>
+          <h3 class="font-bold text-white text-base">Instant Browser Play</h3>
+          <p class="text-xs text-textSecondary leading-relaxed">No installation, no plugins, and no mandatory app store downloads. Tap Play and start having fun in seconds on phone, tablet, or desktop.</p>
+        </div>
+
+        <div class="bg-surfaceLight/50 p-5 rounded-xl border border-surfaceLight/60 space-y-2">
+          <div class="text-2xl">🛡️</div>
+          <h3 class="font-bold text-white text-base">Kid-Safe & Family-Friendly</h3>
+          <p class="text-xs text-textSecondary leading-relaxed">Compliant with Google Play Families and COPPA standards. Zero personal data tracking, non-violent cartoon gameplay, and protected parental controls.</p>
+        </div>
+
+        <div class="bg-surfaceLight/50 p-5 rounded-xl border border-surfaceLight/60 space-y-2">
+          <div class="text-2xl">🎮</div>
+          <h3 class="font-bold text-white text-base">100% Original Game Library</h3>
+          <p class="text-xs text-textSecondary leading-relaxed">From 3D driving in Tiny Wheels to solving Arrow Escape and cooking in Street Food Tycoon, discover original titles crafted for pure joy.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>

@@ -1,0 +1,85 @@
+---
+interface Props {
+  activeCategory?: string;
+}
+
+const { activeCategory = '' } = Astro.props;
+
+const categories = [
+  { name: 'All Games', slug: '' },
+  { name: 'Driving', slug: 'driving' },
+  { name: 'Racing', slug: 'racing' },
+  { name: 'Puzzle', slug: 'puzzle' },
+  { name: 'Action', slug: 'action' },
+  { name: 'Sports', slug: 'sports' },
+  { name: 'Simulation', slug: 'simulation' },
+  { name: 'Brain', slug: 'brain' },
+  { name: 'Casual', slug: 'casual' }
+];
+---
+
+<header class="sticky top-0 z-40 bg-surface/90 backdrop-blur-md border-b border-surfaceLight/80">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-16 gap-4">
+      <!-- Logo -->
+      <a href="/" class="flex items-center gap-2.5 flex-shrink-0 group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-secondary flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-105 transition-transform">
+          <span class="text-xl">🕹️</span>
+        </div>
+        <div>
+          <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-textPrimary to-secondary bg-clip-text text-transparent font-display">MotuPlay</span>
+          <span class="hidden sm:inline-block text-xs uppercase tracking-widest text-secondary font-bold ml-1.5 px-1.5 py-0.5 rounded bg-secondary/10 border border-secondary/20">Arcade</span>
+        </div>
+      </a>
+
+      <!-- Quick Search Bar -->
+      <div class="flex-1 max-w-md hidden md:block">
+        <form action="/search" method="GET" class="relative">
+          <input
+            type="text"
+            name="q"
+            placeholder="Search games, cars, puzzles..."
+            class="w-full bg-background/80 border border-surfaceLight text-sm rounded-full pl-10 pr-4 py-2 text-textPrimary placeholder:text-textSecondary/60 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+          />
+          <span class="absolute left-3.5 top-2.5 text-textSecondary text-sm">🔍</span>
+        </form>
+      </div>
+
+      <!-- Navigation Links & Actions -->
+      <nav class="flex items-center gap-2 sm:gap-3">
+        <a href="/guides" class="text-sm font-semibold text-textSecondary hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-surfaceLight transition-colors hidden sm:block">
+          📖 Guides
+        </a>
+        <a href="/parents" class="text-sm font-semibold text-textSecondary hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-surfaceLight transition-colors hidden lg:block">
+          🛡️ Parents
+        </a>
+        <a href="/about" class="text-sm font-semibold text-textSecondary hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-surfaceLight transition-colors hidden lg:block">
+          ℹ️ About
+        </a>
+        <a href="/admin" class="text-xs font-bold bg-surfaceLight hover:bg-primary/20 hover:text-primary text-textSecondary px-3 py-1.5 rounded-full border border-surfaceLight transition-colors">
+          Admin
+        </a>
+      </nav>
+    </div>
+
+    <!-- Category Pill Scroll Strip -->
+    <div class="flex items-center gap-1.5 py-2 overflow-x-auto no-scrollbar border-t border-surfaceLight/40 -mx-4 px-4 sm:mx-0 sm:px-0">
+      {categories.map((cat) => {
+        const isActive = activeCategory === cat.slug;
+        const href = cat.slug ? `/category/${cat.slug}` : '/';
+        return (
+          <a
+            href={href}
+            class={`text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap transition-all ${
+              isActive
+                ? 'bg-primary text-white shadow-md shadow-primary/30'
+                : 'text-textSecondary hover:text-white hover:bg-surfaceLight'
+            }`}
+          >
+            {cat.name}
+          </a>
+        );
+      })}
+    </div>
+  </div>
+</header>

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Penalty Kings: World Cup Shootout — MotuPlay Arcade</title>
+  <meta name="motuplay:game-id" content="penalty-kings">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+    canvas { width: 100%; height: 100%; max-width: 900px; max-height: 550px; aspect-ratio: 16/9; background: #15803D; border-radius: 12px; touch-action: none; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    .interactive { pointer-events: auto; }
+    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .hidden { display: none !important; }
+    h1 { font-size: 36px; font-weight: 900; color: #FACC15; text-transform: uppercase; }
+    .btn { background: #16A34A; color: white; border: none; padding: 14px 36px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(22,163,74,0.4); }
+    .btn:active { transform: scale(0.95); }
+    .hud { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 15px; border: 1px solid rgba(255,255,255,0.1); }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="gameCanvas" width="900" height="550"></canvas>
+    <div class="ui-layer">
+      <div class="hud interactive">
+        <div class="badge">⚽ SCORE: <span id="hud-score">0</span> - <span id="hud-ai">0</span></div>
+        <div class="badge">ROUND: <span id="hud-round">1</span>/5</div>
+        <div class="badge" id="hud-status">SWIPE TO SHOOT!</div>
+      </div>
+    </div>
+
+    <div id="start-overlay" class="overlay interactive">
+      <h1>Penalty Kings</h1>
+      <p style="color:#94A3B8; max-width:380px;">Step up to the penalty spot! Swipe from the ball toward the corners of the net to curve your shot past the diving goalkeeper.</p>
+      <button class="btn" id="btn-start">TAKE KICK</button>
+    </div>
+
+    <div id="game-over-overlay" class="overlay interactive hidden">
+      <h1 id="game-over-title">MATCH FINISHED!</h1>
+      <p id="game-over-desc">You scored 0 goals.</p>
+      <button class="btn" id="btn-restart">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script src="/sdk/motuplay-sdk.js"></script>
+  <script>
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    function beep(f, t='sine', d=0.1) {
+      if(!audioCtx) audioCtx = new AudioCtx();
+      try {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + d);
+      }catch(e){}
+    }
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let state = 'menu';
+    let round = 1;
+    let userScore = 0;
+    let aiScore = 0;
+
+    const GOAL = { x: 250, y: 120, w: 400, h: 220 };
+    let ball = { x: 450, y: 480, r: 24, vx: 0, vy: 0, scale: 1, inFlight: false };
+    let keeper = { x: 450, y: 280, targetX: 450, diving: false, diveSpeed: 300 };
+
+    let dragStart = null;
+    let lastTime = performance.now();
+
+    function initGame() {
+      round = 1;
+      userScore = 0;
+      aiScore = 0;
+      resetBall();
+      state = 'playing';
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('game-over-overlay').classList.add('hidden');
+      document.getElementById('hud-score').innerText = userScore;
+      document.getElementById('hud-ai').innerText = aiScore;
+      document.getElementById('hud-round').innerText = round;
+      document.getElementById('hud-status').innerText = 'SWIPE TO SHOOT!';
+      if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
+    }
+
+    function resetBall() {
+      ball = { x: 450, y: 480, r: 24, vx: 0, vy: 0, scale: 1, inFlight: false };
+      keeper = { x: 450, y: 280, targetX: 450, diving: false, diveSpeed: 300 };
+    }
+
+    function shoot(targetX, targetY) {
+      if (ball.inFlight || state !== 'playing') return;
+      ball.inFlight = true;
+
+      const dx = targetX - ball.x;
+      const dy = targetY - ball.y;
+      ball.vx = dx * 2.5;
+      ball.vy = dy * 2.5;
+
+      // Keeper AI decision (dives towards target with some chance of error)
+      keeper.diving = true;
+      const aiGuess = Math.random() < 0.65 ? targetX : (GOAL.x + Math.random() * GOAL.w);
+      keeper.targetX = Math.max(GOAL.x + 40, Math.min(GOAL.x + GOAL.w - 40, aiGuess));
+
+      beep(200, 'sawtooth', 0.15);
+    }
+
+    function onPointerDown(e) {
+      if (ball.inFlight || state !== 'playing') return;
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const x = (clientX - rect.left) * (canvas.width / rect.width);
+      const y = (clientY - rect.top) * (canvas.height / rect.height);
+
+      if (Math.hypot(x - ball.x, y - ball.y) < 50) {
+        dragStart = { x, y };
+      }
+    }
+
+    function onPointerUp(e) {
+      if (!dragStart || ball.inFlight || state !== 'playing') return;
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+      const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+      const endX = (clientX - rect.left) * (canvas.width / rect.width);
+      const endY = (clientY - rect.top) * (canvas.height / rect.height);
+
+      const dx = endX - dragStart.x;
+      const dy = endY - dragStart.y;
+      if (dy < -20) {
+        // Upward swipe -> aim at goal
+        const targetX = ball.x + dx * 2;
+        const targetY = GOAL.y + 60 + Math.random() * 80;
+        shoot(targetX, targetY);
+      }
+      dragStart = null;
+    }
+
+    canvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mouseup', onPointerUp);
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onPointerDown(e); });
+    window.addEventListener('touchend', (e) => { e.preventDefault(); onPointerUp(e); });
+
+    document.getElementById('btn-start').addEventListener('click', initGame);
+    document.getElementById('btn-restart').addEventListener('click', initGame);
+
+    function resolveShot() {
+      // Check if inside goal box
+      const inGoalX = ball.x >= GOAL.x && ball.x <= GOAL.x + GOAL.w;
+      const inGoalY = ball.y >= GOAL.y && ball.y <= GOAL.y + GOAL.h;
+
+      // Check keeper save
+      const keeperDist = Math.hypot(ball.x - keeper.x, ball.y - keeper.y);
+      const saved = keeperDist < 54;
+
+      if (inGoalX && inGoalY && !saved) {
+        userScore++;
+        document.getElementById('hud-score').innerText = userScore;
+        document.getElementById('hud-status').innerText = 'GOAL! ⚽🎉';
+        beep(523, 'sine', 0.1);
+        setTimeout(() => beep(659, 'sine', 0.2), 100);
+      } else if (saved) {
+        document.getElementById('hud-status').innerText = 'SAVED BY KEEPER! 🧤';
+        beep(140, 'sawtooth', 0.25);
+      } else {
+        document.getElementById('hud-status').innerText = 'OFF TARGET! 💨';
+        beep(120, 'sawtooth', 0.2);
+      }
+
+      // AI shot
+      if (Math.random() < 0.6) aiScore++;
+      document.getElementById('hud-ai').innerText = aiScore;
+
+      setTimeout(() => {
+        round++;
+        if (round > 5) {
+          state = 'gameover';
+          const won = userScore > aiScore;
+          document.getElementById('game-over-title').innerText = won ? 'WORLD CHAMPIONS! 🏆' : 'SHOOTOUT DEFEAT!';
+          document.getElementById('game-over-desc').innerText = `Final Score: You ${userScore} - ${aiScore} AI`;
+          document.getElementById('game-over-overlay').classList.remove('hidden');
+          if (typeof MotuPlay !== 'undefined') {
+            MotuPlay.submitScore(userScore * 200);
+            MotuPlay.gameOver({ userScore, aiScore });
+          }
+        } else {
+          document.getElementById('hud-round').innerText = round;
+          document.getElementById('hud-status').innerText = 'SWIPE TO SHOOT!';
+          resetBall();
+        }
+      }, 1500);
+    }
+
+    function update(dt) {
+      if (state !== 'playing') return;
+
+      if (ball.inFlight) {
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        ball.scale = Math.max(0.55, ball.scale - 0.7 * dt);
+
+        if (ball.y <= GOAL.y + GOAL.h / 2) {
+          ball.inFlight = false;
+          resolveShot();
+        }
+      }
+
+      if (keeper.diving) {
+        keeper.x += (keeper.targetX - keeper.x) * 8 * dt;
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Stadium pitch grass
+      ctx.fillStyle = '#15803D';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Grass stripes
+      ctx.fillStyle = '#166534';
+      for (let i = 0; i < canvas.height; i += 70) {
+        ctx.fillRect(0, i, canvas.width, 35);
+      }
+
+      // Penalty box lines
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(180, 260, 540, 290);
+      ctx.beginPath();
+      ctx.arc(450, 480, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+
+      // Draw Goal Net & Posts
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.fillRect(GOAL.x, GOAL.y, GOAL.w, GOAL.h);
+
+      // Net grid mesh
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.lineWidth = 1;
+      for (let x = GOAL.x; x <= GOAL.x + GOAL.w; x += 20) {
+        ctx.beginPath(); ctx.moveTo(x, GOAL.y); ctx.lineTo(x, GOAL.y + GOAL.h); ctx.stroke();
+      }
+      for (let y = GOAL.y; y <= GOAL.y + GOAL.h; y += 20) {
+        ctx.beginPath(); ctx.moveTo(GOAL.x, y); ctx.lineTo(GOAL.x + GOAL.w, y); ctx.stroke();
+      }
+
+      // White goal posts
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(GOAL.x, GOAL.y, GOAL.w, GOAL.h);
+
+      // Draw Goalkeeper
+      ctx.fillStyle = '#EAB308'; // Goalkeeper jersey
+      ctx.beginPath();
+      ctx.roundRect(keeper.x - 22, keeper.y - 40, 44, 52, 8);
+      ctx.fill();
+
+      // Goalkeeper head
+      ctx.fillStyle = '#F87171';
+      ctx.beginPath();
+      ctx.arc(keeper.x, keeper.y - 52, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Keeper gloves
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(keeper.x - 28, keeper.y - 20, 10, 0, Math.PI * 2);
+      ctx.arc(keeper.x + 28, keeper.y - 20, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Draw Soccer Ball
+      const br = ball.r * ball.scale;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, br, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Black ball pentagon patches
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, br * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function loop(now) {
+      const dt = Math.min((now - lastTime)/1000, 0.1);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof MotuPlay !== 'undefined') {
+        MotuPlay.init({ gameId: 'penalty-kings' }).then(() => MotuPlay.gameReady());
+      }
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>

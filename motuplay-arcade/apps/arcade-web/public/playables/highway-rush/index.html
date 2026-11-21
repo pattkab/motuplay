@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Highway Rush: Desert Outrun — MotuPlay Arcade</title>
+  <meta name="motuplay:game-id" content="highway-rush">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+    canvas { width: 100%; height: 100%; max-width: 900px; max-height: 550px; aspect-ratio: 16/9; background: #1E293B; border-radius: 12px; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    .interactive { pointer-events: auto; }
+    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .hidden { display: none !important; }
+    h1 { font-size: 36px; font-weight: 900; color: #F59E0B; text-transform: uppercase; letter-spacing: 2px; }
+    .btn { background: #E11D48; color: white; border: none; padding: 14px 36px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(225,29,72,0.4); }
+    .btn:active { transform: scale(0.95); }
+    .hud { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 15px; border: 1px solid rgba(255,255,255,0.1); }
+    .touch-btns { padding: 16px; display: flex; justify-content: space-between; }
+    .t-btn { width: 70px; height: 70px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 2px solid white; color: white; font-size: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="gameCanvas" width="900" height="550"></canvas>
+    <div class="ui-layer">
+      <div class="hud interactive">
+        <div class="badge">🏎️ <span id="hud-score">0</span> KM</div>
+        <div class="badge">⚡ NITRO: <span id="hud-nitro">100</span>%</div>
+        <div class="badge">❤️ <span id="hud-hp">3</span>/3</div>
+      </div>
+      <div class="touch-btns interactive">
+        <div style="display:flex; gap:12px;">
+          <button class="t-btn" id="t-up">▲</button>
+          <button class="t-btn" id="t-down">▼</button>
+        </div>
+        <div>
+          <button class="t-btn" id="t-nitro" style="background:#E11D48; border-color:#FDA4AF;">⚡</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="start-overlay" class="overlay interactive">
+      <h1>Highway Rush</h1>
+      <p style="color:#94A3B8; max-width:380px;">Speed across the desert highway! Steer between lanes, dodge oncoming semi-trucks, and slam the Nitro boost to set distance records.</p>
+      <div style="color:#38BDF8; font-size:13px;">▲ / ▼ or W / S to change lanes. Space or [⚡] for Nitro.</div>
+      <button class="btn" id="btn-start">DRIVE FAST</button>
+    </div>
+
+    <div id="game-over-overlay" class="overlay interactive hidden">
+      <h1>TOTAL WRECK!</h1>
+      <p id="game-over-desc">You drove 0 KM before crashing.</p>
+      <button class="btn" id="btn-restart">RACE AGAIN</button>
+    </div>
+  </div>
+
+  <script src="/sdk/motuplay-sdk.js"></script>
+  <script>
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    function beep(f, t='sine', d=0.1) {
+      if(!audioCtx) audioCtx = new AudioCtx();
+      try {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + d);
+      }catch(e){}
+    }
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let state = 'menu';
+    let distance = 0;
+    let hp = 3;
+    let nitro = 100;
+    let isNitro = false;
+    let currentLane = 1; // 0, 1, 2, 3
+    const lanesY = [120, 210, 300, 390];
+    let playerY = lanesY[1];
+    let targetY = playerY;
+    let playerX = 140;
+    let roadSpeed = 12;
+    let obstacles = [];
+    let pickups = [];
+    let lastObstacle = 0;
+    let lastTime = performance.now();
+    let roadScroll = 0;
+
+    function initGame() {
+      distance = 0;
+      hp = 3;
+      nitro = 100;
+      currentLane = 1;
+      playerY = lanesY[1];
+      targetY = playerY;
+      obstacles = [];
+      pickups = [];
+      state = 'playing';
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('game-over-overlay').classList.add('hidden');
+      document.getElementById('hud-hp').innerText = hp;
+      if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
+    }
+
+    function laneUp() {
+      if (currentLane > 0) {
+        currentLane--;
+        targetY = lanesY[currentLane];
+        beep(360, 'sine', 0.08);
+      }
+    }
+    function laneDown() {
+      if (currentLane < 3) {
+        currentLane++;
+        targetY = lanesY[currentLane];
+        beep(300, 'sine', 0.08);
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (state !== 'playing') return;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') laneUp();
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') laneDown();
+      if (e.key === ' ') isNitro = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === ' ') isNitro = false;
+    });
+
+    document.getElementById('t-up').addEventListener('click', laneUp);
+    document.getElementById('t-down').addEventListener('click', laneDown);
+    const nitroBtn = document.getElementById('t-nitro');
+    nitroBtn.addEventListener('mousedown', () => isNitro = true);
+    nitroBtn.addEventListener('mouseup', () => isNitro = false);
+    nitroBtn.addEventListener('touchstart', (e) => { e.preventDefault(); isNitro = true; });
+    nitroBtn.addEventListener('touchend', (e) => { e.preventDefault(); isNitro = false; });
+
+    document.getElementById('btn-start').addEventListener('click', initGame);
+    document.getElementById('btn-restart').addEventListener('click', initGame);
+
+    function spawnTraffic() {
+      const lane = Math.floor(Math.random() * 4);
+      const isTruck = Math.random() < 0.4;
+      obstacles.push({
+        lane,
+        x: 950,
+        y: lanesY[lane],
+        width: isTruck ? 140 : 80,
+        height: isTruck ? 52 : 42,
+        color: isTruck ? '#DC2626' : (Math.random() < 0.5 ? '#2563EB' : '#10B981'),
+        speed: isTruck ? 4 : 6,
+        isTruck
+      });
+
+      if (Math.random() < 0.5) {
+        const pLane = (lane + 1 + Math.floor(Math.random()*3)) % 4;
+        pickups.push({
+          x: 950,
+          y: lanesY[pLane],
+          type: Math.random() < 0.3 ? 'nitro' : 'coin'
+        });
+      }
+    }
+
+    function update(dt) {
+      if (state !== 'playing') return;
+
+      const spd = isNitro && nitro > 0 ? roadSpeed * 1.8 : roadSpeed;
+      if (isNitro && nitro > 0) {
+        nitro = Math.max(0, nitro - 25 * dt);
+      } else {
+        nitro = Math.min(100, nitro + 5 * dt);
+      }
+      document.getElementById('hud-nitro').innerText = Math.round(nitro);
+
+      distance += spd * dt * 0.1;
+      document.getElementById('hud-score').innerText = Math.floor(distance);
+
+      roadScroll = (roadScroll + spd * 40 * dt) % 60;
+      playerY += (targetY - playerY) * 14 * dt;
+
+      lastObstacle += dt;
+      if (lastObstacle > (isNitro ? 0.9 : 1.4)) {
+        spawnTraffic();
+        lastObstacle = 0;
+      }
+
+      // Update obstacles
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const o = obstacles[i];
+        o.x -= (spd - o.speed) * 35 * dt;
+
+        // Collision check
+        if (Math.abs(playerX - o.x) < (o.width/2 + 35) && Math.abs(playerY - o.y) < 28) {
+          hp--;
+          document.getElementById('hud-hp').innerText = hp;
+          beep(100, 'sawtooth', 0.3);
+          obstacles.splice(i, 1);
+          if (hp <= 0) {
+            state = 'gameover';
+            document.getElementById('game-over-desc').innerText = `You drove ${Math.floor(distance)} KM before totaling your car.`;
+            document.getElementById('game-over-overlay').classList.remove('hidden');
+            if (typeof MotuPlay !== 'undefined') {
+              MotuPlay.submitScore(Math.floor(distance));
+              MotuPlay.gameOver({ distance: Math.floor(distance) });
+            }
+            return;
+          }
+          continue;
+        }
+
+        if (o.x < -200) obstacles.splice(i, 1);
+      }
+
+      // Update pickups
+      for (let i = pickups.length - 1; i >= 0; i--) {
+        const p = pickups[i];
+        p.x -= spd * 35 * dt;
+
+        if (Math.abs(playerX - p.x) < 35 && Math.abs(playerY - p.y) < 25) {
+          if (p.type === 'nitro') {
+            nitro = Math.min(100, nitro + 40);
+            beep(600, 'triangle', 0.15);
+          } else {
+            distance += 10;
+            beep(880, 'sine', 0.1);
+          }
+          pickups.splice(i, 1);
+          continue;
+        }
+
+        if (p.x < -100) pickups.splice(i, 1);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Desert sand borders
+      ctx.fillStyle = '#D97706';
+      ctx.fillRect(0, 0, 900, 70);
+      ctx.fillRect(0, 470, 900, 80);
+
+      // Asphalt
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(0, 70, 900, 400);
+
+      // Road shoulder lines
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 72, 900, 4);
+      ctx.fillRect(0, 464, 900, 4);
+
+      // Dashed lane dividers
+      ctx.strokeStyle = '#FCD34D';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([35, 25]);
+      ctx.lineDashOffset = -roadScroll;
+      for (let i = 1; i < 4; i++) {
+        const y = 70 + (400 / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(900, y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Pickups
+      for (const p of pickups) {
+        if (p.type === 'nitro') {
+          ctx.fillStyle = '#E11D48';
+          ctx.fillRect(p.x - 12, p.y - 12, 24, 24);
+          ctx.fillStyle = '#FFF';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.fillText('⚡', p.x - 6, p.y + 4);
+        } else {
+          ctx.fillStyle = '#F59E0B';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 10, 0, Math.PI*2);
+          ctx.fill();
+        }
+      }
+
+      // Obstacles
+      for (const o of obstacles) {
+        ctx.fillStyle = o.color;
+        ctx.beginPath();
+        ctx.roundRect(o.x - o.width/2, o.y - o.height/2, o.width, o.height, 6);
+        ctx.fill();
+
+        // Windshield
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(o.x - o.width/2 + 10, o.y - o.height/2 + 6, 16, o.height - 12);
+        // Taillights
+        ctx.fillStyle = '#EF4444';
+        ctx.fillRect(o.x - o.width/2, o.y - o.height/2 + 4, 4, 8);
+        ctx.fillRect(o.x - o.width/2, o.y + o.height/2 - 12, 4, 8);
+      }
+
+      // Player Sports Car
+      ctx.fillStyle = '#F59E0B';
+      ctx.beginPath();
+      ctx.roundRect(playerX - 42, playerY - 20, 84, 40, 8);
+      ctx.fill();
+
+      // Cockpit / roof
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath();
+      ctx.roundRect(playerX - 18, playerY - 14, 42, 28, 6);
+      ctx.fill();
+
+      // Headlights
+      ctx.fillStyle = '#FEF08A';
+      ctx.fillRect(playerX + 38, playerY - 18, 4, 8);
+      ctx.fillRect(playerX + 38, playerY + 10, 4, 8);
+
+      // Nitro flames
+      if (isNitro && nitro > 0) {
+        ctx.fillStyle = '#38BDF8';
+        ctx.beginPath();
+        ctx.moveTo(playerX - 42, playerY - 8);
+        ctx.lineTo(playerX - 42, playerY + 8);
+        ctx.lineTo(playerX - 68 - Math.random()*15, playerY);
+        ctx.fill();
+      }
+    }
+
+    function loop(now) {
+      const dt = Math.min((now - lastTime)/1000, 0.1);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof MotuPlay !== 'undefined') {
+        MotuPlay.init({ gameId: 'highway-rush' }).then(() => MotuPlay.gameReady());
+      }
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>

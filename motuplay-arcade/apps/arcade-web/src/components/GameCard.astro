@@ -1,0 +1,79 @@
+---
+import type { GameManifest } from '@motuplay/game-sdk';
+
+interface Props {
+  game: GameManifest;
+  badge?: string;
+}
+
+const { game, badge } = Astro.props;
+
+const categoryIcons: Record<string, string> = {
+  driving: '🚗',
+  racing: '🏁',
+  puzzle: '🧩',
+  action: '⚡',
+  sports: '⚽',
+  brain: '🧠',
+  casual: '✨',
+  simulation: '🍳',
+  adventure: '🦁'
+};
+const icon = categoryIcons[game.category] || '🎮';
+---
+
+<a
+  href={`/games/${game.slug}`}
+  class="group relative flex flex-col bg-surface border border-surfaceLight rounded-2xl overflow-hidden hover:border-primary/60 hover:shadow-xl hover:shadow-primary/10 transition-all duration-300 hover:-translate-y-1"
+>
+  <!-- Thumbnail area with fallback dynamic gradient -->
+  <div class="relative aspect-[16/10] bg-gradient-to-br from-surfaceLight to-background overflow-hidden flex items-center justify-center">
+    <div class="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-transparent z-10 opacity-70"></div>
+
+    <!-- Stylized Game Logo / Icon Preview -->
+    <div class="text-5xl group-hover:scale-110 transition-transform duration-300 z-0">
+      {icon}
+    </div>
+
+    <!-- Category Badge -->
+    <span class="absolute top-3 left-3 z-20 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-surface/80 backdrop-blur-md text-secondary border border-secondary/30">
+      {game.category}
+    </span>
+
+    <!-- Optional Special Badge -->
+    {badge && (
+      <span class="absolute top-3 right-3 z-20 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent text-background shadow-sm">
+        {badge}
+      </span>
+    )}
+
+    <!-- Hover Play Overlay Button -->
+    <div class="absolute inset-0 z-20 bg-background/60 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity duration-200">
+      <div class="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white text-xl shadow-lg shadow-primary/40 transform scale-75 group-hover:scale-100 transition-transform duration-200">
+        ▶
+      </div>
+    </div>
+  </div>
+
+  <!-- Content area -->
+  <div class="p-3.5 flex flex-col flex-1 justify-between">
+    <div>
+      <h3 class="text-sm font-bold text-white group-hover:text-secondary transition-colors line-clamp-1 font-display">
+        {game.title}
+      </h3>
+      <p class="text-xs text-textSecondary/80 mt-1 line-clamp-2 leading-relaxed">
+        {game.shortDescription}
+      </p>
+    </div>
+
+    <!-- Rating & Engine meta -->
+    <div class="flex items-center justify-between text-[11px] text-textSecondary/60 mt-3 pt-2.5 border-t border-surfaceLight/50">
+      <span class="flex items-center gap-1 font-semibold text-accent">
+        ⭐ {game.ratingAverage?.toFixed(1) || '4.8'}
+      </span>
+      <span class="uppercase font-semibold tracking-wider text-[10px] text-textSecondary/50">
+        {game.engine === 'threejs' ? '3D WebGL' : 'HTML5'}
+      </span>
+    </div>
+  </div>
+</a>

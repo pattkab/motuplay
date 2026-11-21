@@ -1,0 +1,75 @@
+---
+const currentYear = new Date().getFullYear();
+---
+
+<footer class="bg-surface border-t border-surfaceLight/80 text-textSecondary mt-auto">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 mb-10">
+      <!-- Brand column -->
+      <div class="col-span-2">
+        <div class="flex items-center gap-2 mb-3">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-primary to-secondary flex items-center justify-center">
+            <span>🕹️</span>
+          </div>
+          <span class="text-xl font-extrabold text-white font-display">MotuPlay Arcade</span>
+        </div>
+        <p class="text-sm text-textSecondary/80 mb-4 max-w-sm">
+          Endless Fun. Just Play. An international browser gaming platform providing instant, high-quality, family-safe games with no downloads and no forced accounts.
+        </p>
+        <div class="text-xs text-textSecondary/60">
+          Owned & Operated by <a href="https://potentiamotus.biz" target="_blank" rel="noopener" class="text-secondary hover:underline font-semibold">Potentia Motus Ventures Ltd</a>.<br />
+          Corporate Tagline: <em>Innovation in Motion</em>.
+        </div>
+      </div>
+
+      <!-- Categories -->
+      <div>
+        <h4 class="text-sm font-bold text-white uppercase tracking-wider mb-3">Categories</h4>
+        <ul class="space-y-2 text-sm">
+          <li><a href="/category/driving" class="hover:text-white transition-colors">Driving Games</a></li>
+          <li><a href="/category/racing" class="hover:text-white transition-colors">Racing Games</a></li>
+          <li><a href="/category/puzzle" class="hover:text-white transition-colors">Puzzle & Logic</a></li>
+          <li><a href="/category/sports" class="hover:text-white transition-colors">Sports Games</a></li>
+          <li><a href="/category/action" class="hover:text-white transition-colors">Action & Runners</a></li>
+          <li><a href="/category/simulation" class="hover:text-white transition-colors">Simulation & Tycoon</a></li>
+        </ul>
+      </div>
+
+      <!-- Resources -->
+      <div>
+        <h4 class="text-sm font-bold text-white uppercase tracking-wider mb-3">Discover</h4>
+        <ul class="space-y-2 text-sm">
+          <li><a href="/games/tiny-wheels" class="hover:text-white transition-colors font-semibold text-accent">Tiny Wheels: City Rush</a></li>
+          <li><a href="/guides" class="hover:text-white transition-colors">Gameplay Guides</a></li>
+          <li><a href="/parents" class="hover:text-white transition-colors">Parents & Guardians</a></li>
+          <li><a href="/about" class="hover:text-white transition-colors">About Us</a></li>
+          <li><a href="/contact" class="hover:text-white transition-colors">Contact Support</a></li>
+        </ul>
+      </div>
+
+      <!-- Legal & Policies -->
+      <div>
+        <h4 class="text-sm font-bold text-white uppercase tracking-wider mb-3">Trust & Safety</h4>
+        <ul class="space-y-2 text-sm">
+          <li><a href="/privacy" class="hover:text-white transition-colors">Privacy Policy</a></li>
+          <li><a href="/terms" class="hover:text-white transition-colors">Terms of Use</a></li>
+          <li><a href="/cookies" class="hover:text-white transition-colors">Cookie Policy</a></li>
+          <li><a href="/parents" class="hover:text-white transition-colors">Child Safety (COPPA)</a></li>
+          <li><a href="/contact" class="hover:text-white transition-colors">Report a Problem</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Bottom disclaimer & copyright -->
+    <div class="border-t border-surfaceLight/60 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-textSecondary/60 gap-4">
+      <p>© {currentYear} Potentia Motus Ventures Ltd. All rights reserved. MotuPlay Arcade is a registered brand of Potentia Motus Games.</p>
+      <div class="flex items-center gap-4">
+        <span>No Downloads Required</span>
+        <span>•</span>
+        <span>Safe for All Ages</span>
+        <span>•</span>
+        <span>Global Web Gaming</span>
+      </div>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Block Mania: 10x10 Puzzle — MotuPlay Arcade</title>
+  <meta name="motuplay:game-id" content="block-mania">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 9/14; background: #1E293B; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); touch-action: none; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    .interactive { pointer-events: auto; }
+    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .hidden { display: none !important; }
+    h1 { font-size: 32px; font-weight: 900; color: #F59E0B; text-transform: uppercase; }
+    .btn { background: #D97706; color: white; border: none; padding: 14px 32px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(217,119,6,0.4); }
+    .btn:active { transform: scale(0.95); }
+    .hud { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 14px; border: 1px solid rgba(255,255,255,0.1); }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="gameCanvas" width="500" height="750"></canvas>
+    <div class="ui-layer">
+      <div class="hud interactive">
+        <div class="badge">🧱 SCORE: <span id="hud-score">0</span></div>
+        <div class="badge">⚡ COMBO: <span id="hud-combo">x1</span></div>
+        <div class="badge">🏆 BEST: <span id="hud-best">0</span></div>
+      </div>
+    </div>
+
+    <div id="start-overlay" class="overlay interactive">
+      <h1>Block Mania</h1>
+      <p style="color:#94A3B8; max-width:340px;">Place polyomino blocks onto the 10x10 grid. Complete horizontal and vertical rows to clear space and score combos!</p>
+      <button class="btn" id="btn-start">START PUZZLE</button>
+    </div>
+
+    <div id="game-over-overlay" class="overlay interactive hidden">
+      <h1>NO MOVES LEFT!</h1>
+      <p id="game-over-desc">You scored 0 points.</p>
+      <button class="btn" id="btn-restart">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script src="/sdk/motuplay-sdk.js"></script>
+  <script>
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    function beep(f, t='sine', d=0.1) {
+      if(!audioCtx) audioCtx = new AudioCtx();
+      try {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + d);
+      }catch(e){}
+    }
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const GRID = 10;
+    const CELL = 42;
+    const OFFSET_X = 40;
+    const OFFSET_Y = 100;
+
+    let grid = [];
+    let score = 0;
+    let combo = 1;
+    let bestScore = parseInt(localStorage.getItem('motuplay_block_best') || '0', 10);
+    document.getElementById('hud-best').innerText = bestScore;
+
+    let availablePieces = [];
+    let draggedPiece = null;
+    let dragPos = { x: 0, y: 0 };
+    let state = 'menu';
+
+    // Shapes definitions (matrix 0/1)
+    const SHAPES = [
+      { shape: [[1]], color: '#38BDF8' }, // 1x1
+      { shape: [[1, 1]], color: '#FBBF24' }, // 2x1
+      { shape: [[1], [1]], color: '#FBBF24' }, // 1x2
+      { shape: [[1, 1, 1]], color: '#34D399' }, // 3x1
+      { shape: [[1], [1], [1]], color: '#34D399' }, // 1x3
+      { shape: [[1, 1], [1, 1]], color: '#F87171' }, // 2x2
+      { shape: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], color: '#A78BFA' }, // 3x3
+      { shape: [[1, 0], [1, 1]], color: '#FB923C' }, // L
+      { shape: [[0, 1], [1, 1]], color: '#FB923C' }, // reverse L
+      { shape: [[1, 1, 1, 1]], color: '#EC4899' }, // 4x1
+      { shape: [[1], [1], [1], [1]], color: '#EC4899' } // 1x4
+    ];
+
+    function initGame() {
+      grid = Array(GRID).fill(null).map(() => Array(GRID).fill(0));
+      score = 0;
+      combo = 1;
+      state = 'playing';
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('game-over-overlay').classList.add('hidden');
+      document.getElementById('hud-score').innerText = score;
+      document.getElementById('hud-combo').innerText = 'x' + combo;
+      spawnPieces();
+      if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
+    }
+
+    function spawnPieces() {
+      availablePieces = [];
+      for (let i = 0; i < 3; i++) {
+        const rand = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+        availablePieces.push({
+          id: i,
+          shape: rand.shape,
+          color: rand.color,
+          x: 45 + i * 145,
+          y: 580,
+          used: false
+        });
+      }
+      checkGameOver();
+      draw();
+    }
+
+    function canPlace(shape, gx, gy) {
+      for (let r = 0; r < shape.length; r++) {
+        for (let c = 0; c < shape[r].length; c++) {
+          if (shape[r][c]) {
+            const tr = gy + r;
+            const tc = gx + c;
+            if (tr < 0 || tr >= GRID || tc < 0 || tc >= GRID || grid[tr][tc] !== 0) {
+              return false;
+            }
+          }
+        }
+      }
+      return true;
+    }
+
+    function checkGameOver() {
+      for (const p of availablePieces) {
+        if (p.used) continue;
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            if (canPlace(p.shape, c, r)) return; // Valid move exists!
+          }
+        }
+      }
+
+      // No pieces fit -> Game Over!
+      state = 'gameover';
+      beep(100, 'sawtooth', 0.4);
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem('motuplay_block_best', bestScore);
+        document.getElementById('hud-best').innerText = bestScore;
+      }
+      document.getElementById('game-over-desc').innerText = `You scored ${score} points!`;
+      document.getElementById('game-over-overlay').classList.remove('hidden');
+      if (typeof MotuPlay !== 'undefined') {
+        MotuPlay.submitScore(score);
+        MotuPlay.gameOver({ score });
+      }
+    }
+
+    function clearLines() {
+      let rowsToClear = [];
+      let colsToClear = [];
+
+      for (let r = 0; r < GRID; r++) {
+        if (grid[r].every(v => v !== 0)) rowsToClear.push(r);
+      }
+      for (let c = 0; c < GRID; c++) {
+        let full = true;
+        for (let r = 0; r < GRID; r++) {
+          if (grid[r][c] === 0) { full = false; break; }
+        }
+        if (full) colsToClear.push(c);
+      }
+
+      const totalLines = rowsToClear.length + colsToClear.length;
+      if (totalLines > 0) {
+        for (const r of rowsToClear) grid[r].fill(0);
+        for (const c of colsToClear) {
+          for (let r = 0; r < GRID; r++) grid[r][c] = 0;
+        }
+
+        combo++;
+        const points = totalLines * 100 * combo;
+        score += points;
+        document.getElementById('hud-score').innerText = score;
+        document.getElementById('hud-combo').innerText = 'x' + combo;
+        beep(520 + totalLines * 100, 'triangle', 0.2);
+      } else {
+        combo = 1;
+        document.getElementById('hud-combo').innerText = 'x1';
+      }
+    }
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function onPointerDown(e) {
+      if (state !== 'playing') return;
+      const pos = getPointerPos(e);
+
+      for (const p of availablePieces) {
+        if (p.used) continue;
+        if (pos.x >= p.x - 20 && pos.x <= p.x + 120 && pos.y >= p.y - 20 && pos.y <= p.y + 120) {
+          draggedPiece = p;
+          dragPos = pos;
+          beep(400, 'sine', 0.05);
+          draw();
+          break;
+        }
+      }
+    }
+
+    function onPointerMove(e) {
+      if (!draggedPiece) return;
+      dragPos = getPointerPos(e);
+      draw();
+    }
+
+    function onPointerUp() {
+      if (!draggedPiece) return;
+
+      const gx = Math.round((dragPos.x - OFFSET_X - 40) / CELL);
+      const gy = Math.round((dragPos.y - OFFSET_Y - 40) / CELL);
+
+      if (canPlace(draggedPiece.shape, gx, gy)) {
+        // Place piece
+        for (let r = 0; r < draggedPiece.shape.length; r++) {
+          for (let c = 0; c < draggedPiece.shape[r].length; c++) {
+            if (draggedPiece.shape[r][c]) {
+              grid[gy + r][gx + c] = draggedPiece.color;
+            }
+          }
+        }
+        score += 10;
+        draggedPiece.used = true;
+        beep(480, 'sine', 0.08);
+
+        clearLines();
+
+        if (availablePieces.every(p => p.used)) {
+          spawnPieces();
+        } else {
+          checkGameOver();
+        }
+      } else {
+        beep(140, 'sawtooth', 0.1);
+      }
+
+      draggedPiece = null;
+      draw();
+    }
+
+    canvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onPointerDown(e); });
+    window.addEventListener('touchmove', onPointerMove);
+    window.addEventListener('touchend', onPointerUp);
+
+    document.getElementById('btn-start').addEventListener('click', initGame);
+    document.getElementById('btn-restart').addEventListener('click', initGame);
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Grid background
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, 500, 750);
+
+      // 10x10 board
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(OFFSET_X, OFFSET_Y, GRID * CELL, GRID * CELL);
+
+      // Empty grid slots & filled blocks
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const val = grid[r][c];
+          ctx.fillStyle = val ? val : '#334155';
+          ctx.beginPath();
+          ctx.roundRect(OFFSET_X + c * CELL + 2, OFFSET_Y + r * CELL + 2, CELL - 4, CELL - 4, 6);
+          ctx.fill();
+        }
+      }
+
+      // Available bottom pieces
+      for (const p of availablePieces) {
+        if (p.used || p === draggedPiece) continue;
+        drawPiece(p.shape, p.x, p.y, p.color, 24);
+      }
+
+      // Dragged piece
+      if (draggedPiece) {
+        drawPiece(draggedPiece.shape, dragPos.x - 40, dragPos.y - 40, draggedPiece.color, CELL);
+      }
+    }
+
+    function drawPiece(shape, x, y, color, size) {
+      ctx.fillStyle = color;
+      for (let r = 0; r < shape.length; r++) {
+        for (let c = 0; c < shape[r].length; c++) {
+          if (shape[r][c]) {
+            ctx.beginPath();
+            ctx.roundRect(x + c * size + 2, y + r * size + 2, size - 4, size - 4, 6);
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof MotuPlay !== 'undefined') {
+        MotuPlay.init({ gameId: 'block-mania' }).then(() => MotuPlay.gameReady());
+      }
+      draw();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Layout
+  title="Parents and Guardians Guide — Kid-Safe Web Gaming"
+  description="Learn how MotuPlay Arcade safeguards children with zero personal tracking, family-friendly cartoon games, and transparent parental controls."
+>
+  <Navbar />
+
+  <main class="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full space-y-8">
+    <div class="border-b border-surfaceLight pb-6">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-success/10 border border-success/30 text-success text-xs font-bold uppercase tracking-wider mb-3">
+        🛡️ Family Trust & Child Protection
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-white font-display">Parents & Guardians Guide</h1>
+      <p class="text-sm sm:text-base text-textSecondary mt-2">
+        At MotuPlay Arcade, we believe digital play should be joyful, educational, and safe. Here is our complete commitment to transparency and child safety.
+      </p>
+    </div>
+
+    <!-- Key Safeguards -->
+    <section class="space-y-4">
+      <h2 class="text-xl font-bold text-white font-display">Our Core Safety Commitments</h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="p-5 rounded-2xl bg-surface border border-surfaceLight space-y-2">
+          <div class="text-2xl">🚫</div>
+          <h3 class="font-bold text-white text-base">Zero Personal Data Collection</h3>
+          <p class="text-xs text-textSecondary leading-relaxed">
+            We do not ask for children's names, email addresses, phone numbers, birthdates, or photos. No user accounts or social logins are required to play any game.
+          </p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-surface border border-surfaceLight space-y-2">
+          <div class="text-2xl">🔒</div>
+          <h3 class="font-bold text-white text-base">Protected Parental Gates</h3>
+          <p class="text-xs text-textSecondary leading-relaxed">
+            All outbound links and optional store menus are strictly protected behind adult arithmetic verification challenges (e.g., multiplication puzzles) to prevent accidental clicks.
+          </p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-surface border border-surfaceLight space-y-2">
+          <div class="text-2xl">💾</div>
+          <h3 class="font-bold text-white text-base">Local-Only Progress Storage</h3>
+          <p class="text-xs text-textSecondary leading-relaxed">
+            Game high scores, unlocked vehicles, and sound volume preferences are stored strictly inside your browser's private local storage. You can clear this anytime through browser settings.
+          </p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-surface border border-surfaceLight space-y-2">
+          <div class="text-2xl">🕊️</div>
+          <h3 class="font-bold text-white text-base">No Chat or Social Networking</h3>
+          <p class="text-xs text-textSecondary leading-relaxed">
+            MotuPlay Arcade has zero open chat rooms, public profiles, direct messaging, or contact with strangers. All gameplay is single-player or friendly local AI.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Content Standards -->
+    <section class="p-6 rounded-2xl bg-surface border border-surfaceLight space-y-3">
+      <h2 class="text-lg font-bold text-white font-display">Content Standards & Game Age Ratings</h2>
+      <p class="text-xs sm:text-sm text-textSecondary leading-relaxed">
+        Every game published on MotuPlay Arcade is evaluated under Google Play Families and ESRB Everyone (E) standards. We strictly prohibit graphic violence, scary themes, profanity, or sexually suggestive imagery. Collisions in driving games like <em>Tiny Wheels: City Rush</em> and <em>Boda Rush</em> are bouncy, cartoonish, and lighthearted.
+      </p>
+    </section>
+
+    <!-- Contact & Feedback -->
+    <section class="p-6 rounded-2xl bg-surface border border-surfaceLight space-y-3">
+      <h2 class="text-lg font-bold text-white font-display">Contact Our Family Safety Team</h2>
+      <p class="text-xs sm:text-sm text-textSecondary leading-relaxed">
+        If you ever have a question, recommendation, or concern regarding a game or safety setting, please contact us directly at <a href="mailto:info@potentiamotus.biz" class="text-secondary hover:underline font-semibold">info@potentiamotus.biz</a>. We review all parental feedback promptly.
+      </p>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>

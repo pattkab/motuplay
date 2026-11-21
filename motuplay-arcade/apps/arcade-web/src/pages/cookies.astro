@@ -1,0 +1,40 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Layout
+  title="Cookie Policy — MotuPlay Arcade"
+  description="MotuPlay Arcade Cookie and Local Storage Policy."
+>
+  <Navbar />
+
+  <main class="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full space-y-6 text-sm text-textSecondary leading-relaxed">
+    <div class="border-b border-surfaceLight pb-6">
+      <h1 class="text-3xl font-extrabold text-white font-display">Cookie Policy</h1>
+      <p class="text-xs text-textSecondary mt-2">Effective Date: November 21, 2026</p>
+    </div>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold text-white font-display">1. What are Cookies & Local Storage?</h2>
+      <p>
+        Cookies and HTML5 Local Storage are small data files saved locally by your web browser. MotuPlay Arcade uses modern, secure local storage strictly for functional, non-tracking purposes.
+      </p>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold text-white font-display">2. How MotuPlay Uses Local Storage</h2>
+      <ul class="list-disc pl-5 space-y-1.5 text-xs">
+        <li><strong>Game Saves:</strong> Remembering which vehicle you unlocked or what high score you achieved in games like <em>Tiny Wheels</em> or <em>Fruit Merge</em>.</li>
+        <li><strong>User Preferences:</strong> Remembering whether sound effects or music were muted.</li>
+        <li><strong>Favorites:</strong> Saving your pinned favorite games on the homepage for quick access.</li>
+      </ul>
+      <p class="text-xs pt-1">
+        We do <strong>not</strong> use third-party tracking cookies or behavioral advertising profiling cookies.
+      </p>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>

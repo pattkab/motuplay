@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Monster Truck Arena — MotuPlay Arcade</title>
+  <meta name="motuplay:game-id" content="monster-stunts">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+    canvas { width: 100%; height: 100%; max-width: 900px; max-height: 550px; aspect-ratio: 16/9; background: #1E293B; border-radius: 12px; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    .interactive { pointer-events: auto; }
+    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .hidden { display: none !important; }
+    h1 { font-size: 36px; font-weight: 900; color: #84CC16; text-transform: uppercase; }
+    .btn { background: #65A30D; color: white; border: none; padding: 14px 36px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(101,163,13,0.4); }
+    .btn:active { transform: scale(0.95); }
+    .hud { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 15px; border: 1px solid rgba(255,255,255,0.1); }
+    .touch-btns { padding: 16px; display: flex; justify-content: space-between; }
+    .t-btn { width: 70px; height: 70px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 2px solid white; color: white; font-size: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="gameCanvas" width="900" height="550"></canvas>
+    <div class="ui-layer">
+      <div class="hud interactive">
+        <div class="badge">💥 SCORE: <span id="hud-score">0</span></div>
+        <div class="badge">🚗 CRUSHED: <span id="hud-cars">0</span></div>
+        <div class="badge">🔄 FLIPS: <span id="hud-flips">0</span></div>
+      </div>
+      <div class="touch-btns interactive">
+        <div style="display:flex; gap:12px;">
+          <button class="t-btn" id="t-brake">◀ BRAKE</button>
+        </div>
+        <div style="display:flex; gap:12px;">
+          <button class="t-btn" id="t-gas" style="background:#84CC16; border-color:#BEF264;">GAS ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="start-overlay" class="overlay interactive">
+      <h1>Monster Truck Arena</h1>
+      <p style="color:#94A3B8; max-width:380px;">Hit the ramps, crush junk cars, and pull backflips in the air! Land cleanly on your giant wheels to keep your combo alive.</p>
+      <div style="color:#A3E635; font-size:13px;">Right Arrow / D to Accelerate, Left Arrow / A to Brake & Tilt.</div>
+      <button class="btn" id="btn-start">ENTER ARENA</button>
+    </div>
+
+    <div id="game-over-overlay" class="overlay interactive hidden">
+      <h1 id="game-over-title">CRASH LANDING!</h1>
+      <p id="game-over-desc">You scored 0 points.</p>
+      <button class="btn" id="btn-restart">TRY AGAIN</button>
+    </div>
+  </div>
+
+  <script src="/sdk/motuplay-sdk.js"></script>
+  <script>
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    function beep(f, t='sawtooth', d=0.1) {
+      if(!audioCtx) audioCtx = new AudioCtx();
+      try {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + d);
+      }catch(e){}
+    }
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let state = 'menu';
+    let score = 0;
+    let crushedCars = 0;
+    let flips = 0;
+    let lastRotation = 0;
+    let totalRotationInAir = 0;
+
+    // Physics parameters
+    let truck = {
+      x: 180,
+      y: 400,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      angularVelocity: 0,
+      wheelRadius: 24,
+      onGround: false
+    };
+
+    let worldOffset = 0;
+    let gasPressed = false;
+    let brakePressed = false;
+
+    // Track obstacles (ramps, crushed cars)
+    let obstacles = [];
+    let lastTime = performance.now();
+
+    function generateTrack() {
+      obstacles = [];
+      for (let i = 1; i <= 30; i++) {
+        const x = 500 + i * 450;
+        if (i % 2 === 0) {
+          // Ramp
+          obstacles.push({ type: 'ramp', x: x, width: 140, height: 70 });
+        } else {
+          // Junk Cars Stack
+          obstacles.push({ type: 'junkCar', x: x, width: 80, height: 36, crushed: false });
+        }
+      }
+    }
+
+    function initGame() {
+      truck = { x: 180, y: 400, vx: 0, vy: 0, angle: 0, angularVelocity: 0, wheelRadius: 24, onGround: true };
+      worldOffset = 0;
+      score = 0;
+      crushedCars = 0;
+      flips = 0;
+      totalRotationInAir = 0;
+      generateTrack();
+      state = 'playing';
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('game-over-overlay').classList.add('hidden');
+      document.getElementById('hud-score').innerText = score;
+      document.getElementById('hud-cars').innerText = crushedCars;
+      document.getElementById('hud-flips').innerText = flips;
+      if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (state !== 'playing') return;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') gasPressed = true;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') brakePressed = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') gasPressed = false;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') brakePressed = false;
+    });
+
+    const gasBtn = document.getElementById('t-gas');
+    const brakeBtn = document.getElementById('t-brake');
+    gasBtn.addEventListener('mousedown', () => gasPressed = true);
+    gasBtn.addEventListener('mouseup', () => gasPressed = false);
+    gasBtn.addEventListener('touchstart', (e) => { e.preventDefault(); gasPressed = true; });
+    gasBtn.addEventListener('touchend', (e) => { e.preventDefault(); gasPressed = false; });
+
+    brakeBtn.addEventListener('mousedown', () => brakePressed = true);
+    brakeBtn.addEventListener('mouseup', () => brakePressed = false);
+    brakeBtn.addEventListener('touchstart', (e) => { e.preventDefault(); brakePressed = true; });
+    brakeBtn.addEventListener('touchend', (e) => { e.preventDefault(); brakePressed = false; });
+
+    document.getElementById('btn-start').addEventListener('click', initGame);
+    document.getElementById('btn-restart').addEventListener('click', initGame);
+
+    function update(dt) {
+      if (state !== 'playing') return;
+
+      const groundY = 460;
+      const gravity = 800;
+
+      // Gas / Brake inputs
+      if (truck.onGround) {
+        if (gasPressed) {
+          truck.vx = Math.min(truck.vx + 600 * dt, 550);
+        } else if (brakePressed) {
+          truck.vx = Math.max(truck.vx - 800 * dt, -150);
+        } else {
+          truck.vx *= 0.98; // ground friction
+        }
+      } else {
+        // Air control (tilt rotation)
+        if (gasPressed) truck.angularVelocity += 4 * dt;
+        if (brakePressed) truck.angularVelocity -= 4 * dt;
+        truck.vy += gravity * dt;
+        totalRotationInAir += Math.abs(truck.angularVelocity * dt);
+      }
+
+      // Update position
+      worldOffset += truck.vx * dt;
+      truck.y += truck.vy * dt;
+      truck.angle += truck.angularVelocity * dt;
+
+      // Check ground collision
+      let currentGround = groundY;
+      const truckWorldX = worldOffset + truck.x;
+
+      for (const obs of obstacles) {
+        if (obs.type === 'ramp' && truckWorldX >= obs.x && truckWorldX <= obs.x + obs.width) {
+          const ratio = (truckWorldX - obs.x) / obs.width;
+          currentGround = groundY - ratio * obs.height;
+          break;
+        } else if (obs.type === 'junkCar' && Math.abs(truckWorldX - obs.x) < 40) {
+          if (!obs.crushed) {
+            obs.crushed = true;
+            crushedCars++;
+            score += 200;
+            beep(140, 'sawtooth', 0.2);
+            document.getElementById('hud-cars').innerText = crushedCars;
+            document.getElementById('hud-score').innerText = score;
+          }
+          currentGround = groundY - (obs.crushed ? 10 : 36);
+        }
+      }
+
+      if (truck.y >= currentGround - truck.wheelRadius) {
+        truck.y = currentGround - truck.wheelRadius;
+        truck.vy = 0;
+
+        if (!truck.onGround) {
+          // Landing check
+          const normalizedAngle = Math.abs(truck.angle % (Math.PI * 2));
+          if (normalizedAngle > 1.2 && normalizedAngle < 5.0) {
+            // Bad landing (upside down)
+            state = 'gameover';
+            beep(80, 'sawtooth', 0.5);
+            document.getElementById('game-over-desc').innerText = `You crashed upside down! Score: ${score}`;
+            document.getElementById('game-over-overlay').classList.remove('hidden');
+            if (typeof MotuPlay !== 'undefined') {
+              MotuPlay.submitScore(score);
+              MotuPlay.gameOver({ score, crushedCars, flips });
+            }
+            return;
+          } else {
+            // Clean landing! Check if completed a flip
+            if (totalRotationInAir >= Math.PI * 1.8) {
+              flips++;
+              score += 500;
+              beep(600, 'sine', 0.2);
+              document.getElementById('hud-flips').innerText = flips;
+            }
+            truck.angle = 0;
+            truck.angularVelocity = 0;
+            totalRotationInAir = 0;
+            beep(200, 'triangle', 0.1);
+          }
+        }
+        truck.onGround = true;
+      } else {
+        truck.onGround = false;
+      }
+
+      score += Math.floor(truck.vx * dt * 0.1);
+      document.getElementById('hud-score').innerText = score;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Arena background
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, 900, 550);
+
+      // Arena spotlights in background
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.beginPath();
+      ctx.moveTo(100, 0); ctx.lineTo(300, 550); ctx.lineTo(0, 550); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(800, 0); ctx.lineTo(900, 550); ctx.lineTo(600, 550); ctx.fill();
+
+      // Dirt Ground
+      ctx.fillStyle = '#78350F';
+      ctx.fillRect(0, 460, 900, 90);
+      ctx.fillStyle = '#B45309';
+      ctx.fillRect(0, 460, 900, 10);
+
+      // Draw Obstacles relative to worldOffset
+      for (const obs of obstacles) {
+        const screenX = obs.x - worldOffset;
+        if (screenX < -200 || screenX > 1100) continue;
+
+        if (obs.type === 'ramp') {
+          ctx.fillStyle = '#D97706';
+          ctx.beginPath();
+          ctx.moveTo(screenX, 460);
+          ctx.lineTo(screenX + obs.width, 460 - obs.height);
+          ctx.lineTo(screenX + obs.width, 460);
+          ctx.closePath();
+          ctx.fill();
+          // Stripes
+          ctx.strokeStyle = '#FEF08A';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        } else if (obs.type === 'junkCar') {
+          ctx.fillStyle = obs.crushed ? '#475569' : '#DC2626';
+          const h = obs.crushed ? 12 : obs.height;
+          ctx.beginPath();
+          ctx.roundRect(screenX - obs.width/2, 460 - h, obs.width, h, 4);
+          ctx.fill();
+          if (!obs.crushed) {
+            ctx.fillStyle = '#93C5FD';
+            ctx.fillRect(screenX - 20, 460 - h + 4, 40, 10);
+          }
+        }
+      }
+
+      // Draw Monster Truck
+      ctx.save();
+      ctx.translate(truck.x, truck.y);
+      ctx.rotate(truck.angle);
+
+      // Chassis & Body
+      ctx.fillStyle = '#65A30D';
+      ctx.beginPath();
+      ctx.roundRect(-45, -28, 90, 32, 6);
+      ctx.fill();
+
+      // Cabin roof
+      ctx.fillStyle = '#84CC16';
+      ctx.beginPath();
+      ctx.roundRect(-20, -50, 50, 24, 6);
+      ctx.fill();
+
+      // Window
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(-14, -46, 40, 18);
+
+      // Shock absorbers / Suspension
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-32, 0); ctx.lineTo(-32, 14);
+      ctx.moveTo(32, 0); ctx.lineTo(32, 14);
+      ctx.stroke();
+
+      // GIANT MONSTER WHEELS
+      function drawWheel(wx, wy) {
+        ctx.fillStyle = '#1E293B';
+        ctx.beginPath();
+        ctx.arc(wx, wy, truck.wheelRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rim
+        ctx.fillStyle = '#F59E0B';
+        ctx.beginPath();
+        ctx.arc(wx, wy, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tread marks
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 3;
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+          ctx.beginPath();
+          ctx.moveTo(wx + Math.cos(a) * 14, wy + Math.sin(a) * 14);
+          ctx.lineTo(wx + Math.cos(a) * truck.wheelRadius, wy + Math.sin(a) * truck.wheelRadius);
+          ctx.stroke();
+        }
+      }
+
+      drawWheel(-32, 14);
+      drawWheel(32, 14);
+
+      ctx.restore();
+    }
+
+    function loop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof MotuPlay !== 'undefined') {
+        MotuPlay.init({ gameId: 'monster-stunts' }).then(() => MotuPlay.gameReady());
+      }
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>

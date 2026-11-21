@@ -1,0 +1,71 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+  image?: string;
+  canonical?: string;
+  type?: string;
+  structuredData?: any;
+}
+
+const {
+  title,
+  description = "Play free browser games instantly on MotuPlay Arcade! Enjoy 3D driving, puzzle, racing, action, sports, and casual games with no downloads and no registration.",
+  image = "/images/og-image.webp",
+  canonical = Astro.url.href,
+  type = "website",
+  structuredData
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" class="dark scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="generator" content={Astro.generator} />
+
+    <!-- SEO Meta Tags -->
+    <title>{title} — MotuPlay Arcade</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#0B1020" />
+
+    <!-- Open Graph / Social Media -->
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={`${title} — MotuPlay Arcade`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={image} />
+    <meta property="og:site_name" content="MotuPlay Arcade" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={`${title} — MotuPlay Arcade`} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+
+    <!-- Structured Data (Schema.org) -->
+    {structuredData && (
+      <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    )}
+
+    <!-- Global Website Structured Data -->
+    <script type="application/ld+json" set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "MotuPlay Arcade",
+      "url": "https://motuplay.com",
+      "description": "Endless Fun. Just Play. Free browser games platform by Potentia Motus Games.",
+      "publisher": {
+        "@type": "Organization",
+        "name": "Potentia Motus Ventures Ltd",
+        "url": "https://potentiamotus.biz"
+      }
+    })} />
+  </head>
+  <body class="bg-background text-textPrimary min-h-screen flex flex-col font-sans selection:bg-primary selection:text-white">
+    <slot />
+  </body>
+</html>

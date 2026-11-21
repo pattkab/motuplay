@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Arrow Escape: Maze Puzzle — MotuPlay Arcade</title>
+  <meta name="motuplay:game-id" content="arrow-escape">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 1/1; background: #1E293B; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); touch-action: manipulation; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    .interactive { pointer-events: auto; }
+    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .hidden { display: none !important; }
+    h1 { font-size: 32px; font-weight: 900; color: #A855F7; text-transform: uppercase; }
+    .btn { background: #9333EA; color: white; border: none; padding: 14px 32px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(147,51,234,0.4); }
+    .btn:active { transform: scale(0.95); }
+    .hud { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 15px; border: 1px solid rgba(255,255,255,0.1); }
+    .btn-reset { background: #334155; border: 1px solid #475569; color: white; padding: 10px 20px; font-size: 14px; font-weight: bold; border-radius: 20px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="gameCanvas" width="600" height="600"></canvas>
+    <div class="ui-layer">
+      <div class="hud interactive">
+        <div class="badge">🧩 LEVEL: <span id="hud-level">1</span></div>
+        <div class="badge">🏹 LEFT: <span id="hud-remaining">0</span></div>
+        <button class="btn-reset interactive" id="btn-restart">🔄 Reset</button>
+      </div>
+    </div>
+
+    <div id="start-overlay" class="overlay interactive">
+      <h1>Arrow Escape</h1>
+      <p style="color:#94A3B8; max-width:360px;">Tap arrows to fly them off the screen! An arrow can only escape if no other arrow blocks its forward path.</p>
+      <button class="btn" id="btn-start">PLAY NOW</button>
+    </div>
+
+    <div id="win-overlay" class="overlay interactive hidden">
+      <h1 style="color:#C084FC;">STAGE CLEARED!</h1>
+      <p id="win-desc">All arrows escaped cleanly!</p>
+      <button class="btn" id="btn-next">NEXT STAGE ▶</button>
+    </div>
+  </div>
+
+  <script src="/sdk/motuplay-sdk.js"></script>
+  <script>
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    function beep(f, t='sine', d=0.1) {
+      if(!audioCtx) audioCtx = new AudioCtx();
+      try {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + d);
+      }catch(e){}
+    }
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let currentLevel = 0;
+    let arrows = [];
+    let state = 'menu';
+    let gridSize = 4;
+    let cellSize = 100;
+    let offset = 100;
+
+    // Levels definitions with grid dimensions and arrow orientations (0: Up, 1: Right, 2: Down, 3: Left)
+    const LEVELS = [
+      {
+        size: 3,
+        arrows: [
+          { r: 0, c: 0, dir: 3 }, // Left -> free
+          { r: 0, c: 1, dir: 0 }, // Up -> free
+          { r: 0, c: 2, dir: 1 }, // Right -> free
+          { r: 1, c: 0, dir: 2 }, // Down -> free
+          { r: 1, c: 1, dir: 0 }, // Up (blocked by 0,1 initially)
+          { r: 1, c: 2, dir: 1 }, // Right -> free
+          { r: 2, c: 0, dir: 3 }, // Left -> free
+          { r: 2, c: 1, dir: 2 }, // Down -> free
+          { r: 2, c: 2, dir: 2 }  // Down -> free
+        ]
+      },
+      {
+        size: 4,
+        arrows: [
+          { r: 0, c: 0, dir: 0 }, { r: 0, c: 1, dir: 1 }, { r: 0, c: 2, dir: 1 }, { r: 0, c: 3, dir: 0 },
+          { r: 1, c: 0, dir: 3 }, { r: 1, c: 1, dir: 2 }, { r: 1, c: 2, dir: 0 }, { r: 1, c: 3, dir: 1 },
+          { r: 2, c: 0, dir: 3 }, { r: 2, c: 1, dir: 3 }, { r: 2, c: 2, dir: 1 }, { r: 2, c: 3, dir: 1 },
+          { r: 3, c: 0, dir: 2 }, { r: 3, c: 1, dir: 2 }, { r: 3, c: 2, dir: 3 }, { r: 3, c: 3, dir: 2 }
+        ]
+      },
+      {
+        size: 5,
+        arrows: [
+          { r: 0, c: 0, dir: 0 }, { r: 0, c: 1, dir: 0 }, { r: 0, c: 2, dir: 0 }, { r: 0, c: 3, dir: 1 }, { r: 0, c: 4, dir: 1 },
+          { r: 1, c: 0, dir: 3 }, { r: 1, c: 1, dir: 1 }, { r: 1, c: 2, dir: 2 }, { r: 1, c: 3, dir: 0 }, { r: 1, c: 4, dir: 1 },
+          { r: 2, c: 0, dir: 3 }, { r: 2, c: 1, dir: 0 }, { r: 2, c: 2, dir: 1 }, { r: 2, c: 3, dir: 2 }, { r: 2, c: 4, dir: 1 },
+          { r: 3, c: 0, dir: 3 }, { r: 3, c: 1, dir: 2 }, { r: 3, c: 2, dir: 3 }, { r: 3, c: 3, dir: 1 }, { r: 3, c: 4, dir: 2 },
+          { r: 4, c: 0, dir: 2 }, { r: 4, c: 1, dir: 2 }, { r: 4, c: 2, dir: 2 }, { r: 4, c: 3, dir: 2 }, { r: 4, c: 4, dir: 1 }
+        ]
+      }
+    ];
+
+    function loadLevel(lvl) {
+      currentLevel = lvl % LEVELS.length;
+      const def = LEVELS[currentLevel];
+      gridSize = def.size;
+      cellSize = Math.floor(440 / gridSize);
+      offset = Math.floor((600 - gridSize * cellSize) / 2);
+
+      arrows = def.arrows.map((a, i) => ({
+        id: i,
+        r: a.r,
+        c: a.c,
+        dir: a.dir, // 0: Up, 1: Right, 2: Down, 3: Left
+        animating: false,
+        animX: 0,
+        animY: 0,
+        escaped: false
+      }));
+
+      document.getElementById('hud-level').innerText = currentLevel + 1;
+      document.getElementById('hud-remaining').innerText = arrows.length;
+      document.getElementById('win-overlay').classList.add('hidden');
+      state = 'playing';
+      draw();
+    }
+
+    function canEscape(arrow) {
+      let r = arrow.r;
+      let c = arrow.c;
+      const dr = arrow.dir === 0 ? -1 : (arrow.dir === 2 ? 1 : 0);
+      const dc = arrow.dir === 1 ? 1 : (arrow.dir === 3 ? -1 : 0);
+
+      r += dr;
+      c += dc;
+      while (r >= 0 && r < gridSize && c >= 0 && c < gridSize) {
+        if (arrows.some(a => !a.escaped && a.r === r && a.c === c)) {
+          return false; // Path blocked!
+        }
+        r += dr;
+        c += dc;
+      }
+      return true; // Path clear!
+    }
+
+    function tryTap(x, y) {
+      if (state !== 'playing') return;
+      const c = Math.floor((x - offset) / cellSize);
+      const r = Math.floor((y - offset) / cellSize);
+
+      const target = arrows.find(a => !a.escaped && !a.animating && a.r === r && a.c === c);
+      if (!target) return;
+
+      if (canEscape(target)) {
+        target.animating = true;
+        beep(580 + (arrows.filter(a => a.escaped).length * 40), 'triangle', 0.15);
+
+        // Fly off screen animation
+        const dr = target.dir === 0 ? -1 : (target.dir === 2 ? 1 : 0);
+        const dc = target.dir === 1 ? 1 : (target.dir === 3 ? -1 : 0);
+
+        let dist = 0;
+        const animInterval = setInterval(() => {
+          dist += 25;
+          target.animX = dc * dist;
+          target.animY = dr * dist;
+          draw();
+
+          if (dist > 500) {
+            clearInterval(animInterval);
+            target.escaped = true;
+            target.animating = false;
+            const remaining = arrows.filter(a => !a.escaped).length;
+            document.getElementById('hud-remaining').innerText = remaining;
+
+            if (remaining === 0) {
+              // Level victory!
+              state = 'win';
+              beep(523, 'sine', 0.1);
+              setTimeout(() => beep(659, 'sine', 0.1), 100);
+              setTimeout(() => beep(784, 'sine', 0.2), 200);
+              setTimeout(() => beep(1046, 'sine', 0.25), 300);
+              document.getElementById('win-overlay').classList.remove('hidden');
+              if (typeof MotuPlay !== 'undefined') {
+                MotuPlay.submitScore(500 * (currentLevel + 1));
+              }
+            }
+            draw();
+          }
+        }, 16);
+      } else {
+        // Blocked thud animation
+        beep(140, 'sawtooth', 0.15);
+        let shake = 0;
+        const shakeInterval = setInterval(() => {
+          shake++;
+          target.animX = (shake % 2 === 0 ? 6 : -6);
+          draw();
+          if (shake > 6) {
+            clearInterval(shakeInterval);
+            target.animX = 0;
+            draw();
+          }
+        }, 30);
+      }
+    }
+
+    function handleClick(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const x = (clientX - rect.left) * (canvas.width / rect.width);
+      const y = (clientY - rect.top) * (canvas.height / rect.height);
+      tryTap(x, y);
+    }
+
+    canvas.addEventListener('mousedown', handleClick);
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleClick(e); });
+
+    document.getElementById('btn-start').addEventListener('click', () => {
+      document.getElementById('start-overlay').classList.add('hidden');
+      loadLevel(0);
+      if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
+    });
+    document.getElementById('btn-restart').addEventListener('click', () => loadLevel(currentLevel));
+    document.getElementById('btn-next').addEventListener('click', () => loadLevel(currentLevel + 1));
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Grid board
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, 600, 600);
+
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(offset, offset, gridSize * cellSize, gridSize * cellSize);
+
+      // Grid slots
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(offset + c * cellSize, offset + r * cellSize, cellSize, cellSize);
+        }
+      }
+
+      // Draw Arrows
+      for (const a of arrows) {
+        if (a.escaped) continue;
+
+        const cx = offset + a.c * cellSize + cellSize / 2 + a.animX;
+        const cy = offset + a.r * cellSize + cellSize / 2 + a.animY;
+        const size = cellSize * 0.38;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(a.dir * Math.PI / 2);
+
+        // Tile background
+        ctx.fillStyle = '#9333EA';
+        ctx.beginPath();
+        ctx.roundRect(-size * 1.1, -size * 1.1, size * 2.2, size * 2.2, 10);
+        ctx.fill();
+
+        // White Arrow Glyph
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(0, -size * 0.8);
+        ctx.lineTo(size * 0.7, 0);
+        ctx.lineTo(size * 0.3, 0);
+        ctx.lineTo(size * 0.3, size * 0.8);
+        ctx.lineTo(-size * 0.3, size * 0.8);
+        ctx.lineTo(-size * 0.3, 0);
+        ctx.lineTo(-size * 0.7, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof MotuPlay !== 'undefined') {
+        MotuPlay.init({ gameId: 'arrow-escape' }).then(() => MotuPlay.gameReady());
+      }
+      draw();
+    });
+  </script>
+</body>
+</html>
