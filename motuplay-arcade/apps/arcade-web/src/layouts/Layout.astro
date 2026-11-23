@@ -1,4 +1,6 @@
 ---
+import '../styles/arcade.css';
+
 interface Props {
   title: string;
   description?: string;
@@ -10,7 +12,7 @@ interface Props {
 
 const {
   title,
-  description = "Play free browser games instantly on MotuPlay Arcade! Enjoy 3D driving, puzzle, racing, action, sports, and casual games with no downloads and no registration.",
+  description = "Play free browser games on MotuPlay. No download. No account.",
   image = "/images/og-image.webp",
   canonical = Astro.url.href,
   type = "website",
@@ -19,45 +21,38 @@ const {
 ---
 
 <!doctype html>
-<html lang="en" class="dark scroll-smooth">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <meta name="generator" content={Astro.generator} />
-
-    <!-- SEO Meta Tags -->
-    <title>{title} — MotuPlay Arcade</title>
+    <title>{title} — MotuPlay</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <meta name="theme-color" content="#0B1020" />
-
-    <!-- Open Graph / Social Media -->
+    <meta name="theme-color" content="#05020c" />
     <meta property="og:type" content={type} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:title" content={`${title} — MotuPlay Arcade`} />
+    <meta property="og:title" content={`${title} — MotuPlay`} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={image} />
-    <meta property="og:site_name" content="MotuPlay Arcade" />
-
-    <!-- Twitter Card -->
+    <meta property="og:site_name" content="MotuPlay" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={`${title} — MotuPlay Arcade`} />
+    <meta name="twitter:title" content={`${title} — MotuPlay`} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
-
-    <!-- Structured Data (Schema.org) -->
     {structuredData && (
       <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
     )}
-
-    <!-- Global Website Structured Data -->
     <script type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",
       "@type": "WebSite",
-      "name": "MotuPlay Arcade",
+      "name": "MotuPlay",
       "url": "https://motuplay.com",
-      "description": "Endless Fun. Just Play. Free browser games platform by Potentia Motus Games.",
+      "description": "Free browser games by Potentia Motus Games.",
       "publisher": {
         "@type": "Organization",
         "name": "Potentia Motus Ventures Ltd",
@@ -65,7 +60,43 @@ const {
       }
     })} />
   </head>
-  <body class="bg-background text-textPrimary min-h-screen flex flex-col font-sans selection:bg-primary selection:text-white">
+  <body class="arcade">
+    <a class="skip" href="#content">Skip to content</a>
+    <div class="void" aria-hidden="true"><div class="void-grid"></div></div>
     <slot />
+    <script>
+      const input = document.querySelector<HTMLInputElement>('#q');
+      const params = new URLSearchParams(location.search);
+      const initial = params.get('q') || '';
+      if (input && initial) input.value = initial;
+
+      const live = location.pathname === '/' || location.pathname === '/search';
+      const cards = document.querySelectorAll<HTMLElement>('[data-find]');
+      const empty = document.querySelector<HTMLElement>('[data-empty]');
+      const apply = () => {
+        if (!cards.length || !input) return;
+        const q = input.value.trim().toLowerCase();
+        let n = 0;
+        cards.forEach((el) => {
+          const ok = !q || (el.getAttribute('data-find') || '').includes(q);
+          el.hidden = !ok;
+          if (ok) n += 1;
+        });
+        if (empty) empty.hidden = n !== 0;
+      };
+
+      if (live && cards.length && input) {
+        input.addEventListener('input', () => {
+          apply();
+          if (location.pathname === '/search') {
+            const url = new URL(location.href);
+            if (input.value) url.searchParams.set('q', input.value);
+            else url.searchParams.delete('q');
+            history.replaceState(null, '', url);
+          }
+        });
+        apply();
+      }
+    </script>
   </body>
 </html>

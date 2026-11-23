@@ -4,50 +4,29 @@ import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
 ---
 
-<Layout
-  title="About MotuPlay Arcade — Potentia Motus Games"
-  description="About MotuPlay Arcade, an international browser gaming portal built by Potentia Motus Ventures Ltd."
->
+<Layout title="About" description="MotuPlay is operated by Potentia Motus Ventures Ltd.">
   <Navbar />
 
-  <main class="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full space-y-6 text-sm text-textSecondary leading-relaxed">
-    <div class="border-b border-surfaceLight pb-6">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/10 border border-secondary/30 text-secondary text-xs font-bold uppercase tracking-wider mb-3">
-        🕹️ Innovation in Motion
+  <main id="content" class="wrap">
+    <h1 class="page-title">About</h1>
+    <dl class="facts">
+      <div>
+        <dt>Operator</dt>
+        <dd>Potentia Motus Ventures Ltd</dd>
       </div>
-      <h1 class="text-3xl font-extrabold text-white font-display">About MotuPlay Arcade</h1>
-      <p class="text-base text-textSecondary mt-2">
-        Building the next generation of instant, accessible, family-safe browser games.
-      </p>
-    </div>
-
-    <section class="space-y-3">
-      <h2 class="text-lg font-bold text-white font-display">Our Mission</h2>
-      <p>
-        MotuPlay Arcade was founded by <strong>Potentia Motus Ventures Ltd</strong> under its gaming division, <strong>Potentia Motus Games</strong>, with a clear objective: to make gaming delightfully instant, universally accessible, and free of deceptive tricks.
-      </p>
-      <p>
-        Too many modern web game sites subject players to aggressive popups, intrusive trackers, deceptive fake download buttons, and laggy clones. We built MotuPlay Arcade as an oasis where players can discover original 3D and 2D games that run at 60 FPS on both smartphones and desktop computers.
-      </p>
-    </section>
-
-    <section class="space-y-3">
-      <h2 class="text-lg font-bold text-white font-display">Our Flagship Game: Tiny Wheels</h2>
-      <p>
-        The journey started with <em>Tiny Wheels: City Rush</em>, an original 3D arcade driving game featuring miniature vehicles, cheerful cartoon cities, and responsive lane-switching gameplay. Today, Tiny Wheels stands alongside an expanding library of original titles spanning racing, physics puzzles, cooking tycoons, and sports championships.
-      </p>
-    </section>
-
-    <section class="space-y-3">
-      <h2 class="text-lg font-bold text-white font-display">Corporate Background</h2>
-      <div class="p-5 rounded-2xl bg-surface border border-surfaceLight space-y-2 text-xs">
-        <div><strong>Company:</strong> Potentia Motus Ventures Ltd</div>
-        <div><strong>Portfolio:</strong> Potentia Motus Games</div>
-        <div><strong>Corporate Website:</strong> <a href="https://potentiamotus.biz" target="_blank" rel="noopener" class="text-secondary hover:underline">https://potentiamotus.biz</a></div>
-        <div><strong>Contact:</strong> <a href="mailto:info@potentiamotus.biz" class="text-secondary hover:underline">info@potentiamotus.biz</a></div>
-        <div><strong>Tagline:</strong> Innovation in Motion</div>
+      <div>
+        <dt>Studio</dt>
+        <dd>Potentia Motus Games</dd>
       </div>
-    </section>
+      <div>
+        <dt>Site</dt>
+        <dd><a href="https://potentiamotus.biz" target="_blank" rel="noopener">potentiamotus.biz</a></dd>
+      </div>
+      <div>
+        <dt>Email</dt>
+        <dd><a href="mailto:info@potentiamotus.biz">info@potentiamotus.biz</a></dd>
+      </div>
+    </dl>
   </main>
 
   <Footer />

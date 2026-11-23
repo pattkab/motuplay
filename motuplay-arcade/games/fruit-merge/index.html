@@ -20,6 +20,7 @@
     .hud { padding: 14px; display: flex; justify-content: space-between; align-items: center; }
     .badge { background: rgba(0,0,0,0.6); padding: 8px 14px; border-radius: 16px; font-weight: 800; font-size: 14px; border: 1px solid rgba(255,255,255,0.1); }
   </style>
+  <link rel="stylesheet" href="/sdk/motuplay-arcade-ui.css">
 </head>
 <body>
   <div id="canvas-container">
@@ -46,6 +47,7 @@
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-fx.js"></script>
   <script>
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
@@ -101,6 +103,10 @@
       document.getElementById('game-over-overlay').classList.add('hidden');
       document.getElementById('hud-score').innerText = score;
       document.getElementById('hud-next').innerText = FRUIT_TIERS[nextDropTier].emoji;
+      if (window.MPFX) {
+        MPFX.setAmbient(16, { color: '#fda4af', type: 'dust', alpha: 0.20 });
+        MPFX.setSpeedLines(0);
+      }
       if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
     }
 
@@ -118,6 +124,9 @@
       });
 
       beep(350, 'triangle', 0.08);
+      if (window.MPFX) {
+        MPFX.spark(dropX, 84, FRUIT_TIERS[currentDropTier].color, { count: 8, speed: [20, 100], life: [0.2, 0.45] });
+      }
 
       currentDropTier = nextDropTier;
       nextDropTier = Math.floor(Math.random() * 3);
@@ -172,6 +181,17 @@
               score += FRUIT_TIERS[newTier].score;
               document.getElementById('hud-score').innerText = score;
               beep(500 + newTier * 80, 'triangle', 0.15);
+              if (window.MPFX) {
+                const nd = FRUIT_TIERS[newTier];
+                MPFX.burst(newX, newY, { count: 20 + newTier * 3, colors: [nd.color, '#ffffff', '#fde68a'], speed: [60, 260 + newTier * 18], size: [2, 6], life: [0.3, 0.9] });
+                MPFX.ring(newX, newY, nd.color, { r0: nd.r * 0.4, r1: nd.r * 2.2, life: 0.55, width: 3 });
+                MPFX.floatText(newX, newY - nd.r - 6, '+' + nd.score, { color: '#fef3c7', size: 18 + Math.min(10, newTier * 2) });
+                if (newTier >= FRUIT_TIERS.length - 1) {
+                  MPFX.confetti(90);
+                  MPFX.flash('#34d399', 0.3, 0.6);
+                  MPFX.floatText(225, 250, 'WATERMELON!', { color: '#6ee7b7', size: 34 });
+                }
+              }
 
               fruits.splice(j, 1);
               fruits.splice(i, 1);
@@ -209,6 +229,11 @@
         if (f.y - f.r < JAR.dangerY && Math.abs(f.vy) < 10) {
           state = 'gameover';
           beep(120, 'sawtooth', 0.4);
+          if (window.MPFX) {
+            MPFX.shake(18, 0.55);
+            MPFX.flash('#ef4444', 0.3, 0.5);
+            MPFX.burst(f.x, f.y, { count: 26, colors: ['#ef4444', '#fb7185', '#fecdd3', '#ffffff'], speed: [80, 320], size: [2, 6], life: [0.35, 0.9] });
+          }
           if (score > bestScore) {
             bestScore = score;
             localStorage.setItem('motuplay_fruit_best', bestScore);
@@ -244,69 +269,217 @@
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Jar container
-      ctx.fillStyle = '#0F172A';
+      // Warm kitchen backdrop
+      const bg = ctx.createLinearGradient(0, 0, 0, 700);
+      bg.addColorStop(0, '#2b1220');
+      bg.addColorStop(0.45, '#1a0f22');
+      bg.addColorStop(1, '#0a0712');
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 450, 700);
 
-      // Glass Jar Body
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
-      ctx.fillRect(JAR.left, 80, JAR.right - JAR.left, JAR.bottom - 80);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const warm = ctx.createRadialGradient(225, 120, 30, 225, 180, 380);
+      warm.addColorStop(0, 'rgba(251,113,133,0.16)');
+      warm.addColorStop(0.6, 'rgba(251,146,60,0.06)');
+      warm.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = warm;
+      ctx.fillRect(0, 0, 450, 700);
+      ctx.restore();
 
-      // Jar Glass Borders
-      ctx.strokeStyle = '#38BDF8';
-      ctx.lineWidth = 4;
+      // Floating bokeh
+      ctx.save();
+      for (let i = 0; i < 26; i++) {
+        const bx = (i * 97 + 31) % 450;
+        const by = (i * 173 + 57) % 680;
+        const br = 1.5 + (i % 4) * 2;
+        const a = 0.03 + 0.05 * Math.abs(Math.sin(Date.now() / 1600 + i * 0.7));
+        ctx.fillStyle = `rgba(253,186,116,${a})`;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      const jarW = JAR.right - JAR.left;
+      const jarH = JAR.bottom - 80;
+
+      // Counter shadow / base
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.beginPath();
-      ctx.moveTo(JAR.left, 80);
-      ctx.lineTo(JAR.left, JAR.bottom);
-      ctx.lineTo(JAR.right, JAR.bottom);
-      ctx.lineTo(JAR.right, 80);
-      ctx.stroke();
+      ctx.ellipse(225, JAR.bottom + 16, 200, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
-      // Overflow danger line
-      ctx.strokeStyle = '#EF4444';
+      // Glass jar back
+      const jarBack = ctx.createLinearGradient(JAR.left, 0, JAR.right, 0);
+      jarBack.addColorStop(0, 'rgba(125,211,252,0.14)');
+      jarBack.addColorStop(0.18, 'rgba(226,244,255,0.05)');
+      jarBack.addColorStop(0.5, 'rgba(226,244,255,0.02)');
+      jarBack.addColorStop(0.85, 'rgba(125,211,252,0.06)');
+      jarBack.addColorStop(1, 'rgba(125,211,252,0.16)');
+      MPFX.roundRect(ctx, JAR.left, 80, jarW, jarH, [0, 0, 26, 26]);
+      ctx.fillStyle = jarBack;
+      ctx.fill();
+
+      // Jar interior glow
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const innerGlow = ctx.createRadialGradient(225, JAR.bottom - 80, 20, 225, JAR.bottom - 80, 260);
+      innerGlow.addColorStop(0, 'rgba(56,189,248,0.10)');
+      innerGlow.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = innerGlow;
+      MPFX.roundRect(ctx, JAR.left, 80, jarW, jarH, [0, 0, 26, 26]);
+      ctx.fill();
+      ctx.restore();
+
+      // Measurement ticks
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148,163,184,0.20)';
+      ctx.lineWidth = 1.5;
+      for (let i = 1; i <= 8; i++) {
+        const yy = JAR.bottom - i * 64;
+        const len = i % 2 === 0 ? 18 : 10;
+        ctx.beginPath();
+        ctx.moveTo(JAR.left + 8, yy);
+        ctx.lineTo(JAR.left + 8 + len, yy);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(148,163,184,0.28)';
+      ctx.font = '600 9px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      for (let i = 2; i <= 8; i += 2) {
+        ctx.fillText(String(i), JAR.left + 30, JAR.bottom - i * 64);
+      }
+      ctx.restore();
+
+      // Danger zone
+      const dangerPulse = 0.5 + 0.5 * Math.sin(Date.now() / 360);
+      ctx.save();
+      const dz = ctx.createLinearGradient(0, JAR.dangerY - 30, 0, JAR.dangerY);
+      dz.addColorStop(0, 'rgba(239,68,68,0)');
+      dz.addColorStop(1, `rgba(239,68,68,${0.10 + 0.06 * dangerPulse})`);
+      ctx.fillStyle = dz;
+      ctx.fillRect(JAR.left, JAR.dangerY - 30, jarW, 30);
+      ctx.strokeStyle = `rgba(248,113,113,${0.55 + 0.35 * dangerPulse})`;
       ctx.lineWidth = 2;
-      ctx.setLineDash([8, 8]);
+      ctx.setLineDash([9, 7]);
+      ctx.lineDashOffset = -(Date.now() / 90) % 16;
       ctx.beginPath();
-      ctx.moveTo(JAR.left, JAR.dangerY);
-      ctx.lineTo(JAR.right, JAR.dangerY);
+      ctx.moveTo(JAR.left + 2, JAR.dangerY);
+      ctx.lineTo(JAR.right - 2, JAR.dangerY);
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.fillStyle = `rgba(254,202,202,${0.55 + 0.35 * dangerPulse})`;
+      ctx.font = '800 10px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('OVERFLOW', JAR.right - 8, JAR.dangerY - 6);
+      ctx.restore();
 
-      // Top fruit preview
+      // Top fruit preview + aim guide
       if (canDrop && state === 'playing') {
         const curFruit = FRUIT_TIERS[currentDropTier];
-        ctx.fillStyle = curFruit.color;
-        ctx.beginPath();
-        ctx.arc(dropX, 60, curFruit.r, 0, Math.PI * 2);
-        ctx.fill();
 
-        ctx.font = `${curFruit.r}px sans-serif`;
+        // Aim guide
+        ctx.save();
+        const guide = ctx.createLinearGradient(0, 60, 0, JAR.bottom);
+        guide.addColorStop(0, 'rgba(255,255,255,0.30)');
+        guide.addColorStop(1, 'rgba(255,255,255,0.02)');
+        ctx.strokeStyle = guide;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 10]);
+        ctx.lineDashOffset = -(Date.now() / 45) % 16;
+        ctx.beginPath();
+        ctx.moveTo(dropX, 60 + curFruit.r);
+        ctx.lineTo(dropX, JAR.bottom - 6);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Landing marker
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+        ctx.beginPath();
+        ctx.ellipse(dropX, JAR.bottom - 4, curFruit.r * 0.9, 6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        MPFX.glossyBall(ctx, dropX, 60, curFruit.r, curFruit.color, { shadowBlur: 16 });
+        ctx.save();
+        ctx.font = `${Math.floor(curFruit.r * 1.05)}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(curFruit.emoji, dropX, 62);
-
-        // Aim guide line
-        ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(dropX, 60 + curFruit.r);
-        ctx.lineTo(dropX, JAR.bottom);
-        ctx.stroke();
+        ctx.restore();
       }
 
-      // Render fruits
+      // Fruits
       for (const f of fruits) {
         const def = FRUIT_TIERS[f.tier];
-        ctx.fillStyle = def.color;
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
+        MPFX.glossyBall(ctx, f.x, f.y, f.r, def.color, { shadowBlur: Math.min(22, f.r * 0.5) });
 
-        ctx.font = `${Math.floor(f.r * 1.1)}px sans-serif`;
+        // Colored rim
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+        ctx.lineWidth = Math.max(1, f.r * 0.05);
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r - 1, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.font = `${Math.floor(f.r * 1.02)}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(def.emoji, f.x, f.y + 2);
+        ctx.fillText(def.emoji, f.x, f.y + f.r * 0.06);
+        ctx.restore();
       }
+
+      // Glass front edges
+      ctx.save();
+      ctx.strokeStyle = 'rgba(125,211,252,0.55)';
+      ctx.lineWidth = 3;
+      MPFX.roundRect(ctx, JAR.left, 80, jarW, jarH, [0, 0, 26, 26]);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 1;
+      MPFX.roundRect(ctx, JAR.left + 3, 83, jarW - 6, jarH - 6, [0, 0, 23, 23]);
+      ctx.stroke();
+      ctx.restore();
+
+      // Glass side highlights
+      const sideShine = ctx.createLinearGradient(JAR.left, 0, JAR.left + 42, 0);
+      sideShine.addColorStop(0, 'rgba(255,255,255,0.18)');
+      sideShine.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sideShine;
+      MPFX.roundRect(ctx, JAR.left + 5, 92, 34, jarH - 60, 12);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      MPFX.roundRect(ctx, JAR.right - 26, 100, 5, jarH - 110, 3);
+      ctx.fill();
+
+      // Jar rim
+      const rim = ctx.createLinearGradient(JAR.left, 0, JAR.right, 0);
+      rim.addColorStop(0, 'rgba(186,230,253,0.55)');
+      rim.addColorStop(0.5, 'rgba(255,255,255,0.9)');
+      rim.addColorStop(1, 'rgba(186,230,253,0.55)');
+      ctx.fillStyle = rim;
+      MPFX.roundRect(ctx, JAR.left - 8, 72, jarW + 16, 10, 5);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(15,23,42,0.5)';
+      ctx.fillRect(JAR.left + 4, 81, jarW - 8, 3);
+
+      // Jar label
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '900 13px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('FRUIT JAR', 225, JAR.bottom - 20);
+      ctx.restore();
+
+      MPFX.vignette(ctx, 450, 700, 0.42);
     }
 
     function loop(now) {

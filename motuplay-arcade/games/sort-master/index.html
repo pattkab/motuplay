@@ -21,6 +21,7 @@
     .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 15px; border: 1px solid rgba(255,255,255,0.1); }
     .btn-action { background: #1E293B; border: 1px solid #334155; color: white; padding: 10px 18px; font-size: 14px; font-weight: bold; border-radius: 20px; cursor: pointer; }
   </style>
+  <link rel="stylesheet" href="/sdk/motuplay-arcade-ui.css">
 </head>
 <body>
   <div id="canvas-container">
@@ -48,6 +49,7 @@
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-fx.js"></script>
   <script>
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
@@ -101,6 +103,10 @@
       document.getElementById('hud-pours').innerText = pours;
       document.getElementById('win-overlay').classList.add('hidden');
       state = 'playing';
+      if (window.MPFX) {
+        MPFX.setAmbient(18, { color: '#67e8f9', type: 'bubble', alpha: 0.18 });
+        MPFX.setSpeedLines(0);
+      }
       draw();
     }
 
@@ -121,12 +127,14 @@
 
       if (src.length === 0 || dest.length >= 4) {
         beep(120, 'sawtooth', 0.1);
+        if (window.MPFX) { MPFX.shake(5, 0.2); MPFX.flash('#ef4444', 0.08, 0.18); }
         return;
       }
 
       const color = src[src.length - 1];
       if (dest.length > 0 && dest[dest.length - 1] !== color) {
         beep(120, 'sawtooth', 0.1);
+        if (window.MPFX) { MPFX.shake(5, 0.2); MPFX.flash('#ef4444', 0.08, 0.18); }
         return;
       }
 
@@ -142,6 +150,17 @@
       document.getElementById('hud-pours').innerText = pours;
       beep(500, 'triangle', 0.15);
 
+      if (window.MPFX) {
+        const n = tubes.length;
+        const spacing = (canvas.width - n * 60) / (n + 1);
+        const tx = spacing + destIdx * (60 + spacing) + 30;
+        const surfaceY = 160 + 200 - dest.length * 44;
+        const c = COLOR_MAP[color] || '#94a3b8';
+        MPFX.burst(tx, surfaceY, { count: 16, colors: [c, '#ffffff', c], speed: [40, 190], size: [2, 4.5], life: [0.25, 0.7] });
+        MPFX.ring(tx, surfaceY, c, { r0: 5, r1: 40, life: 0.4, width: 2.5 });
+        MPFX.floatText(tx, surfaceY - 22, '+1', { color: c, size: 17 });
+      }
+
       if (checkWin()) {
         state = 'win';
         beep(523, 'sine', 0.1);
@@ -149,6 +168,12 @@
         setTimeout(() => beep(784, 'sine', 0.2), 200);
         document.getElementById('win-desc').innerText = `Stage ${currentLevel + 1} solved in ${pours} pours!`;
         document.getElementById('win-overlay').classList.remove('hidden');
+        if (window.MPFX) {
+          MPFX.confetti(80);
+          MPFX.flash('#22d3ee', 0.22, 0.5);
+          MPFX.floatText(400, 230, 'SORTED!', { color: '#67e8f9', size: 34 });
+          MPFX.burst(400, 300, { count: 44, colors: ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#a855f7', '#ffffff'], speed: [120, 420], size: [2, 6], life: [0.5, 1.2] });
+        }
         if (typeof MotuPlay !== 'undefined') MotuPlay.submitScore(800 * (currentLevel + 1) - pours * 10);
       }
     }
@@ -211,15 +236,88 @@
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Lab Background
-      ctx.fillStyle = '#131A2E';
+      // Lab backdrop
+      const bg = ctx.createRadialGradient(400, 180, 60, 400, 300, 560);
+      bg.addColorStop(0, '#1a2744');
+      bg.addColorStop(0.55, '#0d1526');
+      bg.addColorStop(1, '#060a13');
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 800, 500);
 
-      // Wooden shelf
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(40, 370, 720, 16);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(40, 386, 720, 8);
+      // Back wall grid
+      ctx.save();
+      ctx.strokeStyle = 'rgba(103,232,249,0.05)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= 800; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, 500);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= 500; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(800, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Ceiling light cones
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 3; i++) {
+        const lx = 180 + i * 220;
+        const cone = ctx.createLinearGradient(lx, 0, lx, 400);
+        cone.addColorStop(0, 'rgba(103,232,249,0.13)');
+        cone.addColorStop(1, 'rgba(103,232,249,0)');
+        ctx.fillStyle = cone;
+        ctx.beginPath();
+        ctx.moveTo(lx - 26, 0);
+        ctx.lineTo(lx + 26, 0);
+        ctx.lineTo(lx + 120, 400);
+        ctx.lineTo(lx - 120, 400);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Ambient bokeh
+      ctx.save();
+      for (let i = 0; i < 22; i++) {
+        const bx = (i * 197 + 63) % 800;
+        const by = (i * 113 + 37) % 340;
+        const br = 2 + (i % 4) * 2.5;
+        const a = 0.03 + 0.04 * Math.abs(Math.sin(Date.now() / 1400 + i));
+        ctx.fillStyle = `rgba(125,211,252,${a})`;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Counter / shelf
+      const shelfY = 372;
+      const shelfGrad = ctx.createLinearGradient(0, shelfY, 0, shelfY + 26);
+      shelfGrad.addColorStop(0, '#334155');
+      shelfGrad.addColorStop(0.35, '#1e293b');
+      shelfGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = shelfGrad;
+      MPFX.roundRect(ctx, 32, shelfY, 736, 26, 6);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(103,232,249,0.20)';
+      ctx.fillRect(40, shelfY, 720, 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fillRect(40, shelfY + 4, 720, 1);
+
+      // Shelf under-glow
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const under = ctx.createLinearGradient(0, shelfY + 24, 0, shelfY + 90);
+      under.addColorStop(0, 'rgba(34,211,238,0.18)');
+      under.addColorStop(1, 'rgba(34,211,238,0)');
+      ctx.fillStyle = under;
+      ctx.fillRect(40, shelfY + 24, 720, 70);
+      ctx.restore();
 
       const numTubes = tubes.length;
       const tubeW = 60;
@@ -228,44 +326,136 @@
 
       for (let i = 0; i < numTubes; i++) {
         const tx = spacing + i * (tubeW + spacing);
-        let ty = 160;
-        if (selectedTube === i) ty -= 24; // elevated when selected
-
-        // Draw liquids inside tube
+        const baseTy = 160;
+        const ty = baseTy - (selectedTube === i ? 24 : 0);
         const tube = tubes[i];
+
+        // Selection halo
+        if (selectedTube === i) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const halo = ctx.createRadialGradient(tx + tubeW / 2, ty + tubeH / 2, 10, tx + tubeW / 2, ty + tubeH / 2, 120);
+          halo.addColorStop(0, 'rgba(34,211,238,0.22)');
+          halo.addColorStop(1, 'rgba(34,211,238,0)');
+          ctx.fillStyle = halo;
+          ctx.fillRect(tx - 70, ty - 60, tubeW + 140, tubeH + 140);
+          ctx.restore();
+        }
+
+        // Shadow under tube
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(tx + tubeW / 2, shelfY + 2, tubeW * 0.62, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Glass back
+        const glassBack = ctx.createLinearGradient(tx, ty, tx + tubeW, ty);
+        glassBack.addColorStop(0, 'rgba(148,197,222,0.16)');
+        glassBack.addColorStop(0.45, 'rgba(226,244,255,0.07)');
+        glassBack.addColorStop(1, 'rgba(148,197,222,0.16)');
+        MPFX.roundRect(ctx, tx + 3, ty, tubeW - 6, tubeH, [0, 0, 30, 30]);
+        ctx.fillStyle = glassBack;
+        ctx.fill();
+
+        // Liquids clipped to glass interior
+        ctx.save();
+        MPFX.roundRect(ctx, tx + 4, ty + 2, tubeW - 8, tubeH - 3, [0, 0, 28, 28]);
+        ctx.clip();
+
         for (let j = 0; j < tube.length; j++) {
           const color = COLOR_MAP[tube[j]] || '#94A3B8';
           const segmentH = 44;
           const sy = ty + tubeH - (j + 1) * segmentH;
+          const liq = ctx.createLinearGradient(tx, sy, tx + tubeW, sy);
+          liq.addColorStop(0, color);
+          liq.addColorStop(0.30, color);
+          liq.addColorStop(0.5, 'rgba(255,255,255,0.32)');
+          liq.addColorStop(0.62, color);
+          liq.addColorStop(1, 'rgba(0,0,0,0.30)');
+          ctx.fillStyle = liq;
+          ctx.fillRect(tx + 2, sy, tubeW - 4, segmentH + 1);
 
-          ctx.fillStyle = color;
-          ctx.beginPath();
-          if (j === 0) {
-            // Rounded bottom
-            ctx.roundRect(tx + 4, sy, tubeW - 8, segmentH, [0, 0, 20, 20]);
-          } else {
-            ctx.fillRect(tx + 4, sy, tubeW - 8, segmentH);
+          // Meniscus line at each color boundary
+          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          ctx.fillRect(tx + 5, sy, tubeW - 10, 1.5);
+
+          // Bubbles
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          for (let b = 0; b < 3; b++) {
+            const bx = tx + 14 + ((j * 17 + b * 23) % (tubeW - 28));
+            const by = sy + 8 + ((j * 11 + b * 13) % (segmentH - 16));
+            ctx.beginPath();
+            ctx.arc(bx, by, 1.4 + (b % 2), 0, Math.PI * 2);
+            ctx.fill();
           }
-          ctx.fill();
-
-          // Liquid shine
-          ctx.fillStyle = 'rgba(255,255,255,0.15)';
-          ctx.fillRect(tx + 8, sy, 8, segmentH);
         }
 
-        // Draw glass tube outline
-        ctx.strokeStyle = selectedTube === i ? '#22D3EE' : '#94A3B8';
-        ctx.lineWidth = selectedTube === i ? 4 : 3;
-        ctx.beginPath();
-        ctx.moveTo(tx, ty);
-        ctx.lineTo(tx, ty + tubeH - 24);
-        ctx.arc(tx + tubeW / 2, ty + tubeH - 24, tubeW / 2, Math.PI, 0, true);
-        ctx.lineTo(tx + tubeW, ty);
-        ctx.stroke();
+        // Top liquid surface
+        if (tube.length > 0) {
+          const topColor = COLOR_MAP[tube[tube.length - 1]] || '#94A3B8';
+          const surfaceY = ty + tubeH - tube.length * 44;
+          ctx.fillStyle = 'rgba(255,255,255,0.30)';
+          ctx.beginPath();
+          ctx.ellipse(tx + tubeW / 2, surfaceY + 1, (tubeW - 10) / 2, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = topColor;
+          ctx.beginPath();
+          ctx.ellipse(tx + tubeW / 2, surfaceY + 2.5, (tubeW - 14) / 2, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
 
-        // Lip rim
-        ctx.strokeRect(tx - 4, ty - 6, tubeW + 8, 6);
+        // Glass outline
+        ctx.save();
+        ctx.strokeStyle = selectedTube === i ? '#22D3EE' : 'rgba(203,213,225,0.75)';
+        ctx.lineWidth = selectedTube === i ? 3.5 : 2.5;
+        if (selectedTube === i) {
+          ctx.shadowColor = '#22d3ee';
+          ctx.shadowBlur = 16;
+        }
+        ctx.beginPath();
+        ctx.moveTo(tx + 1, ty + 2);
+        ctx.lineTo(tx + 1, ty + tubeH - 30);
+        ctx.arc(tx + tubeW / 2, ty + tubeH - 30, tubeW / 2 - 1, Math.PI, 0, true);
+        ctx.lineTo(tx + tubeW - 1, ty + 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Glass vertical highlight
+        const shine = ctx.createLinearGradient(tx, 0, tx + tubeW * 0.45, 0);
+        shine.addColorStop(0, 'rgba(255,255,255,0.26)');
+        shine.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = shine;
+        ctx.fillRect(tx + 7, ty + 10, 8, tubeH - 34);
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fillRect(tx + tubeW - 13, ty + 22, 3, tubeH - 58);
+
+        // Rim
+        const rimGrad = ctx.createLinearGradient(tx, 0, tx + tubeW, 0);
+        rimGrad.addColorStop(0, 'rgba(226,232,240,0.55)');
+        rimGrad.addColorStop(0.5, 'rgba(255,255,255,0.9)');
+        rimGrad.addColorStop(1, 'rgba(148,163,184,0.55)');
+        ctx.fillStyle = rimGrad;
+        MPFX.roundRect(ctx, tx - 5, ty - 7, tubeW + 10, 7, 3);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(tx + 2, ty + 1, tubeW - 4, 2);
+
+        // Index label
+        ctx.fillStyle = selectedTube === i ? '#67e8f9' : 'rgba(148,163,184,0.7)';
+        ctx.font = '700 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('TUBE ' + (i + 1), tx + tubeW / 2, shelfY + 44);
       }
+
+      // Front edge of shelf
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.fillRect(40, shelfY + 24, 720, 2);
+
+      MPFX.vignette(ctx, 800, 500, 0.42);
     }
 
     window.addEventListener('DOMContentLoaded', () => {

@@ -22,6 +22,7 @@
     .touch-btns { padding: 16px; display: flex; justify-content: space-between; }
     .t-btn { width: 72px; height: 72px; border-radius: 50%; background: rgba(255,255,255,0.2); border: 2px solid white; color: white; font-size: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   </style>
+  <link rel="stylesheet" href="/sdk/motuplay-arcade-ui.css">
 </head>
 <body>
   <div id="canvas-container">
@@ -53,6 +54,7 @@
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-fx.js"></script>
   <script>
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
@@ -114,6 +116,10 @@
       document.getElementById('game-over-overlay').classList.add('hidden');
       document.getElementById('hud-score').innerText = distance;
       document.getElementById('hud-leaves').innerText = leaves;
+      if (window.MPFX) {
+        MPFX.setAmbient(16, { color: '#fde68a', type: 'dust', alpha: 0.22 });
+        MPFX.setSpeedLines(6, { mode: 'horizontal', color: '#fef3c7', alpha: 0.12 });
+      }
       if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
     }
 
@@ -174,6 +180,16 @@
       scrollX += speed * 40 * dt;
       speed = Math.min(18, speed + dt * 0.05);
 
+      if (window.MPFX) {
+        MPFX.setSpeedLines(Math.round(6 + (speed - 9) * 2.2), { mode: 'horizontal', color: '#fef3c7', alpha: 0.12 + (speed - 9) * 0.02 });
+        if (Math.random() < 0.55) {
+          MPFX.burst(player.x - 14, GROUND_Y + 2, {
+            count: 2, colors: ['#d6a86a', '#c28b52', '#f5e0b7'], speed: [20, 80],
+            size: [1.5, 3.5], life: [0.25, 0.6], gravity: -20, spread: Math.PI, angle: Math.PI
+          });
+        }
+      }
+
       // Player physics
       const currentH = player.isSliding ? 30 : 60;
       if (player.isSliding) {
@@ -220,6 +236,13 @@
             // Collision!
             state = 'gameover';
             beep(100, 'sawtooth', 0.4);
+            if (window.MPFX) {
+              MPFX.setSpeedLines(0);
+              MPFX.shake(20, 0.6);
+              MPFX.flash('#f97316', 0.4, 0.45);
+              MPFX.burst(o.x, o.y - o.height / 2, { count: 30, colors: ['#f59e0b', '#fbbf24', '#fde68a', '#ffffff', '#7c2d12'], speed: [90, 400], size: [2, 6], life: [0.3, 0.9] });
+              MPFX.burst(player.x, player.y - 30, { count: 16, colors: ['#ffffff', '#fde68a'], speed: [60, 260], size: [2, 5], life: [0.25, 0.7] });
+            }
             if (distance > bestDist) {
               bestDist = distance;
               localStorage.setItem('motuplay_safari_best', bestDist);
@@ -247,6 +270,11 @@
           leaves++;
           beep(780, 'sine', 0.1);
           document.getElementById('hud-leaves').innerText = leaves;
+          if (window.MPFX) {
+            MPFX.burst(it.x, it.y, { count: 18, colors: ['#fde047', '#facc15', '#fef9c3', '#ffffff'], speed: [50, 250], size: [2, 5], life: [0.3, 0.8] });
+            MPFX.ring(it.x, it.y, '#fde047', { r0: 6, r1: 48, life: 0.5, width: 3 });
+            MPFX.floatText(it.x, it.y - 16, '+1', { color: '#fde047', size: 20 });
+          }
           items.splice(i, 1);
           continue;
         }
@@ -255,95 +283,385 @@
       }
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // ---- Visual helpers -------------------------------------------------
+    function drawSavannahBackdrop() {
+      const sky = ctx.createLinearGradient(0, 0, 0, 440);
+      sky.addColorStop(0, '#4c1d95');
+      sky.addColorStop(0.28, '#9a3412');
+      sky.addColorStop(0.55, '#ea580c');
+      sky.addColorStop(0.8, '#f59e0b');
+      sky.addColorStop(1, '#fde68a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 900, 440);
 
-      // Sunset Sky Gradient
-      const grad = ctx.createLinearGradient(0, 0, 0, 550);
-      grad.addColorStop(0, '#7C2D12');
-      grad.addColorStop(0.4, '#C2410C');
-      grad.addColorStop(0.8, '#F59E0B');
-      grad.addColorStop(1, '#FEF08A');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 900, 550);
-
-      // Distant Safari Mountains
-      ctx.fillStyle = '#431407';
+      // Sun
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const bloom = ctx.createRadialGradient(650, 250, 10, 650, 250, 180);
+      bloom.addColorStop(0, 'rgba(254,240,138,0.55)');
+      bloom.addColorStop(0.4, 'rgba(251,146,60,0.18)');
+      bloom.addColorStop(1, 'rgba(251,146,60,0)');
+      ctx.fillStyle = bloom;
+      ctx.fillRect(440, 40, 420, 420);
+      ctx.restore();
+      const sun = ctx.createRadialGradient(644, 244, 4, 650, 250, 54);
+      sun.addColorStop(0, '#fffbeb');
+      sun.addColorStop(0.6, '#fde047');
+      sun.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = sun;
       ctx.beginPath();
-      ctx.moveTo(0, 440);
-      ctx.lineTo(150, 320); ctx.lineTo(350, 440);
-      ctx.lineTo(550, 340); ctx.lineTo(750, 440);
-      ctx.lineTo(900, 380); ctx.lineTo(900, 440);
+      ctx.arc(650, 250, 54, 0, Math.PI * 2);
       ctx.fill();
 
-      // Ground / Savannah Grass
-      ctx.fillStyle = '#92400E';
-      ctx.fillRect(0, 440, 900, 110);
-      ctx.fillStyle = '#78350F';
-      ctx.fillRect(0, 440, 900, 8);
+      // Distant mountains
+      ctx.fillStyle = 'rgba(69,26,3,0.85)';
+      ctx.beginPath();
+      ctx.moveTo(0, 400);
+      ctx.lineTo(120, 310); ctx.lineTo(240, 390);
+      ctx.lineTo(370, 330); ctx.lineTo(500, 400);
+      ctx.lineTo(620, 345); ctx.lineTo(760, 405);
+      ctx.lineTo(860, 360); ctx.lineTo(900, 390);
+      ctx.lineTo(900, 440); ctx.lineTo(0, 440);
+      ctx.fill();
 
-      // Collectibles (Golden Acacia Leaves)
-      for (const it of items) {
-        ctx.fillStyle = '#FBBF24';
+      // Mid-ground plain
+      ctx.fillStyle = '#7c2d12';
+      ctx.beginPath();
+      ctx.moveTo(0, 420);
+      for (let x = 0; x <= 900; x += 45) {
+        ctx.lineTo(x, 412 + Math.sin(x * 0.02) * 8);
+      }
+      ctx.lineTo(900, 440); ctx.lineTo(0, 440);
+      ctx.fill();
+
+      // Acacia tree silhouettes
+      const tree = (x, scale) => {
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(x - 3 * scale, 340, 6 * scale, 100);
         ctx.beginPath();
-        ctx.ellipse(it.x, it.y, 14, 8, Math.PI / 4, 0, Math.PI * 2);
+        ctx.ellipse(x, 338, 58 * scale, 15 * scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(x - 32 * scale, 348, 34 * scale, 10 * scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(x + 30 * scale, 345, 30 * scale, 9 * scale, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#FEF08A';
+      };
+      tree(110, 0.9);
+      tree(330, 0.55);
+      tree(800, 0.7);
+
+      // Birds
+      ctx.strokeStyle = 'rgba(41,20,8,0.65)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i++) {
+        const bx = 200 + i * 46 + Math.sin(performance.now() * 0.0004 + i) * 20;
+        const by = 150 + (i % 2) * 22;
+        const flap = Math.sin(performance.now() * 0.006 + i) * 4;
         ctx.beginPath();
-        ctx.arc(it.x, it.y, 4, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(bx - 8, by + flap);
+        ctx.quadraticCurveTo(bx - 3, by - 4, bx, by);
+        ctx.quadraticCurveTo(bx + 3, by - 4, bx + 8, by + flap);
+        ctx.stroke();
+      }
+    }
+
+    function drawSavannahGround() {
+      const ground = ctx.createLinearGradient(0, 440, 0, 550);
+      ground.addColorStop(0, '#a16207');
+      ground.addColorStop(0.3, '#854d0e');
+      ground.addColorStop(1, '#422006');
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, 440, 900, 110);
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(0, 440, 900, 3);
+
+      // Scrolling grass tufts
+      for (let i = 0; i < 46; i++) {
+        const x = ((i * 73 - scrollX * 0.8) % 980 + 980) % 980 - 40;
+        const y = 452 + (i % 5) * 18;
+        ctx.strokeStyle = i % 3 === 0 ? 'rgba(234,179,8,0.55)' : 'rgba(113,63,18,0.8)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 4, y - 9);
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 2, y - 12);
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 6, y - 7);
+        ctx.stroke();
       }
 
-      // Obstacles
-      for (const o of obstacles) {
-        if (o.type === 'rhino') {
-          ctx.fillStyle = o.color;
+      // Rocks
+      for (let i = 0; i < 12; i++) {
+        const x = ((i * 173 - scrollX * 1.2) % 1060 + 1060) % 1060 - 80;
+        const y = 476 + (i % 4) * 15;
+        ctx.fillStyle = i % 2 ? 'rgba(87,83,78,0.75)' : 'rgba(68,64,60,0.8)';
+        ctx.beginPath();
+        ctx.ellipse(x, y, 7 + (i % 4) * 2, 4 + (i % 3), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawLeaf(it) {
+      const t = performance.now() / 300;
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      ctx.rotate(Math.sin(t + it.x * 0.02) * 0.35);
+      ctx.shadowColor = 'rgba(250,204,21,0.9)';
+      ctx.shadowBlur = 18;
+      const g = ctx.createLinearGradient(-12, -8, 12, 8);
+      g.addColorStop(0, '#fef08a');
+      g.addColorStop(0.5, '#fbbf24');
+      g.addColorStop(1, '#b45309');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 15, 8, Math.PI / 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-8, 8); ctx.lineTo(8, -8);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawRhino(o) {
+      const x = o.x;
+      const y = o.y;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(x + 4, y + 4, 36, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // legs
+      ctx.fillStyle = '#475569';
+      for (const lx of [-24, -8, 14, 26]) {
+        MPFX.roundRect(ctx, x + lx, y - 18, 8, 18, 3);
+        ctx.fill();
+      }
+      // body
+      const g = ctx.createLinearGradient(x, y - 44, x, y - 6);
+      g.addColorStop(0, '#94a3b8');
+      g.addColorStop(0.45, '#64748b');
+      g.addColorStop(1, '#334155');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(x, y - 26, 36, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // head
+      ctx.beginPath();
+      ctx.ellipse(x - 32, y - 30, 18, 14, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      // horn
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(x - 46, y - 38);
+      ctx.lineTo(x - 60, y - 54);
+      ctx.lineTo(x - 42, y - 28);
+      ctx.closePath();
+      ctx.fill();
+      // eye + ear
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(x - 36, y - 34, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.ellipse(x - 22, y - 45, 5, 8, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+      // tail
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x + 34, y - 30);
+      ctx.quadraticCurveTo(x + 44, y - 24, x + 42, y - 14);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBoulder(o) {
+      const r = o.height / 2;
+      const x = o.x;
+      const y = o.y - r;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(x + 3, o.y + 2, r * 1.05, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, 2, x, y, r);
+      g.addColorStop(0, '#a8a29e');
+      g.addColorStop(0.55, '#78716c');
+      g.addColorStop(1, '#292524');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.3, y - r * 0.2);
+      ctx.lineTo(x + r * 0.1, y + r * 0.2);
+      ctx.lineTo(x + r * 0.4, y + r * 0.05);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBranch(o) {
+      ctx.save();
+      // trunk
+      const g = ctx.createLinearGradient(o.x - 10, 0, o.x + 10, 0);
+      g.addColorStop(0, '#451a03');
+      g.addColorStop(0.5, '#92400e');
+      g.addColorStop(1, '#451a03');
+      ctx.fillStyle = g;
+      MPFX.roundRect(ctx, o.x - o.width / 2, o.y - o.height, o.width, o.height + 8, 6);
+      ctx.fill();
+      // leaves
+      const leaf = ctx.createRadialGradient(o.x - 8, o.y - o.height - 16, 2, o.x, o.y - o.height - 8, 30);
+      leaf.addColorStop(0, '#4ade80');
+      leaf.addColorStop(0.5, '#16a34a');
+      leaf.addColorStop(1, '#14532d');
+      ctx.fillStyle = leaf;
+      ctx.beginPath();
+      ctx.ellipse(o.x, o.y - o.height - 8, 30, 22, 0, 0, Math.PI * 2);
+      ctx.ellipse(o.x - 22, o.y - o.height - 2, 18, 13, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(o.x + 22, o.y - o.height - 4, 17, 12, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawZebra() {
+      const sliding = player.isSliding;
+      const h = sliding ? 30 : 58;
+      const w = sliding ? 66 : 46;
+      const cx = player.x;
+      const feet = player.y;
+      const bodyY = feet - h * 0.62;
+      const bob = sliding ? 0 : Math.sin(performance.now() * 0.014) * 2;
+      const legSwing = Math.sin(performance.now() * 0.016) * 7;
+
+      ctx.save();
+      // shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath();
+      ctx.ellipse(cx + 4, feet + 3, w * 0.62, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // legs
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      const legTop = bodyY + h * 0.2;
+      if (sliding) {
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, legTop); ctx.lineTo(cx + 18, feet - 4);
+        ctx.moveTo(cx + 6, legTop); ctx.lineTo(cx + 28, feet - 6);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(cx - 12, legTop); ctx.lineTo(cx - 18 + legSwing, feet - 2);
+        ctx.moveTo(cx + 4, legTop); ctx.lineTo(cx - 2 - legSwing, feet - 2);
+        ctx.moveTo(cx + 14, legTop); ctx.lineTo(cx + 18 + legSwing, feet - 2);
+        ctx.stroke();
+        // hooves
+        ctx.fillStyle = '#0f172a';
+        for (const [hx, hy] of [[cx - 18 + legSwing, feet - 2], [cx - 2 - legSwing, feet - 2], [cx + 18 + legSwing, feet - 2]]) {
           ctx.beginPath();
-          ctx.roundRect(o.x - o.width/2, o.y - o.height, o.width, o.height, 10);
-          ctx.fill();
-          // Horn
-          ctx.fillStyle = '#E2E8F0';
-          ctx.beginPath();
-          ctx.moveTo(o.x - o.width/2, o.y - o.height + 10);
-          ctx.lineTo(o.x - o.width/2 - 16, o.y - o.height - 4);
-          ctx.lineTo(o.x - o.width/2, o.y - o.height + 22);
-          ctx.fill();
-        } else if (o.type === 'boulder') {
-          ctx.fillStyle = o.color;
-          ctx.beginPath();
-          ctx.arc(o.x, o.y - o.height/2, o.height/2, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          // Low Acacia Tree Branch
-          ctx.fillStyle = o.color;
-          ctx.fillRect(o.x - o.width/2, o.y - o.height, o.width, o.height);
-          ctx.fillStyle = '#15803D';
-          ctx.beginPath();
-          ctx.arc(o.x, o.y - o.height - 8, 22, 0, Math.PI * 2);
+          ctx.arc(hx, hy, 3.5, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // Draw Player Runner (Zebra)
-      const currentH = player.isSliding ? 28 : 56;
-      const currentW = player.isSliding ? 64 : 44;
-      const py = player.y - currentH;
-
-      ctx.fillStyle = '#F8FAFC'; // White coat
-      ctx.beginPath();
-      ctx.roundRect(player.x - currentW/2, py, currentW, currentH, 8);
+      // body
+      const bodyGrad = ctx.createLinearGradient(cx - w / 2, bodyY - h / 2, cx + w / 2, bodyY + h / 2);
+      bodyGrad.addColorStop(0, '#ffffff');
+      bodyGrad.addColorStop(0.6, '#f1f5f9');
+      bodyGrad.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = bodyGrad;
+      MPFX.roundRect(ctx, cx - w / 2, bodyY - h / 2 + bob, w, h, sliding ? 12 : 16);
       ctx.fill();
 
-      // Black zebra stripes
-      ctx.fillStyle = '#0F172A';
-      ctx.fillRect(player.x - currentW/4, py + 6, 8, currentH - 12);
-      ctx.fillRect(player.x + currentW/8, py + 6, 8, currentH - 12);
+      // stripes (clipped)
+      ctx.save();
+      MPFX.roundRect(ctx, cx - w / 2, bodyY - h / 2 + bob, w, h, sliding ? 12 : 16);
+      ctx.clip();
+      ctx.fillStyle = '#0f172a';
+      for (let i = 0; i < 4; i++) {
+        const sx = cx - w / 2 + 7 + i * (w / 4.4);
+        ctx.beginPath();
+        ctx.moveTo(sx, bodyY - h / 2 + bob + 4);
+        ctx.quadraticCurveTo(sx + 7, bodyY + bob, sx + 1, bodyY + h / 2 + bob - 4);
+        ctx.lineTo(sx + 6, bodyY + h / 2 + bob - 4);
+        ctx.quadraticCurveTo(sx + 12, bodyY + bob, sx + 5, bodyY - h / 2 + bob + 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
 
-      // Eye
-      ctx.fillStyle = '#0F172A';
+      // head
+      const hx = cx + w * 0.52;
+      const hy = bodyY - h * 0.42 + bob;
+      ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
-      ctx.arc(player.x + currentW/3, py + 12, 4, 0, Math.PI * 2);
+      ctx.ellipse(hx, hy, 14, 11, -0.18, 0, Math.PI * 2);
       ctx.fill();
+      // muzzle
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.ellipse(hx + 12, hy + 3, 8, 6, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      // ear
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.ellipse(hx - 4, hy - 14, 4, 8, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      // mane
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(hx - 12, hy - 8);
+      ctx.quadraticCurveTo(hx - 22, hy - 20, hx - 30, hy - 12);
+      ctx.lineTo(hx - 20, hy - 2);
+      ctx.closePath();
+      ctx.fill();
+      // eye + nostril
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(hx + 4, hy - 2, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(hx + 17, hy + 3, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+      // tail
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx - w / 2 + 2, bodyY - h * 0.1);
+      ctx.quadraticCurveTo(cx - w / 2 - 12, bodyY, cx - w / 2 - 8, bodyY + 12);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      drawSavannahBackdrop();
+      drawSavannahGround();
+
+      // Collectibles
+      for (const it of items) drawLeaf(it);
+
+      // Obstacles
+      for (const o of obstacles) {
+        if (o.type === 'rhino') drawRhino(o);
+        else if (o.type === 'boulder') drawBoulder(o);
+        else drawBranch(o);
+      }
+
+      drawZebra();
     }
 
     function loop(now) {

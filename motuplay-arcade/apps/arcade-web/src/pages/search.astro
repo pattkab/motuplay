@@ -1,0 +1,23 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+import GameCard from '../components/GameCard.astro';
+import { GAME_REGISTRY } from '@motuplay/game-sdk';
+---
+
+<Layout title="Search">
+  <Navbar />
+
+  <main id="content" class="floor">
+    <h1 class="page-title">Search</h1>
+    <div class="shelf-grid">
+      {GAME_REGISTRY.map((game) => (
+        <GameCard game={game} />
+      ))}
+    </div>
+    <p class="empty" data-empty hidden>No matches</p>
+  </main>
+
+  <Footer />
+</Layout>

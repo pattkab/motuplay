@@ -3,7 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import Navbar from '../../components/Navbar.astro';
 import Footer from '../../components/Footer.astro';
 import GameCard from '../../components/GameCard.astro';
-import { GAME_REGISTRY, getGameBySlug } from '@motuplay/game-sdk';
+import { GAME_REGISTRY } from '@motuplay/game-sdk';
 
 export function getStaticPaths() {
   return GAME_REGISTRY.map((game) => ({
@@ -13,11 +13,8 @@ export function getStaticPaths() {
 }
 
 const { game } = Astro.props;
+const related = GAME_REGISTRY.filter((g) => g.category === game.category && g.slug !== game.slug).slice(0, 4);
 
-// Related games in the same category
-const relatedGames = GAME_REGISTRY.filter(g => g.category === game.category && g.slug !== game.slug).slice(0, 4);
-
-// Schema.org VideoGame Structured Data
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "VideoGame",
@@ -27,15 +24,9 @@ const structuredData = {
   "url": `https://motuplay.com/games/${game.slug}`,
   "playMode": "SinglePlayer",
   "applicationCategory": "Game",
-  "operatingSystem": "Web Browser (Chrome, Safari, Firefox, Edge, Android, iOS)",
-  "author": {
-    "@type": "Organization",
-    "name": game.developer
-  },
-  "publisher": {
-    "@type": "Organization",
-    "name": game.publisher
-  },
+  "operatingSystem": "Web Browser",
+  "author": { "@type": "Organization", "name": game.developer },
+  "publisher": { "@type": "Organization", "name": game.publisher },
   "aggregateRating": {
     "@type": "AggregateRating",
     "ratingValue": game.ratingAverage || 4.8,
@@ -46,197 +37,83 @@ const structuredData = {
 };
 ---
 
-<Layout
-  title={`${game.title} — Play Free Online`}
-  description={game.shortDescription}
-  structuredData={structuredData}
->
+<Layout title={game.title} description={game.shortDescription} structuredData={structuredData}>
   <Navbar activeCategory={game.category} />
 
-  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full space-y-8">
-    <!-- Breadcrumbs -->
-    <nav class="flex items-center gap-2 text-xs text-textSecondary font-medium">
-      <a href="/" class="hover:text-white transition-colors">Home</a>
-      <span>/</span>
-      <a href={`/category/${game.category}`} class="capitalize hover:text-white transition-colors">{game.category}</a>
-      <span>/</span>
-      <span class="text-white font-bold">{game.title}</span>
+  <main id="content" class="floor">
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href={`/category/${game.category}`} class="capitalize">{game.category}</a>
+      <span aria-hidden="true">/</span>
+      <span>{game.title}</span>
     </nav>
 
-    <!-- GAME PLAYER VIEWPORT & CONTROLS CONTAINER -->
-    <section class="bg-surface border border-surfaceLight rounded-3xl overflow-hidden shadow-2xl">
-      <!-- Top Player Bar -->
-      <div class="px-5 py-3.5 bg-surfaceLight/80 border-b border-surfaceLight flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <span class="text-2xl">🎮</span>
-          <div>
-            <h1 class="text-base sm:text-lg font-extrabold text-white font-display line-clamp-1">{game.title}</h1>
-            <span class="text-xs text-secondary font-semibold uppercase tracking-wider">{game.tagline}</span>
-          </div>
-        </div>
-
-        <!-- Action Controls -->
-        <div class="flex items-center gap-2">
-          <button
-            id="fullscreen-btn"
-            title="Toggle Fullscreen"
-            class="px-3 py-1.5 rounded-lg bg-surface hover:bg-surfaceLight text-textSecondary hover:text-white text-xs font-bold border border-surfaceLight flex items-center gap-1.5 transition-colors"
-          >
-            <span>⛶</span>
-            <span class="hidden sm:inline">Fullscreen</span>
-          </button>
-          <button
-            id="reload-btn"
-            title="Restart Game"
-            class="px-3 py-1.5 rounded-lg bg-surface hover:bg-surfaceLight text-textSecondary hover:text-white text-xs font-bold border border-surfaceLight flex items-center gap-1.5 transition-colors"
-          >
-            <span>🔄</span>
-            <span class="hidden sm:inline">Restart</span>
-          </button>
-          <a
-            href="/"
-            title="Back to Arcade"
-            class="px-3 py-1.5 rounded-lg bg-primary hover:bg-primaryHover text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
-          >
-            <span>🕹️</span>
-            <span class="hidden sm:inline">Arcade</span>
-          </a>
+    <section class="stage">
+      <div class="stage-bar">
+        <h1>{game.title}</h1>
+        <div class="stage-actions">
+          <button id="fullscreen-btn" class="ghost" type="button">Fullscreen</button>
+          <button id="reload-btn" class="ghost" type="button">Restart</button>
         </div>
       </div>
-
-      <!-- Live Interactive Game Iframe -->
-      <div id="game-frame-container" class="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[750px] bg-black">
+      <div id="game-frame-container" class="stage-frame">
         <iframe
           id="game-iframe"
           src={game.entryPoint}
           title={game.title}
-          class="w-full h-full border-0"
           allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           loading="eager"
         ></iframe>
       </div>
     </section>
 
-    <!-- GAME DETAILS, CONTROLS & EDITORIAL GUIDE -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      <!-- Left 2 Cols: Description, Controls & Tips -->
-      <div class="lg:col-span-2 space-y-6">
-        <!-- About Section -->
-        <div class="bg-surface border border-surfaceLight p-6 rounded-2xl space-y-3">
-          <h2 class="text-xl font-extrabold text-white font-display">About {game.title}</h2>
-          <p class="text-sm text-textSecondary leading-relaxed">{game.fullDescription}</p>
+    <p class="lede">{game.shortDescription}</p>
 
-          <div class="pt-2">
-            <h3 class="text-sm font-bold text-white uppercase tracking-wider mb-2">Key Features</h3>
-            <ul class="space-y-1.5 text-xs text-textSecondary">
-              {game.features.map(f => (
-                <li class="flex items-start gap-2">
-                  <span class="text-success font-bold">✓</span>
-                  <span>{f}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        <!-- Controls Section -->
-        <div class="bg-surface border border-surfaceLight p-6 rounded-2xl space-y-4">
-          <h2 class="text-xl font-extrabold text-white font-display">How to Play & Controls</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {game.controls.map(c => (
-              <div class="p-3.5 rounded-xl bg-surfaceLight/50 border border-surfaceLight flex items-center justify-between">
-                <div>
-                  <span class="text-xs uppercase font-extrabold text-secondary tracking-wider block">{c.device}</span>
-                  <span class="text-sm font-bold text-white">{c.action}</span>
-                </div>
-                <div class="flex gap-1">
-                  {c.keys.map(k => (
-                    <kbd class="px-2 py-1 text-xs font-mono font-bold bg-background rounded border border-surfaceLight text-accent shadow-sm">
-                      {k}
-                    </kbd>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <!-- Pro Tips & Strategies -->
-        <div class="bg-surface border border-surfaceLight p-6 rounded-2xl space-y-3">
-          <h2 class="text-xl font-extrabold text-white font-display">Pro Tips & High-Score Strategies</h2>
-          <div class="space-y-2.5">
-            {game.tips.map((tip, idx) => (
-              <div class="flex items-start gap-3 p-3 rounded-xl bg-surfaceLight/30 border border-surfaceLight/50 text-xs text-textSecondary leading-relaxed">
-                <span class="w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold flex-shrink-0 text-[11px]">
-                  {idx + 1}
-                </span>
-                <span>{tip}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <!-- Right Col: Metadata Specs & Related Games -->
-      <div class="space-y-6">
-        <!-- Game Specs Card -->
-        <div class="bg-surface border border-surfaceLight p-5 rounded-2xl space-y-3.5 text-xs">
-          <h3 class="text-sm font-bold text-white uppercase tracking-wider border-b border-surfaceLight pb-2">Game Info</h3>
-
-          <div class="flex justify-between py-1 border-b border-surfaceLight/40">
-            <span class="text-textSecondary">Developer:</span>
-            <span class="text-white font-semibold">{game.developer}</span>
-          </div>
-
-          <div class="flex justify-between py-1 border-b border-surfaceLight/40">
-            <span class="text-textSecondary">Publisher:</span>
-            <span class="text-white font-semibold">{game.publisher}</span>
-          </div>
-
-          <div class="flex justify-between py-1 border-b border-surfaceLight/40">
-            <span class="text-textSecondary">Category:</span>
-            <a href={`/category/${game.category}`} class="text-secondary font-semibold capitalize hover:underline">{game.category}</a>
-          </div>
-
-          <div class="flex justify-between py-1 border-b border-surfaceLight/40">
-            <span class="text-textSecondary">Platform:</span>
-            <span class="text-white font-semibold">Web Browser (Mobile & Desktop)</span>
-          </div>
-
-          <div class="flex justify-between py-1 border-b border-surfaceLight/40">
-            <span class="text-textSecondary">Rating:</span>
-            <span class="text-accent font-bold">⭐ {game.ratingAverage?.toFixed(1)} ({game.ratingCount} reviews)</span>
-          </div>
-
-          <div class="flex justify-between py-1 border-b border-surfaceLight/40">
-            <span class="text-textSecondary">Updated:</span>
-            <span class="text-white font-semibold">{game.lastUpdated}</span>
-          </div>
-
-          <div class="flex justify-between py-1">
-            <span class="text-textSecondary">Compliance:</span>
-            <span class="text-success font-semibold">Kid-Safe (Zero Tracking)</span>
-          </div>
-        </div>
-
-        <!-- Related Games -->
-        {relatedGames.length > 0 && (
-          <div class="space-y-3">
-            <h3 class="text-sm font-bold text-white uppercase tracking-wider">Related Games</h3>
-            <div class="grid grid-cols-2 gap-3">
-              {relatedGames.map(rel => (
-                <GameCard game={rel} />
+    <section class="block" id="controls">
+      <h2>Controls</h2>
+      <div class="controls">
+        {game.controls.map((c) => (
+          <div class="control">
+            <div>
+              <small>{c.device}</small>
+              <b>{c.action}</b>
+            </div>
+            <div class="keys">
+              {c.keys.map((k) => (
+                <kbd>{k}</kbd>
               ))}
             </div>
           </div>
-        )}
+        ))}
       </div>
-    </div>
+    </section>
+
+    {game.tips.length > 0 && (
+      <details class="fold" id="tips">
+        <summary>Tips</summary>
+        <ol>
+          {game.tips.map((tip) => (
+            <li>{tip}</li>
+          ))}
+        </ol>
+      </details>
+    )}
+
+    {related.length > 0 && (
+      <section class="block">
+        <h2>More</h2>
+        <div class="shelf-grid">
+          {related.map((rel) => (
+            <GameCard game={rel} />
+          ))}
+        </div>
+      </section>
+    )}
   </main>
 
   <Footer />
 
-  <!-- Fullscreen and Reload Script -->
   <script is:inline>
     const container = document.getElementById('game-frame-container');
     const iframe = document.getElementById('game-iframe');
@@ -246,15 +123,10 @@ const structuredData = {
     if (fullscreenBtn && container) {
       fullscreenBtn.addEventListener('click', () => {
         if (!document.fullscreenElement) {
-          if (container.requestFullscreen) {
-            container.requestFullscreen();
-          } else if (container.webkitRequestFullscreen) {
-            container.webkitRequestFullscreen();
-          }
-        } else {
-          if (document.exitFullscreen) {
-            document.exitFullscreen();
-          }
+          if (container.requestFullscreen) container.requestFullscreen();
+          else if (container.webkitRequestFullscreen) container.webkitRequestFullscreen();
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen();
         }
       });
     }

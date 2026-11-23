@@ -3,104 +3,27 @@ import Layout from '../../layouts/Layout.astro';
 import Navbar from '../../components/Navbar.astro';
 import Footer from '../../components/Footer.astro';
 import { GAME_REGISTRY } from '@motuplay/game-sdk';
-
-const guides = [
-  {
-    slug: 'tiny-wheels',
-    title: 'How to Master Tiny Wheels: City Rush',
-    desc: 'The ultimate guide to school bus passenger routes, dodging traffic obstacles, high-speed lane transitions, and 3-star scoring.',
-    category: 'Driving',
-    readTime: '4 min read',
-    icon: '🚌'
-  },
-  {
-    slug: 'tiny-wheels-vehicles',
-    title: 'Tiny Wheels Vehicle Unlocks & Upgrade Guide',
-    desc: 'Breakdown of all 10 miniature rides: stats, handling traits, upgrade costs, and which vehicle to buy first.',
-    category: 'Vehicles',
-    readTime: '5 min read',
-    icon: '🚗'
-  },
-  {
-    slug: 'arrow-escape',
-    title: 'How to Solve Difficult Arrow Escape Levels',
-    desc: 'Spatial logic strategies, identifying clear flight paths, and untangling dense clusters without bumping obstacles.',
-    category: 'Puzzle',
-    readTime: '3 min read',
-    icon: '🏹'
-  },
-  {
-    slug: 'fruit-merge',
-    title: 'Fruit Merge: How to Craft the Giant Watermelon',
-    desc: 'Physics drop positioning, stacking strategies, and avoiding buried fruits to hit massive high-score combos.',
-    category: 'Puzzle',
-    readTime: '4 min read',
-    icon: '🍉'
-  },
-  {
-    slug: 'boda-rush',
-    title: 'Beginner’s Guide to Boda Rush: City Rider',
-    desc: 'Urban traffic weaving, near-miss mini boosts, and beating the countdown timer on express delivery runs.',
-    category: 'Racing',
-    readTime: '3 min read',
-    icon: '🏍️'
-  },
-  {
-    slug: 'street-food-tycoon',
-    title: 'Street Food Tycoon: Rolex Cooking & Rush Hour Guide',
-    desc: 'Time management secrets for assembling Rolexes, prepping ingredients ahead of time, and earning golden customer tips.',
-    category: 'Simulation',
-    readTime: '4 min read',
-    icon: '🍳'
-  }
-];
 ---
 
-<Layout
-  title="Game Guides & Strategies — MotuPlay Arcade"
-  description="In-depth, genuine gameplay strategies, controls, and unlock guides written by the MotuPlay development team."
->
+<Layout title="Guides">
   <Navbar />
 
-  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
-    <div class="border-b border-surfaceLight pb-6">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/30 text-primary text-xs font-bold uppercase tracking-wider mb-3">
-        📖 Authentic Gameplay Wisdom
-      </div>
-      <h1 class="text-3xl font-extrabold text-white font-display">MotuPlay Game Guides & Tutorials</h1>
-      <p class="text-sm text-textSecondary mt-2 max-w-2xl">
-        Expert strategies, controls breakdowns, and high-score walk-throughs written by the creators of each game.
-      </p>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {guides.map(g => (
-        <a
-          href={`/guides/${g.slug}`}
-          class="group p-5 rounded-2xl bg-surface border border-surfaceLight hover:border-primary/60 hover:shadow-xl hover:shadow-primary/10 transition-all flex flex-col justify-between"
-        >
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-3xl group-hover:scale-110 transition-transform">{g.icon}</span>
-              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-surfaceLight text-secondary">
-                {g.category}
-              </span>
-            </div>
-            <h3 class="text-base font-bold text-white group-hover:text-secondary transition-colors font-display line-clamp-2">
-              {g.title}
-            </h3>
-            <p class="text-xs text-textSecondary/80 leading-relaxed line-clamp-3">
-              {g.desc}
-            </p>
-          </div>
-
-          <div class="pt-4 mt-4 border-t border-surfaceLight/50 flex items-center justify-between text-xs text-textSecondary/60">
-            <span>{g.readTime}</span>
-            <span class="text-secondary font-bold group-hover:translate-x-1 transition-transform">Read Guide →</span>
-          </div>
-        </a>
-      ))}
-    </div>
+  <main id="content" class="wrap">
+    <h1 class="page-title">Guides</h1>
+    <ul class="guide-list">
+      {GAME_REGISTRY.map((game) => {
+        const href = game.slug === 'tiny-wheels' ? '/guides/tiny-wheels' : `/games/${game.slug}#controls`;
+        const label = game.slug === 'tiny-wheels' ? 'Guide' : 'Controls';
+        return (
+          <li>
+            <a href={href}>
+              {game.title}
+              <span>{label}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
   </main>
 
   <Footer />

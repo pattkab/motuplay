@@ -22,6 +22,7 @@
     .touch-btns { padding: 16px; display: flex; justify-content: space-between; }
     .t-btn { width: 70px; height: 70px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 2px solid white; color: white; font-size: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   </style>
+  <link rel="stylesheet" href="/sdk/motuplay-arcade-ui.css">
 </head>
 <body>
   <div id="canvas-container">
@@ -57,6 +58,7 @@
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-fx.js"></script>
   <script>
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
@@ -131,6 +133,9 @@
       document.getElementById('hud-score').innerText = score;
       document.getElementById('hud-cars').innerText = crushedCars;
       document.getElementById('hud-flips').innerText = flips;
+      if (window.MPFX) {
+        MPFX.setAmbient(14, { color: '#fbbf24', type: 'dust', alpha: 0.22 });
+      }
       if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
     }
 
@@ -187,6 +192,13 @@
       truck.y += truck.vy * dt;
       truck.angle += truck.angularVelocity * dt;
 
+      if (window.MPFX && truck.onGround && Math.abs(truck.vx) > 80 && Math.random() < 0.5) {
+        MPFX.burst(truck.x - 34, truck.y + truck.wheelRadius, {
+          count: 1, colors: ['#b45309', '#d97706', '#fbbf24'], speed: [10, 80],
+          size: [1.5, 3.5], life: [0.25, 0.6], gravity: -30, angle: Math.PI, spread: 0.8
+        });
+      }
+
       // Check ground collision
       let currentGround = groundY;
       const truckWorldX = worldOffset + truck.x;
@@ -204,6 +216,14 @@
             beep(140, 'sawtooth', 0.2);
             document.getElementById('hud-cars').innerText = crushedCars;
             document.getElementById('hud-score').innerText = score;
+            if (window.MPFX) {
+              MPFX.shake(14, 0.4);
+              MPFX.burst(truck.x, currentGround, {
+                count: 26, colors: ['#ef4444', '#f97316', '#fde047', '#94a3b8'], speed: [60, 320],
+                size: [2, 5], life: [0.3, 0.9], gravity: 420
+              });
+              MPFX.floatText(truck.x + 20, currentGround - 60, '+200', { color: '#fde047', size: 24 });
+            }
           }
           currentGround = groundY - (obs.crushed ? 10 : 36);
         }
@@ -220,6 +240,11 @@
             // Bad landing (upside down)
             state = 'gameover';
             beep(80, 'sawtooth', 0.5);
+            if (window.MPFX) {
+              MPFX.shake(20, 0.6);
+              MPFX.flash('#ef4444', 0.4, 0.45);
+              MPFX.burst(truck.x, currentGround - 20, { count: 34, colors: ['#84cc16', '#f97316', '#ef4444', '#fde047'], speed: [80, 380], size: [2, 6], life: [0.35, 1] });
+            }
             document.getElementById('game-over-desc').innerText = `You crashed upside down! Score: ${score}`;
             document.getElementById('game-over-overlay').classList.remove('hidden');
             if (typeof MotuPlay !== 'undefined') {
@@ -234,11 +259,19 @@
               score += 500;
               beep(600, 'sine', 0.2);
               document.getElementById('hud-flips').innerText = flips;
+              if (window.MPFX) {
+                MPFX.confetti(34);
+                MPFX.floatText(truck.x, truck.y - 80, 'FLIP! +500', { color: '#fde047', size: 26 });
+                MPFX.ring(truck.x, truck.y, '#a3e635', { r0: 20, r1: 110, life: 0.6, width: 4 });
+              }
             }
             truck.angle = 0;
             truck.angularVelocity = 0;
             totalRotationInAir = 0;
             beep(200, 'triangle', 0.1);
+            if (window.MPFX) {
+              MPFX.burst(truck.x, currentGround, { count: 16, colors: ['#b45309', '#d97706', '#fbbf24'], speed: [40, 220], size: [2, 5], life: [0.25, 0.7], gravity: 380 });
+            }
           }
         }
         truck.onGround = true;
@@ -250,113 +283,380 @@
       document.getElementById('hud-score').innerText = score;
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // ---- Visual helpers -------------------------------------------------
+    function shade(hex, amt) {
+      const n = parseInt(hex.replace('#', ''), 16);
+      const r = Math.max(0, Math.min(255, (n >> 16) + amt));
+      const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt));
+      const b = Math.max(0, Math.min(255, (n & 255) + amt));
+      return `rgb(${r},${g},${b})`;
+    }
 
-      // Arena background
-      ctx.fillStyle = '#0F172A';
-      ctx.fillRect(0, 0, 900, 550);
+    function drawArena() {
+      const sky = ctx.createLinearGradient(0, 0, 0, 460);
+      sky.addColorStop(0, '#060912');
+      sky.addColorStop(0.55, '#101a2e');
+      sky.addColorStop(1, '#1c1424');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 900, 460);
 
-      // Arena spotlights in background
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+      // Stadium roof truss
+      ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(100, 0); ctx.lineTo(300, 550); ctx.lineTo(0, 550); ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(800, 0); ctx.lineTo(900, 550); ctx.lineTo(600, 550); ctx.fill();
-
-      // Dirt Ground
-      ctx.fillStyle = '#78350F';
-      ctx.fillRect(0, 460, 900, 90);
-      ctx.fillStyle = '#B45309';
-      ctx.fillRect(0, 460, 900, 10);
-
-      // Draw Obstacles relative to worldOffset
-      for (const obs of obstacles) {
-        const screenX = obs.x - worldOffset;
-        if (screenX < -200 || screenX > 1100) continue;
-
-        if (obs.type === 'ramp') {
-          ctx.fillStyle = '#D97706';
-          ctx.beginPath();
-          ctx.moveTo(screenX, 460);
-          ctx.lineTo(screenX + obs.width, 460 - obs.height);
-          ctx.lineTo(screenX + obs.width, 460);
-          ctx.closePath();
-          ctx.fill();
-          // Stripes
-          ctx.strokeStyle = '#FEF08A';
-          ctx.lineWidth = 4;
-          ctx.stroke();
-        } else if (obs.type === 'junkCar') {
-          ctx.fillStyle = obs.crushed ? '#475569' : '#DC2626';
-          const h = obs.crushed ? 12 : obs.height;
-          ctx.beginPath();
-          ctx.roundRect(screenX - obs.width/2, 460 - h, obs.width, h, 4);
-          ctx.fill();
-          if (!obs.crushed) {
-            ctx.fillStyle = '#93C5FD';
-            ctx.fillRect(screenX - 20, 460 - h + 4, 40, 10);
-          }
-        }
+      ctx.moveTo(0, 34);
+      ctx.lineTo(900, 34);
+      ctx.stroke();
+      for (let x = 20; x < 900; x += 60) {
+        ctx.beginPath();
+        ctx.moveTo(x, 34);
+        ctx.lineTo(x + 30, 66);
+        ctx.lineTo(x + 60, 34);
+        ctx.stroke();
       }
 
-      // Draw Monster Truck
+      // Volumetric spotlights
+      for (const sx of [150, 450, 750]) {
+        const g = ctx.createLinearGradient(sx, 0, sx, 470);
+        g.addColorStop(0, 'rgba(226,232,240,0.16)');
+        g.addColorStop(0.6, 'rgba(226,232,240,0.05)');
+        g.addColorStop(1, 'rgba(226,232,240,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(sx - 18, 0);
+        ctx.lineTo(sx + 18, 0);
+        ctx.lineTo(sx + 170, 470);
+        ctx.lineTo(sx - 170, 470);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Crowd silhouette
+      ctx.fillStyle = '#080c16';
+      ctx.fillRect(0, 250, 900, 120);
+      const t = performance.now() * 0.002;
+      for (let i = 0; i < 80; i++) {
+        const x = (i * 12.5) % 900;
+        const y = 282 + (i % 4) * 20 + Math.sin(t + i) * 2;
+        ctx.fillStyle = i % 7 === 0 ? '#1e293b' : '#0f172a';
+        ctx.beginPath();
+        ctx.arc(x, y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(x - 6, y + 5, 12, 14);
+      }
+      // Camera flashes
       ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 6; i++) {
+        const on = Math.sin(performance.now() * 0.004 + i * 2.1) > 0.94;
+        if (!on) continue;
+        const x = 60 + ((i * 157 + 40) % 820);
+        const y = 300 + (i % 3) * 22;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, 26);
+        g.addColorStop(0, 'rgba(255,255,255,0.95)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Advertising boards
+      const boardGrad = ctx.createLinearGradient(0, 370, 0, 400);
+      boardGrad.addColorStop(0, '#1e293b');
+      boardGrad.addColorStop(1, '#0b1220');
+      ctx.fillStyle = boardGrad;
+      ctx.fillRect(0, 370, 900, 30);
+      ctx.fillStyle = 'rgba(132,204,22,0.55)';
+      ctx.font = '900 13px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      for (let i = 0; i < 6; i++) {
+        ctx.fillText('MONSTER ARENA', 75 + i * 150, 390);
+      }
+
+      // Dirt floor
+      const dirt = ctx.createLinearGradient(0, 400, 0, 550);
+      dirt.addColorStop(0, '#92400e');
+      dirt.addColorStop(0.45, '#78350f');
+      dirt.addColorStop(1, '#451a03');
+      ctx.fillStyle = dirt;
+      ctx.fillRect(0, 400, 900, 150);
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(0, 460, 900, 8);
+
+      // Tire tracks
+      ctx.save();
+      ctx.globalAlpha = 0.18;
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 10;
+      for (let i = 0; i < 5; i++) {
+        const y = 478 + i * 13;
+        ctx.beginPath();
+        for (let x = 0; x <= 900; x += 30) {
+          const yy = y + Math.sin((x + worldOffset * 0.3) * 0.02 + i) * 3;
+          if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Dust haze
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const haze = ctx.createLinearGradient(0, 420, 0, 550);
+      haze.addColorStop(0, 'rgba(251,191,36,0.06)');
+      haze.addColorStop(1, 'rgba(251,191,36,0)');
+      ctx.fillStyle = haze;
+      ctx.fillRect(0, 420, 900, 130);
+      ctx.restore();
+    }
+
+    function drawRamp(screenX, obs) {
+      ctx.save();
+      // shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(screenX + obs.width * 0.55, 466, obs.width * 0.6, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const g = ctx.createLinearGradient(screenX, 460, screenX + obs.width, 460 - obs.height);
+      g.addColorStop(0, '#b45309');
+      g.addColorStop(0.5, '#f59e0b');
+      g.addColorStop(1, '#fbbf24');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(screenX, 460);
+      ctx.lineTo(screenX + obs.width, 460 - obs.height);
+      ctx.lineTo(screenX + obs.width, 460);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Hazard stripes on the ramp face
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(screenX, 460);
+      ctx.lineTo(screenX + obs.width, 460 - obs.height);
+      ctx.lineTo(screenX + obs.width, 460);
+      ctx.closePath();
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(15,23,42,0.55)';
+      ctx.lineWidth = 7;
+      for (let i = -80; i < obs.width + 80; i += 22) {
+        ctx.beginPath();
+        ctx.moveTo(screenX + i, 462);
+        ctx.lineTo(screenX + i + 60, 400);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Support legs
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(screenX + obs.width - 12, 460 - obs.height + 8, 6, obs.height - 8);
+      ctx.restore();
+    }
+
+    function drawJunkCar(screenX, obs) {
+      const h = obs.crushed ? 14 : obs.height;
+      const y = 460 - h;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(screenX, 465, obs.width * 0.55, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (!obs.crushed) {
+        const body = ctx.createLinearGradient(screenX, y, screenX, y + h);
+        body.addColorStop(0, '#f87171');
+        body.addColorStop(0.4, '#dc2626');
+        body.addColorStop(1, '#7f1d1d');
+        ctx.fillStyle = body;
+        MPFX.roundRect(ctx, screenX - obs.width / 2, y, obs.width, h, 7);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Cabin
+        ctx.fillStyle = '#991b1b';
+        MPFX.roundRect(ctx, screenX - 22, y - 16, 44, 20, 5);
+        ctx.fill();
+        const glass = ctx.createLinearGradient(0, y - 14, 0, y + 4);
+        glass.addColorStop(0, 'rgba(147,197,253,0.95)');
+        glass.addColorStop(1, 'rgba(15,23,42,0.95)');
+        ctx.fillStyle = glass;
+        MPFX.roundRect(ctx, screenX - 17, y - 12, 34, 12, 3);
+        ctx.fill();
+
+        // Wheels
+        ctx.fillStyle = '#0b0f18';
+        ctx.beginPath(); ctx.arc(screenX - 24, y + h, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(screenX + 24, y + h, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath(); ctx.arc(screenX - 24, y + h, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(screenX + 24, y + h, 3, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = '#334155';
+        MPFX.roundRect(ctx, screenX - obs.width / 2, y, obs.width, h, 4);
+        ctx.fill();
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(screenX - obs.width / 2 + 6, y + 3, obs.width - 12, 3);
+      }
+      ctx.restore();
+    }
+
+    function drawTruck() {
+      ctx.save();
+      // ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(truck.x + 4, truck.y + truck.wheelRadius + 4, 62, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.translate(truck.x, truck.y);
       ctx.rotate(truck.angle);
 
-      // Chassis & Body
-      ctx.fillStyle = '#65A30D';
-      ctx.beginPath();
-      ctx.roundRect(-45, -28, 90, 32, 6);
-      ctx.fill();
-
-      // Cabin roof
-      ctx.fillStyle = '#84CC16';
-      ctx.beginPath();
-      ctx.roundRect(-20, -50, 50, 24, 6);
-      ctx.fill();
-
-      // Window
-      ctx.fillStyle = '#0F172A';
-      ctx.fillRect(-14, -46, 40, 18);
-
-      // Shock absorbers / Suspension
-      ctx.strokeStyle = '#94A3B8';
-      ctx.lineWidth = 4;
+      // Suspension
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.moveTo(-32, 0); ctx.lineTo(-32, 14);
       ctx.moveTo(32, 0); ctx.lineTo(32, 14);
       ctx.stroke();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-34, 4); ctx.lineTo(-30, 12);
+      ctx.moveTo(30, 4); ctx.lineTo(34, 12);
+      ctx.stroke();
 
-      // GIANT MONSTER WHEELS
+      // Chassis
+      const chassis = ctx.createLinearGradient(0, -28, 0, 8);
+      chassis.addColorStop(0, '#bef264');
+      chassis.addColorStop(0.4, '#84cc16');
+      chassis.addColorStop(1, '#3f6212');
+      ctx.fillStyle = chassis;
+      MPFX.roundRect(ctx, -48, -28, 96, 34, 7);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Flame decal
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(-34, -10);
+      ctx.quadraticCurveTo(-18, -24, -4, -10);
+      ctx.quadraticCurveTo(8, -18, 18, -9);
+      ctx.lineTo(16, -3);
+      ctx.lineTo(-34, -3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(-28, -9);
+      ctx.quadraticCurveTo(-18, -16, -8, -9);
+      ctx.lineTo(-8, -5);
+      ctx.lineTo(-28, -5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cabin
+      const cabin = ctx.createLinearGradient(0, -52, 0, -26);
+      cabin.addColorStop(0, '#d9f99d');
+      cabin.addColorStop(1, '#65a30d');
+      ctx.fillStyle = cabin;
+      MPFX.roundRect(ctx, -22, -52, 54, 28, 7);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.stroke();
+
+      // Windows
+      const glass = ctx.createLinearGradient(0, -49, 0, -32);
+      glass.addColorStop(0, 'rgba(147,197,253,0.95)');
+      glass.addColorStop(1, 'rgba(15,23,42,0.95)');
+      ctx.fillStyle = glass;
+      MPFX.roundRect(ctx, -16, -48, 42, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.fillRect(-13, -46, 12, 3);
+
+      // Roll bar
+      ctx.strokeStyle = '#365314';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(18, -52);
+      ctx.lineTo(24, -30);
+      ctx.stroke();
+
+      // Headlight
+      ctx.save();
+      ctx.shadowColor = '#fef08a';
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = '#fef08a';
+      MPFX.roundRect(ctx, 44, -20, 5, 8, 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Wheels
       function drawWheel(wx, wy) {
-        ctx.fillStyle = '#1E293B';
+        ctx.save();
+        const tire = ctx.createRadialGradient(wx - 6, wy - 8, 4, wx, wy, truck.wheelRadius);
+        tire.addColorStop(0, '#475569');
+        tire.addColorStop(0.55, '#1e293b');
+        tire.addColorStop(1, '#080c16');
+        ctx.fillStyle = tire;
         ctx.beginPath();
         ctx.arc(wx, wy, truck.wheelRadius, 0, Math.PI * 2);
         ctx.fill();
 
-        // Rim
-        ctx.fillStyle = '#F59E0B';
-        ctx.beginPath();
-        ctx.arc(wx, wy, 10, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Tread marks
-        ctx.strokeStyle = '#0F172A';
-        ctx.lineWidth = 3;
-        for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+        // Tread
+        ctx.strokeStyle = '#0b0f18';
+        ctx.lineWidth = 4;
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 7) {
           ctx.beginPath();
-          ctx.moveTo(wx + Math.cos(a) * 14, wy + Math.sin(a) * 14);
+          ctx.moveTo(wx + Math.cos(a) * (truck.wheelRadius - 5), wy + Math.sin(a) * (truck.wheelRadius - 5));
           ctx.lineTo(wx + Math.cos(a) * truck.wheelRadius, wy + Math.sin(a) * truck.wheelRadius);
           ctx.stroke();
         }
+
+        // Rim
+        const rim = ctx.createRadialGradient(wx - 3, wy - 4, 1, wx, wy, 11);
+        rim.addColorStop(0, '#fef3c7');
+        rim.addColorStop(0.5, '#f59e0b');
+        rim.addColorStop(1, '#92400e');
+        ctx.fillStyle = rim;
+        ctx.beginPath();
+        ctx.arc(wx, wy, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.arc(wx, wy, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
       drawWheel(-32, 14);
       drawWheel(32, 14);
 
       ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawArena();
+
+      for (const obs of obstacles) {
+        const screenX = obs.x - worldOffset;
+        if (screenX < -220 || screenX > 1120) continue;
+        if (obs.type === 'ramp') drawRamp(screenX, obs);
+        else drawJunkCar(screenX, obs);
+      }
+
+      drawTruck();
     }
 
     function loop(now) {

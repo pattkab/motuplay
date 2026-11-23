@@ -20,6 +20,7 @@
     .hud { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
     .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 14px; border: 1px solid rgba(255,255,255,0.1); }
   </style>
+  <link rel="stylesheet" href="/sdk/motuplay-arcade-ui.css">
 </head>
 <body>
   <div id="canvas-container">
@@ -46,6 +47,7 @@
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-fx.js"></script>
   <script>
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
@@ -105,6 +107,10 @@
       document.getElementById('game-over-overlay').classList.add('hidden');
       document.getElementById('hud-score').innerText = score;
       document.getElementById('hud-combo').innerText = 'x' + combo;
+      if (window.MPFX) {
+        MPFX.setAmbient(16, { color: '#fbbf24', type: 'dust', alpha: 0.18 });
+        MPFX.setSpeedLines(0);
+      }
       spawnPieces();
       if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
     }
@@ -154,6 +160,11 @@
       // No pieces fit -> Game Over!
       state = 'gameover';
       beep(100, 'sawtooth', 0.4);
+      if (window.MPFX) {
+        MPFX.shake(16, 0.5);
+        MPFX.flash('#ef4444', 0.24, 0.45);
+        MPFX.burst(250, 310, { count: 30, colors: ['#ef4444', '#f97316', '#fbbf24', '#ffffff'], speed: [80, 340], size: [2, 6], life: [0.4, 1] });
+      }
       if (score > bestScore) {
         bestScore = score;
         localStorage.setItem('motuplay_block_best', bestScore);
@@ -195,6 +206,25 @@
         document.getElementById('hud-score').innerText = score;
         document.getElementById('hud-combo').innerText = 'x' + combo;
         beep(520 + totalLines * 100, 'triangle', 0.2);
+        if (window.MPFX) {
+          const colors = ['#fbbf24', '#f59e0b', '#fde68a', '#ffffff'];
+          for (const r of rowsToClear) {
+            const yy = OFFSET_Y + r * CELL + CELL / 2;
+            for (let i = 0; i < 5; i++) {
+              MPFX.burst(OFFSET_X + 20 + i * 90, yy, { count: 5, colors, speed: [40, 200], size: [2, 5], life: [0.3, 0.7] });
+            }
+          }
+          for (const c of colsToClear) {
+            const xx = OFFSET_X + c * CELL + CELL / 2;
+            for (let i = 0; i < 5; i++) {
+              MPFX.burst(xx, OFFSET_Y + 20 + i * 90, { count: 5, colors, speed: [40, 200], size: [2, 5], life: [0.3, 0.7] });
+            }
+          }
+          MPFX.flash('#fbbf24', 0.12 + Math.min(0.2, totalLines * 0.04), 0.35);
+          MPFX.floatText(OFFSET_X + GRID * CELL / 2, OFFSET_Y + GRID * CELL / 2, '+' + points, { color: '#fde047', size: 24 + Math.min(12, totalLines * 3) });
+          if (totalLines >= 2) MPFX.confetti(30 + totalLines * 10);
+          if (combo >= 3) MPFX.shake(6, 0.25);
+        }
       } else {
         combo = 1;
         document.getElementById('hud-combo').innerText = 'x1';
@@ -251,6 +281,12 @@
         score += 10;
         draggedPiece.used = true;
         beep(480, 'sine', 0.08);
+        if (window.MPFX) {
+          const px = OFFSET_X + gx * CELL + CELL / 2;
+          const py = OFFSET_Y + gy * CELL + CELL / 2;
+          MPFX.burst(px, py, { count: 10, colors: [draggedPiece.color, '#ffffff'], speed: [30, 140], size: [1.5, 4], life: [0.2, 0.5] });
+          MPFX.ring(px, py, draggedPiece.color, { r0: 6, r1: 34, life: 0.35, width: 2.5 });
+        }
 
         clearLines();
 
@@ -261,6 +297,7 @@
         }
       } else {
         beep(140, 'sawtooth', 0.1);
+        if (window.MPFX) { MPFX.shake(5, 0.2); MPFX.flash('#ef4444', 0.07, 0.18); }
       }
 
       draggedPiece = null;
@@ -278,26 +315,178 @@
     document.getElementById('btn-start').addEventListener('click', initGame);
     document.getElementById('btn-restart').addEventListener('click', initGame);
 
+    function drawBlock(x, y, size, color, ghost) {
+      const inset = Math.max(1.5, size * 0.06);
+      const r = Math.max(4, size * 0.18);
+      const bx = x + inset;
+      const by = y + inset;
+      const bs = size - inset * 2;
+
+      if (ghost) {
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        MPFX.roundRect(ctx, bx, by, bs, bs, r);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        MPFX.roundRect(ctx, bx, by, bs, bs, r);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      // Soft drop shadow
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      MPFX.roundRect(ctx, bx, by + Math.max(1, size * 0.05), bs, bs, r);
+      ctx.fill();
+      ctx.restore();
+
+      // Body
+      const body = ctx.createLinearGradient(bx, by, bx, by + bs);
+      body.addColorStop(0, color);
+      body.addColorStop(0.55, color);
+      body.addColorStop(1, 'rgba(0,0,0,0.42)');
+      MPFX.roundRect(ctx, bx, by, bs, bs, r);
+      ctx.fillStyle = body;
+      ctx.fill();
+
+      // Top gloss
+      const gloss = ctx.createLinearGradient(bx, by, bx, by + bs * 0.55);
+      gloss.addColorStop(0, 'rgba(255,255,255,0.48)');
+      gloss.addColorStop(1, 'rgba(255,255,255,0)');
+      MPFX.roundRect(ctx, bx + 2, by + 2, bs - 4, bs * 0.5, Math.max(3, r - 2));
+      ctx.fillStyle = gloss;
+      ctx.fill();
+
+      // Rim
+      ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+      ctx.lineWidth = 1.2;
+      MPFX.roundRect(ctx, bx + 0.6, by + 0.6, bs - 1.2, bs - 1.2, r);
+      ctx.stroke();
+
+      // Inner bottom shade
+      ctx.fillStyle = 'rgba(0,0,0,0.16)';
+      MPFX.roundRect(ctx, bx + 3, by + bs * 0.72, bs - 6, bs * 0.22, Math.max(2, r - 3));
+      ctx.fill();
+    }
+
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Grid background
-      ctx.fillStyle = '#0F172A';
+      // Arcade backdrop
+      const bg = ctx.createRadialGradient(250, 300, 60, 250, 375, 620);
+      bg.addColorStop(0, '#241c3d');
+      bg.addColorStop(0.5, '#151226');
+      bg.addColorStop(1, '#08060f');
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 500, 750);
 
-      // 10x10 board
-      ctx.fillStyle = '#1E293B';
-      ctx.fillRect(OFFSET_X, OFFSET_Y, GRID * CELL, GRID * CELL);
+      // Ambient beams
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 3; i++) {
+        const lx = 120 + i * 130;
+        const beam = ctx.createLinearGradient(lx, 0, lx, 420);
+        beam.addColorStop(0, 'rgba(251,191,36,0.08)');
+        beam.addColorStop(1, 'rgba(251,191,36,0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(lx - 20, 0);
+        ctx.lineTo(lx + 20, 0);
+        ctx.lineTo(lx + 95, 420);
+        ctx.lineTo(lx - 95, 420);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
 
-      // Empty grid slots & filled blocks
+      // Board frame
+      const boardX = OFFSET_X - 10;
+      const boardY = OFFSET_Y - 10;
+      const boardW = GRID * CELL + 20;
+      const boardH = GRID * CELL + 20;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.6)';
+      ctx.shadowBlur = 28;
+      ctx.shadowOffsetY = 10;
+      MPFX.roundRect(ctx, boardX, boardY, boardW, boardH, 18);
+      const frame = ctx.createLinearGradient(boardX, boardY, boardX, boardY + boardH);
+      frame.addColorStop(0, '#334155');
+      frame.addColorStop(0.15, '#1e293b');
+      frame.addColorStop(1, '#0f172a');
+      ctx.fillStyle = frame;
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(148,163,184,0.28)';
+      ctx.lineWidth = 1.5;
+      MPFX.roundRect(ctx, boardX + 1, boardY + 1, boardW - 2, boardH - 2, 17);
+      ctx.stroke();
+
+      // Board inner well
+      MPFX.roundRect(ctx, OFFSET_X - 3, OFFSET_Y - 3, GRID * CELL + 6, GRID * CELL + 6, 12);
+      ctx.fillStyle = 'rgba(2,6,23,0.55)';
+      ctx.fill();
+
+      // Grid slots & filled blocks
       for (let r = 0; r < GRID; r++) {
         for (let c = 0; c < GRID; c++) {
           const val = grid[r][c];
-          ctx.fillStyle = val ? val : '#334155';
-          ctx.beginPath();
-          ctx.roundRect(OFFSET_X + c * CELL + 2, OFFSET_Y + r * CELL + 2, CELL - 4, CELL - 4, 6);
-          ctx.fill();
+          const x = OFFSET_X + c * CELL;
+          const y = OFFSET_Y + r * CELL;
+          if (val) {
+            drawBlock(x, y, CELL, val, false);
+          } else {
+            MPFX.roundRect(ctx, x + 3, y + 3, CELL - 6, CELL - 6, 7);
+            ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(51,65,85,0.42)' : 'rgba(30,41,59,0.42)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(148,163,184,0.08)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            // Cell dimple
+            ctx.fillStyle = 'rgba(255,255,255,0.025)';
+            ctx.beginPath();
+            ctx.arc(x + CELL / 2, y + CELL / 2, 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
+      }
+
+      // Ghost placement preview
+      if (draggedPiece) {
+        const gx = Math.round((dragPos.x - OFFSET_X - 40) / CELL);
+        const gy = Math.round((dragPos.y - OFFSET_Y - 40) / CELL);
+        const ok = canPlace(draggedPiece.shape, gx, gy);
+        for (let r = 0; r < draggedPiece.shape.length; r++) {
+          for (let c = 0; c < draggedPiece.shape[r].length; c++) {
+            if (!draggedPiece.shape[r][c]) continue;
+            const tr = gy + r;
+            const tc = gx + c;
+            if (tr < 0 || tr >= GRID || tc < 0 || tc >= GRID) continue;
+            drawBlock(OFFSET_X + tc * CELL, OFFSET_Y + tr * CELL, CELL, ok ? draggedPiece.color : '#ef4444', true);
+          }
+        }
+      }
+
+      // Tray panels
+      for (let i = 0; i < 3; i++) {
+        const sx = 24 + i * 150;
+        const sy = 556;
+        MPFX.roundRect(ctx, sx, sy, 130, 150, 16);
+        const tray = ctx.createLinearGradient(sx, sy, sx, sy + 150);
+        tray.addColorStop(0, 'rgba(51,65,85,0.55)');
+        tray.addColorStop(1, 'rgba(15,23,42,0.55)');
+        ctx.fillStyle = tray;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(148,163,184,0.20)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        // Slot glow line
+        ctx.fillStyle = 'rgba(251,191,36,0.16)';
+        ctx.fillRect(sx + 14, sy + 8, 102, 2);
       }
 
       // Available bottom pieces
@@ -308,19 +497,30 @@
 
       // Dragged piece
       if (draggedPiece) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.55)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 10;
         drawPiece(draggedPiece.shape, dragPos.x - 40, dragPos.y - 40, draggedPiece.color, CELL);
+        ctx.restore();
       }
+
+      // Tray label
+      ctx.save();
+      ctx.fillStyle = 'rgba(148,163,184,0.5)';
+      ctx.font = '800 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('DRAG BLOCKS TO THE GRID', 250, 730);
+      ctx.restore();
+
+      MPFX.vignette(ctx, 500, 750, 0.42);
     }
 
     function drawPiece(shape, x, y, color, size) {
-      ctx.fillStyle = color;
       for (let r = 0; r < shape.length; r++) {
         for (let c = 0; c < shape[r].length; c++) {
-          if (shape[r][c]) {
-            ctx.beginPath();
-            ctx.roundRect(x + c * size + 2, y + r * size + 2, size - 4, size - 4, 6);
-            ctx.fill();
-          }
+          if (shape[r][c]) drawBlock(x + c * size, y + r * size, size, color, false);
         }
       }
     }

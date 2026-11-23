@@ -3,132 +3,53 @@ import Layout from '../../layouts/Layout.astro';
 import Navbar from '../../components/Navbar.astro';
 import Footer from '../../components/Footer.astro';
 import { GAME_REGISTRY } from '@motuplay/game-sdk';
+
+const published = GAME_REGISTRY.filter((g) => g.status === 'published').length;
+const adsOn = GAME_REGISTRY.some((g) => g.monetizationEnabled);
 ---
 
-<Layout title="Admin Control Dashboard — MotuPlay Arcade">
+<Layout title="Admin">
   <Navbar />
 
-  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
-    <div class="border-b border-surfaceLight pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/20 text-primary text-xs font-bold uppercase tracking-wider mb-2">
-          🔒 Secure Administration
-        </div>
-        <h1 class="text-3xl font-extrabold text-white font-display">Arcade Management Dashboard</h1>
-        <p class="text-xs text-textSecondary mt-1">Platform telemetry, game catalogue publishing status, and compliant monetization toggles.</p>
-      </div>
+  <main id="content" class="floor">
+    <h1 class="page-title">Admin</h1>
 
-      <div class="flex items-center gap-3">
-        <span class="text-xs text-success flex items-center gap-1.5 font-bold">
-          <span class="w-2 h-2 rounded-full bg-success animate-pulse"></span>
-          Cloudflare Network Online
-        </span>
-      </div>
+    <div class="metrics">
+      <div class="metric"><b>{GAME_REGISTRY.length}</b><span>Games</span></div>
+      <div class="metric"><b>{published}</b><span>Published</span></div>
+      <div class="metric"><b>{adsOn ? 'On' : 'Off'}</b><span>Ads</span></div>
+      <div class="metric"><b>On</b><span>Parental gate</span></div>
     </div>
 
-    <!-- METRICS OVERVIEW CARDS -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div class="p-5 rounded-2xl bg-surface border border-surfaceLight space-y-1">
-        <span class="text-xs text-textSecondary font-semibold">Catalogue Games</span>
-        <div class="text-2xl sm:text-3xl font-extrabold text-white font-display">{GAME_REGISTRY.length}</div>
-        <span class="text-[11px] text-success font-medium">100% playable browser titles</span>
-      </div>
-
-      <div class="p-5 rounded-2xl bg-surface border border-surfaceLight space-y-1">
-        <span class="text-xs text-textSecondary font-semibold">Active Engine Frameworks</span>
-        <div class="text-2xl sm:text-3xl font-extrabold text-secondary font-display">HTML5 / 3D</div>
-        <span class="text-[11px] text-textSecondary/60">Zero heavyweight plugin dependencies</span>
-      </div>
-
-      <div class="p-5 rounded-2xl bg-surface border border-surfaceLight space-y-1">
-        <span class="text-xs text-textSecondary font-semibold">COPPA / Child Safety</span>
-        <div class="text-2xl sm:text-3xl font-extrabold text-success font-display">PASS</div>
-        <span class="text-[11px] text-textSecondary/60">Zero PII collection enforced</span>
-      </div>
-
-      <div class="p-5 rounded-2xl bg-surface border border-surfaceLight space-y-1">
-        <span class="text-xs text-textSecondary font-semibold">Monetization State</span>
-        <div class="text-2xl sm:text-3xl font-extrabold text-accent font-display">SAFE OFF</div>
-        <span class="text-[11px] text-textSecondary/60">Ads disabled until live certification</span>
-      </div>
-    </div>
-
-    <!-- MONETIZATION & ADS EMERGENCY SWITCHES -->
-    <section class="p-6 rounded-2xl bg-surface border border-surfaceLight space-y-4">
-      <h2 class="text-lg font-bold text-white font-display">Monetization Configuration & Safeguards</h2>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-        <div class="p-4 rounded-xl bg-surfaceLight/40 border border-surfaceLight space-y-2">
-          <div class="flex justify-between items-center">
-            <span class="font-bold text-white">Google AdSense Auto-Ads</span>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-surface text-textSecondary">DISABLED</span>
-          </div>
-          <p class="text-textSecondary/80 leading-relaxed">Standard display advertisements around game catalog. Inactive until account review approval.</p>
-        </div>
-
-        <div class="p-4 rounded-xl bg-surfaceLight/40 border border-surfaceLight space-y-2">
-          <div class="flex justify-between items-center">
-            <span class="font-bold text-white">Google H5 Games Ads</span>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-surface text-textSecondary">DISABLED</span>
-          </div>
-          <p class="text-textSecondary/80 leading-relaxed">In-game interstitial and rewarded placement hooks via Google Ad Placement API.</p>
-        </div>
-
-        <div class="p-4 rounded-xl bg-surfaceLight/40 border border-surfaceLight space-y-2">
-          <div class="flex justify-between items-center">
-            <span class="font-bold text-white">Parental Gate Protection</span>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-success/20 text-success">ENFORCED</span>
-          </div>
-          <p class="text-textSecondary/80 leading-relaxed">Arithmetic puzzle challenge required before accessing store items or outbound URLs.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- GAME CATALOGUE STATUS TABLE -->
-    <section class="p-6 rounded-2xl bg-surface border border-surfaceLight space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-white font-display">Registered Game Catalogue</h2>
-        <span class="text-xs text-textSecondary">{GAME_REGISTRY.length} active manifests</span>
-      </div>
-
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead>
-            <tr class="border-b border-surfaceLight text-textSecondary uppercase tracking-wider text-[10px]">
-              <th class="pb-3 font-bold">Game Title</th>
-              <th class="pb-3 font-bold">Category</th>
-              <th class="pb-3 font-bold">Engine</th>
-              <th class="pb-3 font-bold">Asset Size</th>
-              <th class="pb-3 font-bold">Status</th>
-              <th class="pb-3 font-bold text-right">Actions</th>
+    <div style="overflow-x:auto">
+      <table class="sheet">
+        <thead>
+          <tr>
+            <th>Game</th>
+            <th>Category</th>
+            <th>Engine</th>
+            <th>Size</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {GAME_REGISTRY.map((game) => (
+            <tr>
+              <td>
+                {game.title}
+                {game.featured && <span class="pill" style="margin-left:8px">Featured</span>}
+              </td>
+              <td class="capitalize">{game.category}</td>
+              <td>{game.engine}</td>
+              <td>{game.assetSizeApprox}</td>
+              <td><span class="pill">{game.status}</span></td>
+              <td><a href={`/games/${game.slug}`}>Play</a></td>
             </tr>
-          </thead>
-          <tbody class="divide-y divide-surfaceLight/40">
-            {GAME_REGISTRY.map(game => (
-              <tr class="hover:bg-surfaceLight/20 transition-colors">
-                <td class="py-3 font-bold text-white">
-                  <a href={`/games/${game.slug}`} class="hover:text-secondary transition-colors">
-                    {game.title}
-                  </a>
-                  {game.featured && <span class="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-accent/20 text-accent font-black">HERO</span>}
-                </td>
-                <td class="py-3 capitalize text-textSecondary">{game.category}</td>
-                <td class="py-3 uppercase text-[10px] text-textSecondary/80 font-mono">{game.engine}</td>
-                <td class="py-3 text-textSecondary">{game.assetSizeApprox}</td>
-                <td class="py-3">
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/10 text-success border border-success/20">
-                    {game.status}
-                  </span>
-                </td>
-                <td class="py-3 text-right">
-                  <a href={`/games/${game.slug}`} class="text-secondary hover:underline font-semibold mr-3">Play</a>
-                  <a href={`/guides/${game.slug}`} class="text-textSecondary hover:underline">Guide</a>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+          ))}
+        </tbody>
+      </table>
+    </div>
   </main>
 
   <Footer />

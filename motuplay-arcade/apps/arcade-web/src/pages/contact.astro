@@ -4,36 +4,26 @@ import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
 ---
 
-<Layout
-  title="Contact Us — MotuPlay Arcade Support"
-  description="Contact Potentia Motus Ventures Ltd for MotuPlay Arcade support, partnerships, or reporting an issue."
->
+<Layout title="Contact" description="Contact Potentia Motus Ventures Ltd about MotuPlay.">
   <Navbar />
 
-  <main class="flex-1 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full space-y-6">
-    <div class="border-b border-surfaceLight pb-6">
-      <h1 class="text-3xl font-extrabold text-white font-display">Contact MotuPlay Support</h1>
-      <p class="text-sm text-textSecondary mt-2">
-        Have feedback, suggestions, or need to report a technical issue? We'd love to hear from you.
-      </p>
-    </div>
-
-    <div class="p-6 rounded-2xl bg-surface border border-surfaceLight space-y-4 text-sm text-textSecondary">
-      <div class="space-y-1">
-        <h3 class="text-base font-bold text-white">General & Support Inquiries</h3>
-        <p>Email: <a href="mailto:info@potentiamotus.biz" class="text-secondary font-semibold hover:underline">info@potentiamotus.biz</a></p>
+  <main id="content" class="wrap">
+    <h1 class="page-title">Contact</h1>
+    <dl class="facts">
+      <div>
+        <dt>Email</dt>
+        <dd><a href="mailto:info@potentiamotus.biz">info@potentiamotus.biz</a></dd>
       </div>
-
-      <div class="space-y-1 pt-2 border-t border-surfaceLight/60">
-        <h3 class="text-base font-bold text-white">Corporate Headquarters</h3>
-        <p>Potentia Motus Ventures Ltd</p>
-        <p>Website: <a href="https://potentiamotus.biz" target="_blank" rel="noopener" class="text-secondary hover:underline">https://potentiamotus.biz</a></p>
+      <div>
+        <dt>Company</dt>
+        <dd>Potentia Motus Ventures Ltd</dd>
       </div>
-
-      <div class="p-4 rounded-xl bg-surfaceLight/40 border border-surfaceLight text-xs text-textSecondary/80">
-        <strong>Privacy Note:</strong> Please do not submit sensitive personal information or passwords. Inquiries are handled with strict privacy according to our Privacy Policy.
+      <div>
+        <dt>Site</dt>
+        <dd><a href="https://potentiamotus.biz" target="_blank" rel="noopener">potentiamotus.biz</a></dd>
       </div>
-    </div>
+    </dl>
+    <p class="note">Do not send passwords or other sensitive personal information.</p>
   </main>
 
   <Footer />

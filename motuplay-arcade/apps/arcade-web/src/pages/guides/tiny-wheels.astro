@@ -4,82 +4,43 @@ import Navbar from '../../components/Navbar.astro';
 import Footer from '../../components/Footer.astro';
 ---
 
-<Layout
-  title="How to Master Tiny Wheels: City Rush — Official Strategy Guide"
-  description="Master School Bus stops, obstacle lane dodging, and power-up combos in Tiny Wheels: City Rush. Official guide by Potentia Motus Games."
->
+<Layout title="Tiny Wheels" description="School bus stops, power-ups, and racing tactics for Tiny Wheels: City Rush.">
   <Navbar activeCategory="driving" />
 
-  <main class="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full space-y-8">
-    <nav class="flex items-center gap-2 text-xs text-textSecondary font-medium">
-      <a href="/" class="hover:text-white transition-colors">Home</a>
-      <span>/</span>
-      <a href="/guides" class="hover:text-white transition-colors">Guides</a>
-      <span>/</span>
-      <span class="text-white font-bold">Tiny Wheels: City Rush</span>
+  <main id="content" class="wrap">
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="/guides">Guides</a>
+      <span aria-hidden="true">/</span>
+      <span>Tiny Wheels</span>
     </nav>
 
-    <div class="border-b border-surfaceLight pb-6">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-xs font-bold uppercase tracking-wider mb-3">
-        🚌 Flagship Strategy Guide
-      </div>
-      <h1 class="text-3xl sm:text-4xl font-extrabold text-white font-display">
-        How to Master Tiny Wheels: City Rush
-      </h1>
-      <p class="text-sm text-textSecondary mt-2">
-        By the Potentia Motus Development Team • 4 min read • Updated November 21, 2026
-      </p>
-    </div>
+    <h1 class="page-title">Tiny Wheels</h1>
 
-    <!-- Article Content -->
-    <article class="space-y-6 text-sm text-textSecondary leading-relaxed">
-      <p>
-        <strong>Tiny Wheels: City Rush</strong> is engineered around accessible, fast-paced arcade driving where split-second lane switches and route planning result in satisfying 3-star victories. Here are our top engineering and gameplay secrets to help you dominate every run.
-      </p>
+    <article class="article">
+      <h2>School bus</h2>
+      <p>Pick up passengers at the green stops before the timer ends.</p>
+      <ul>
+        <li>Stops are in the far-right lane. Move there before you reach the platform.</li>
+        <li>Three stars needs a run with no obstacle hits. A graze still finishes, at two stars.</li>
+      </ul>
 
-      <div class="p-5 rounded-2xl bg-surface border border-surfaceLight space-y-3">
-        <h2 class="text-lg font-bold text-white font-display">1. The Art of the School Bus Route</h2>
-        <p>
-          In <strong>School Bus Adventure</strong> mode, your primary mission is picking up passengers at designated bus stops before the 60-second timer runs out.
-        </p>
-        <ul class="list-disc pl-5 space-y-1 text-xs">
-          <li><strong>Stay Right in Advance:</strong> All passenger pickup platforms are located in the far-right lane (+1 lane). As soon as you spot the green platform ahead, transition safely into the right lane.</li>
-          <li><strong>Zero-Collision Bonus:</strong> Achieving the coveted 3rd star requires completing the run without hitting any obstacles. If you graze a cone, your run will still succeed, but capped at 2 stars.</li>
-        </ul>
-      </div>
+      <h2>Power-ups</h2>
+      <p>Power-ups sit in a clear lane.</p>
+      <ul>
+        <li><strong>Blue shield</strong> absorbs one hit. Take it when health is low.</li>
+        <li><strong>Red magnet</strong> pulls coins for 8 seconds. Pair it with the purple 2× multiplier.</li>
+        <li><strong>Orange boost</strong> raises top speed. Use it to beat the school-bus clock.</li>
+      </ul>
 
-      <div class="p-5 rounded-2xl bg-surface border border-surfaceLight space-y-3">
-        <h2 class="text-lg font-bold text-white font-display">2. Power-Up Priority & Combinations</h2>
-        <p>
-          Power-ups hover in the guaranteed safe lane. Memorize their color indicators:
-        </p>
-        <ul class="list-disc pl-5 space-y-1 text-xs">
-          <li><strong class="text-secondary">Blue Shield:</strong> Grants complete invulnerability for 1 collision. Always pick this up if your health is below 3 hearts.</li>
-          <li><strong class="text-accent">Red Coin Magnet:</strong> Pulls all nearby coins across all 3 lanes directly to your vehicle for 8 seconds. Combine this with the <strong>Purple 2x Multiplier</strong> to earn over 50 coins in a single stretch!</li>
-          <li><strong class="text-primary">Orange Speed Boost:</strong> Increases top speed by 35%. Perfect for beating the clock in School Bus mode.</li>
-        </ul>
-      </div>
+      <h2>Racing</h2>
+      <ul>
+        <li>Draft behind a rival, then change lanes to pass.</li>
+        <li>Honk (<kbd>H</kbd>) can make an AI car yield its lane.</li>
+      </ul>
 
-      <div class="p-5 rounded-2xl bg-surface border border-surfaceLight space-y-3">
-        <h2 class="text-lg font-bold text-white font-display">3. Mini Racing Championship Tactics</h2>
-        <p>
-          When competing in <strong>Mode C (Mini Racing)</strong> against computer-controlled opponents:
-        </p>
-        <ul class="list-disc pl-5 space-y-1 text-xs">
-          <li><strong>Slipstreaming:</strong> Follow directly behind rival sports cars to pick up draft momentum before swiping past them into the clear lane.</li>
-          <li><strong>Honk to Clear:</strong> Tapping the Horn button (or pressing <kbd class="px-1.5 py-0.5 bg-background text-accent rounded font-mono text-[10px]">H</kbd>) can surprise AI racers into yielding their lane.</li>
-        </ul>
-      </div>
-
-      <!-- Call to Action -->
-      <div class="pt-4 text-center">
-        <a
-          href="/games/tiny-wheels"
-          class="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-gradient-to-r from-primary to-primaryHover text-white font-extrabold text-base shadow-lg shadow-primary/30 hover:scale-105 transition-all"
-        >
-          <span>▶ Put Skills to the Test in Tiny Wheels</span>
-        </a>
-      </div>
+      <p><a class="btn-play" href="/games/tiny-wheels">Play</a></p>
     </article>
   </main>
 

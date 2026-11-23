@@ -11,51 +11,41 @@ export function getStaticPaths() {
     params: { category },
     props: {
       category,
-      games: GAME_REGISTRY.filter(g => g.category === category)
+      games: GAME_REGISTRY.filter((g) => g.category === category)
     }
   }));
 }
 
 const { category, games } = Astro.props;
 
-const categoryMeta: Record<string, { title: string; desc: string; icon: string }> = {
-  driving: { title: 'Free Driving Games', desc: 'Take the steering wheel in 3D city buses, trucks, and arcade vehicles.', icon: '🚗' },
-  racing: { title: 'Online Racing Games', desc: 'High-speed motorcycle sprints, highway lane weaving, and circuit races.', icon: '🏁' },
-  puzzle: { title: 'Logic & Puzzle Games', desc: 'Relaxing sort puzzles, gridlock escapes, arrow untangling, and fruit merges.', icon: '🧩' },
-  action: { title: 'Action & Runner Games', desc: 'Endless safari sprints, reflex tests, and high-energy arcade rushes.', icon: '⚡' },
-  sports: { title: 'Sports & Ball Games', desc: 'Penalty shootouts, 3-point basketball shootarounds, and championship cups.', icon: '⚽' },
-  brain: { title: 'Brain & Word Games', desc: 'Word searches, crosswords, and memory-sharpening vocabulary challenges.', icon: '🧠' },
-  casual: { title: 'Casual & Match Games', desc: 'Bubble shooters, color matching, and soothing drop-in gameplay.', icon: '✨' },
-  simulation: { title: 'Simulation & Tycoon Games', desc: 'Cook street-food delicacies, manage restaurants, and build businesses.', icon: '🍳' }
+const names: Record<string, string> = {
+  driving: 'Driving',
+  racing: 'Racing',
+  puzzle: 'Puzzle',
+  action: 'Action',
+  sports: 'Sports',
+  brain: 'Brain',
+  casual: 'Casual',
+  simulation: 'Simulation'
 };
-
-const meta = categoryMeta[category] || { title: `${category} Games`, desc: 'Play free online games on MotuPlay Arcade.', icon: '🎮' };
+const name = names[category] || category;
+const countLabel = `${games.length} games`;
 ---
 
-<Layout title={`${meta.title} — Instant Free Play`} description={meta.desc}>
+<Layout title={name} description={`${name} games on MotuPlay.`}>
   <Navbar activeCategory={category} />
 
-  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
-    <div class="border-b border-surfaceLight pb-6">
-      <div class="flex items-center gap-3">
-        <span class="text-4xl">{meta.icon}</span>
-        <div>
-          <h1 class="text-2xl sm:text-3xl font-black text-white font-display capitalize">{meta.title}</h1>
-          <p class="text-sm text-textSecondary mt-1">{meta.desc}</p>
-        </div>
-      </div>
-    </div>
+  <main id="content" class="floor">
+    <h1 class="page-title">{name} <span class="count" aria-label={countLabel}>{games.length}</span></h1>
 
     {games.length > 0 ? (
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-        {games.map(game => (
+      <div class="shelf-grid">
+        {games.map((game) => (
           <GameCard game={game} />
         ))}
       </div>
     ) : (
-      <div class="p-12 text-center bg-surface border border-surfaceLight rounded-2xl">
-        <p class="text-textSecondary">New games coming soon in this category!</p>
-      </div>
+      <p class="empty">None yet</p>
     )}
   </main>
 
