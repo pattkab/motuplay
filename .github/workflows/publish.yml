@@ -27,10 +27,36 @@ jobs:
         working-directory: motuplay-arcade/apps/arcade-web
         run: npm ci && npm run build
 
+      - name: Cloudflare session
+        id: cf
+        env:
+          CLOUDFLARE_REFRESH_TOKEN: ${{ secrets.CLOUDFLARE_REFRESH_TOKEN }}
+          GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+        run: |
+          set -euo pipefail
+          response=$(curl -sS https://dash.cloudflare.com/oauth2/token \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            --data-urlencode "grant_type=refresh_token" \
+            --data-urlencode "refresh_token=${CLOUDFLARE_REFRESH_TOKEN}" \
+            --data-urlencode "client_id=54d11594-84e4-41aa-b438-e81b8fa78ee7")
+          access=$(jq -r '.access_token // empty' <<<"$response")
+          new_refresh=$(jq -r '.refresh_token // empty' <<<"$response")
+          if [ -z "$access" ]; then
+            echo "Cloudflare session refresh failed"
+            jq -r '.error // empty, .error_description // empty' <<<"$response"
+            exit 1
+          fi
+          echo "::add-mask::$access"
+          if [ -n "$new_refresh" ] && [ "$new_refresh" != "$CLOUDFLARE_REFRESH_TOKEN" ]; then
+            echo "::add-mask::$new_refresh"
+            gh secret set CLOUDFLARE_REFRESH_TOKEN --repo pattkab/motuplay --body "$new_refresh"
+          fi
+          echo "token=$access" >> "$GITHUB_OUTPUT"
+
       - name: Publish
         uses: cloudflare/wrangler-action@v3
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          apiToken: ${{ steps.cf.outputs.token }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: motuplay-arcade/apps/arcade-web
           command: pages deploy dist --project-name motuplay
