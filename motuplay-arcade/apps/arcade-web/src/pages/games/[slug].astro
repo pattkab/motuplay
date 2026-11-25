@@ -114,7 +114,7 @@ const structuredData = {
 
   <Footer />
 
-  <script is:inline>
+  <script is:inline define:vars={{ slug: game.slug }}>
     const container = document.getElementById('game-frame-container');
     const iframe = document.getElementById('game-iframe');
     const fullscreenBtn = document.getElementById('fullscreen-btn');
@@ -136,5 +136,13 @@ const structuredData = {
         iframe.src = iframe.src;
       });
     }
+
+    // Track recently played games for the Continue Playing shelf
+    try {
+      const recents = JSON.parse(localStorage.getItem('motuplay_recent_games') || localStorage.getItem('MotuPlay_recent_games') || '[]');
+      const updated = [slug, ...recents.filter((s) => s !== slug)].slice(0, 10);
+      localStorage.setItem('motuplay_recent_games', JSON.stringify(updated));
+      localStorage.setItem('MotuPlay_recent_games', JSON.stringify(updated));
+    } catch (e) {}
   </script>
 </Layout>

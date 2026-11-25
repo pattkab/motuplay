@@ -2,23 +2,26 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Block Mania: 10x10 Puzzle — MotuPlay Arcade</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Block Mania: Grid Puzzle — MotuPlay Arcade</title>
   <meta name="motuplay:game-id" content="block-mania">
+  <link rel="stylesheet" href="/sdk/motuplay-shell.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
-    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
-    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 9/14; background: #1E293B; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); touch-action: none; }
-    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #08060f; font-family: 'Outfit', system-ui, sans-serif; color: #fff; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; background: #040308; touch-action: none; }
+    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 9/14; background: #151226; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); touch-action: none; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; max-width: 500px; margin: auto; }
     .interactive { pointer-events: auto; }
-    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .overlay { position: absolute; inset: 0; background: rgba(8, 6, 15, 0.92); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; z-index: 30; }
     .hidden { display: none !important; }
-    h1 { font-size: 32px; font-weight: 900; color: #F59E0B; text-transform: uppercase; }
-    .btn { background: #D97706; color: white; border: none; padding: 14px 32px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(217,119,6,0.4); }
-    .btn:active { transform: scale(0.95); }
-    .hud { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 14px; border: 1px solid rgba(255,255,255,0.1); }
+    h1 { font-family: 'Orbitron', system-ui, sans-serif; font-size: 32px; font-weight: 900; color: #f59e0b; text-transform: uppercase; letter-spacing: 1px; }
+    p { font-size: 14px; color: #94a3b8; max-width: 340px; line-height: 1.4; }
+    .btn { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; padding: 14px 34px; font-size: 17px; font-weight: 800; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 20px rgba(245,158,11,0.4); text-transform: uppercase; letter-spacing: 0.05em; transition: transform 0.1s; }
+    .btn:active { transform: scale(0.96); }
+    .hud { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; safe-area-inset-top: 14px; }
+    .pill { background: rgba(21, 18, 38, 0.9); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .pill b { color: #f59e0b; }
   </style>
 </head>
 <body>
@@ -26,42 +29,31 @@
     <canvas id="gameCanvas" width="500" height="750"></canvas>
     <div class="ui-layer">
       <div class="hud interactive">
-        <div class="badge">🧱 SCORE: <span id="hud-score">0</span></div>
-        <div class="badge">⚡ COMBO: <span id="hud-combo">x1</span></div>
-        <div class="badge">🏆 BEST: <span id="hud-best">0</span></div>
+        <div class="pill">Score: <b id="hud-score">0</b></div>
+        <div class="pill">Multiplier: <b id="hud-combo">x1</b></div>
+        <div class="pill">Best: <b id="hud-best">0</b></div>
       </div>
     </div>
 
     <div id="start-overlay" class="overlay interactive">
       <h1>Block Mania</h1>
-      <p style="color:#94A3B8; max-width:340px;">Place polyomino blocks onto the 10x10 grid. Complete horizontal and vertical rows to clear space and score combos!</p>
-      <button class="btn" id="btn-start">START PUZZLE</button>
+      <p>Place geometric polyomino blocks onto the 10x10 grid. Complete horizontal and vertical lines to clear space and build massive score combos.</p>
+      <button class="btn" id="btn-start">Start Puzzle</button>
     </div>
 
     <div id="game-over-overlay" class="overlay interactive hidden">
-      <h1>NO MOVES LEFT!</h1>
-      <p id="game-over-desc">You scored 0 points.</p>
-      <button class="btn" id="btn-restart">PLAY AGAIN</button>
+      <h1 id="game-over-title">Grid Locked</h1>
+      <p id="game-over-desc">No moves left for current pieces.</p>
+      <div class="pill" style="font-size: 16px;">Best Score: <b id="best-display">0</b></div>
+      <button class="btn" id="btn-restart">Play Again</button>
     </div>
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-audio.js"></script>
+  <script src="/sdk/motuplay-shell.js"></script>
+  <script src="/sdk/motuplay-fx.js"></script>
   <script>
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-    function beep(f, t='sine', d=0.1) {
-      if(!audioCtx) audioCtx = new AudioCtx();
-      try {
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
-        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(); o.stop(audioCtx.currentTime + d);
-      }catch(e){}
-    }
-
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
@@ -70,7 +62,8 @@
     const OFFSET_X = 40;
     const OFFSET_Y = 100;
 
-    let grid = [];
+    // Initialize grid immediately to prevent undefined read on startup
+    let grid = Array(GRID).fill(null).map(() => Array(GRID).fill(0));
     let score = 0;
     let combo = 1;
     let bestScore = parseInt(localStorage.getItem('motuplay_block_best') || '0', 10);
@@ -81,19 +74,18 @@
     let dragPos = { x: 0, y: 0 };
     let state = 'menu';
 
-    // Shapes definitions (matrix 0/1)
     const SHAPES = [
-      { shape: [[1]], color: '#38BDF8' }, // 1x1
-      { shape: [[1, 1]], color: '#FBBF24' }, // 2x1
-      { shape: [[1], [1]], color: '#FBBF24' }, // 1x2
-      { shape: [[1, 1, 1]], color: '#34D399' }, // 3x1
-      { shape: [[1], [1], [1]], color: '#34D399' }, // 1x3
-      { shape: [[1, 1], [1, 1]], color: '#F87171' }, // 2x2
-      { shape: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], color: '#A78BFA' }, // 3x3
-      { shape: [[1, 0], [1, 1]], color: '#FB923C' }, // L
-      { shape: [[0, 1], [1, 1]], color: '#FB923C' }, // reverse L
-      { shape: [[1, 1, 1, 1]], color: '#EC4899' }, // 4x1
-      { shape: [[1], [1], [1], [1]], color: '#EC4899' } // 1x4
+      { shape: [[1]], color: '#38bdf8' },
+      { shape: [[1, 1]], color: '#fbbf24' },
+      { shape: [[1], [1]], color: '#fbbf24' },
+      { shape: [[1, 1, 1]], color: '#34d399' },
+      { shape: [[1], [1], [1]], color: '#34d399' },
+      { shape: [[1, 1], [1, 1]], color: '#f87171' },
+      { shape: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], color: '#a78bfa' },
+      { shape: [[1, 0], [1, 1]], color: '#fb923c' },
+      { shape: [[0, 1], [1, 1]], color: '#fb923c' },
+      { shape: [[1, 1, 1, 1]], color: '#ec4899' },
+      { shape: [[1], [1], [1], [1]], color: '#ec4899' }
     ];
 
     function initGame() {
@@ -101,10 +93,25 @@
       score = 0;
       combo = 1;
       state = 'playing';
+
       document.getElementById('start-overlay').classList.add('hidden');
       document.getElementById('game-over-overlay').classList.add('hidden');
       document.getElementById('hud-score').innerText = score;
       document.getElementById('hud-combo').innerText = 'x' + combo;
+
+      if (window.MotuAudio) {
+        MotuAudio.ensureContext();
+        MotuAudio.startBGM('puzzle');
+      }
+
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.showTutorial('blocks', 'Drag blocks from the bottom tray onto the grid', 4000);
+      }
+
+      if (window.MPFX) {
+        MPFX.setAmbient(14, { color: '#fbbf24', type: 'dust', alpha: 0.15 });
+      }
+
       spawnPieces();
       if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
     }
@@ -146,21 +153,26 @@
         if (p.used) continue;
         for (let r = 0; r < GRID; r++) {
           for (let c = 0; c < GRID; c++) {
-            if (canPlace(p.shape, c, r)) return; // Valid move exists!
+            if (canPlace(p.shape, c, r)) return;
           }
         }
       }
 
-      // No pieces fit -> Game Over!
       state = 'gameover';
-      beep(100, 'sawtooth', 0.4);
+      if (window.MotuAudio) {
+        MotuAudio.playImpact(1.3);
+        MotuAudio.stopBGM();
+      }
+
       if (score > bestScore) {
         bestScore = score;
         localStorage.setItem('motuplay_block_best', bestScore);
         document.getElementById('hud-best').innerText = bestScore;
       }
+      document.getElementById('best-display').innerText = bestScore;
       document.getElementById('game-over-desc').innerText = `You scored ${score} points!`;
       document.getElementById('game-over-overlay').classList.remove('hidden');
+
       if (typeof MotuPlay !== 'undefined') {
         MotuPlay.submitScore(score);
         MotuPlay.gameOver({ score });
@@ -194,7 +206,29 @@
         score += points;
         document.getElementById('hud-score').innerText = score;
         document.getElementById('hud-combo').innerText = 'x' + combo;
-        beep(520 + totalLines * 100, 'triangle', 0.2);
+
+        if (window.MotuAudio) {
+          MotuAudio.playMerge(totalLines);
+        }
+
+        if (window.MPFX) {
+          const colors = ['#fbbf24', '#f59e0b', '#fde68a', '#ffffff'];
+          for (const r of rowsToClear) {
+            const yy = OFFSET_Y + r * CELL + CELL / 2;
+            for (let i = 0; i < 5; i++) {
+              MPFX.burst(OFFSET_X + 20 + i * 90, yy, { count: 5, colors, speed: [40, 200], size: [2, 5], life: [0.3, 0.7] });
+            }
+          }
+          for (const c of colsToClear) {
+            const xx = OFFSET_X + c * CELL + CELL / 2;
+            for (let i = 0; i < 5; i++) {
+              MPFX.burst(xx, OFFSET_Y + 20 + i * 90, { count: 5, colors, speed: [40, 200], size: [2, 5], life: [0.3, 0.7] });
+            }
+          }
+          MPFX.flash('#fbbf24', 0.15, 0.35);
+          MPFX.floatText(OFFSET_X + GRID * CELL / 2, OFFSET_Y + GRID * CELL / 2, '+' + points, { color: '#fde047', size: 28 });
+          if (totalLines >= 2) MPFX.confetti(30);
+        }
       } else {
         combo = 1;
         document.getElementById('hud-combo').innerText = 'x1';
@@ -220,7 +254,7 @@
         if (pos.x >= p.x - 20 && pos.x <= p.x + 120 && pos.y >= p.y - 20 && pos.y <= p.y + 120) {
           draggedPiece = p;
           dragPos = pos;
-          beep(400, 'sine', 0.05);
+          if (window.MotuAudio) MotuAudio.playClick();
           draw();
           break;
         }
@@ -240,7 +274,6 @@
       const gy = Math.round((dragPos.y - OFFSET_Y - 40) / CELL);
 
       if (canPlace(draggedPiece.shape, gx, gy)) {
-        // Place piece
         for (let r = 0; r < draggedPiece.shape.length; r++) {
           for (let c = 0; c < draggedPiece.shape[r].length; c++) {
             if (draggedPiece.shape[r][c]) {
@@ -250,7 +283,13 @@
         }
         score += 10;
         draggedPiece.used = true;
-        beep(480, 'sine', 0.08);
+        if (window.MotuAudio) MotuAudio.playPop();
+
+        if (window.MPFX) {
+          const px = OFFSET_X + gx * CELL + CELL / 2;
+          const py = OFFSET_Y + gy * CELL + CELL / 2;
+          MPFX.burst(px, py, { count: 10, colors: [draggedPiece.color, '#ffffff'], speed: [30, 140], size: [1.5, 4], life: [0.2, 0.5] });
+        }
 
         clearLines();
 
@@ -260,7 +299,7 @@
           checkGameOver();
         }
       } else {
-        beep(140, 'sawtooth', 0.1);
+        if (window.MotuAudio) MotuAudio.playClick();
       }
 
       draggedPiece = null;
@@ -278,49 +317,109 @@
     document.getElementById('btn-start').addEventListener('click', initGame);
     document.getElementById('btn-restart').addEventListener('click', initGame);
 
+    function drawBlock(x, y, size, color, ghost) {
+      const inset = Math.max(1.5, size * 0.06);
+      const r = Math.max(4, size * 0.18);
+      const bx = x + inset;
+      const by = y + inset;
+      const bs = size - inset * 2;
+
+      if (ghost) {
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bs, bs, r);
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
+
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bs, bs, r);
+      ctx.fill();
+
+      // Top specular highlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.beginPath();
+      ctx.roundRect(bx + 2, by + 2, bs - 4, bs * 0.45, Math.max(2, r - 2));
+      ctx.fill();
+      ctx.restore();
+    }
+
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Grid background
-      ctx.fillStyle = '#0F172A';
+      ctx.fillStyle = '#151226';
       ctx.fillRect(0, 0, 500, 750);
 
-      // 10x10 board
-      ctx.fillStyle = '#1E293B';
-      ctx.fillRect(OFFSET_X, OFFSET_Y, GRID * CELL, GRID * CELL);
+      // Grid Container Board
+      ctx.fillStyle = '#1e1b38';
+      ctx.beginPath();
+      ctx.roundRect(OFFSET_X - 10, OFFSET_Y - 10, GRID * CELL + 20, GRID * CELL + 20, 16);
+      ctx.fill();
 
-      // Empty grid slots & filled blocks
+      // Grid Cells
       for (let r = 0; r < GRID; r++) {
         for (let c = 0; c < GRID; c++) {
-          const val = grid[r][c];
-          ctx.fillStyle = val ? val : '#334155';
-          ctx.beginPath();
-          ctx.roundRect(OFFSET_X + c * CELL + 2, OFFSET_Y + r * CELL + 2, CELL - 4, CELL - 4, 6);
-          ctx.fill();
+          const val = grid[r] ? grid[r][c] : 0;
+          const x = OFFSET_X + c * CELL;
+          const y = OFFSET_Y + r * CELL;
+          if (val) {
+            drawBlock(x, y, CELL, val, false);
+          } else {
+            ctx.fillStyle = 'rgba(51, 65, 85, 0.3)';
+            ctx.beginPath();
+            ctx.roundRect(x + 2, y + 2, CELL - 4, CELL - 4, 6);
+            ctx.fill();
+          }
         }
       }
 
-      // Available bottom pieces
+      // Ghost placement preview
+      if (draggedPiece) {
+        const gx = Math.round((dragPos.x - OFFSET_X - 40) / CELL);
+        const gy = Math.round((dragPos.y - OFFSET_Y - 40) / CELL);
+        const ok = canPlace(draggedPiece.shape, gx, gy);
+        for (let r = 0; r < draggedPiece.shape.length; r++) {
+          for (let c = 0; c < draggedPiece.shape[r].length; c++) {
+            if (!draggedPiece.shape[r][c]) continue;
+            const tr = gy + r;
+            const tc = gx + c;
+            if (tr < 0 || tr >= GRID || tc < 0 || tc >= GRID) continue;
+            drawBlock(OFFSET_X + tc * CELL, OFFSET_Y + tr * CELL, CELL, ok ? draggedPiece.color : '#ef4444', true);
+          }
+        }
+      }
+
+      // Bottom trays
+      for (let i = 0; i < 3; i++) {
+        const sx = 24 + i * 150;
+        const sy = 556;
+        ctx.fillStyle = 'rgba(30, 27, 56, 0.7)';
+        ctx.beginPath();
+        ctx.roundRect(sx, sy, 130, 150, 14);
+        ctx.fill();
+      }
+
+      // Bottom Pieces
       for (const p of availablePieces) {
         if (p.used || p === draggedPiece) continue;
         drawPiece(p.shape, p.x, p.y, p.color, 24);
       }
 
-      // Dragged piece
+      // Dragged Piece
       if (draggedPiece) {
         drawPiece(draggedPiece.shape, dragPos.x - 40, dragPos.y - 40, draggedPiece.color, CELL);
       }
     }
 
     function drawPiece(shape, x, y, color, size) {
-      ctx.fillStyle = color;
       for (let r = 0; r < shape.length; r++) {
         for (let c = 0; c < shape[r].length; c++) {
-          if (shape[r][c]) {
-            ctx.beginPath();
-            ctx.roundRect(x + c * size + 2, y + r * size + 2, size - 4, size - 4, 6);
-            ctx.fill();
-          }
+          if (shape[r][c]) drawBlock(x + c * size, y + r * size, size, color, false);
         }
       }
     }
@@ -328,6 +427,9 @@
     window.addEventListener('DOMContentLoaded', () => {
       if (typeof MotuPlay !== 'undefined') {
         MotuPlay.init({ gameId: 'block-mania' }).then(() => MotuPlay.gameReady());
+      }
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.init({ gameId: 'block-mania' });
       }
       draw();
     });

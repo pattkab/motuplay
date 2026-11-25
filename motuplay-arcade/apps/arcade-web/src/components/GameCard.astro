@@ -4,11 +4,13 @@ import { lookFor } from '../lib/look';
 
 interface Props {
   game: GameManifest;
+  badge?: string;
 }
 
-const { game } = Astro.props;
+const { game, badge } = Astro.props;
 const look = lookFor(game.slug);
 const find = `${game.title} ${game.category} ${game.tags.join(' ')} ${game.tagline}`.toLowerCase();
+const thumbSrc = `/images/games/${game.slug}-thumb.webp`;
 ---
 
 <a
@@ -16,14 +18,30 @@ const find = `${game.title} ${game.category} ${game.tags.join(' ')} ${game.tagli
   class="cabinet"
   style={`--a:${look.a};--b:${look.b}`}
   data-find={find}
+  data-slug={game.slug}
   aria-label={`Play ${game.title}`}
 >
-  <div class="screen" aria-hidden="true">
-    <span class="mark">{look.mark}</span>
-    <div class="play-pip"><span>▶</span></div>
+  <div class="screen">
+    <img
+      src={thumbSrc}
+      alt={game.title}
+      class="cabinet-art"
+      loading="lazy"
+      decoding="async"
+      width="600"
+      height="338"
+    />
+    <div class="screen-shade"></div>
+    {badge && <span class="card-status-badge">{badge}</span>}
+    <div class="play-pip">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 5v14l11-7z" fill="currentColor"/>
+      </svg>
+      <span>Play</span>
+    </div>
   </div>
   <div class="plaque">
-    <p>{game.title}</p>
-    <span>{game.category}</span>
+    <p class="game-name">{game.title}</p>
+    <span class="game-cat">{game.category}</span>
   </div>
 </a>

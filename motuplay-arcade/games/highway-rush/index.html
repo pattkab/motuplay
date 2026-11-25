@@ -2,80 +2,71 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Highway Rush: Desert Outrun — MotuPlay Arcade</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Highway Rush — MotuPlay Arcade</title>
   <meta name="motuplay:game-id" content="highway-rush">
+  <link rel="stylesheet" href="/sdk/motuplay-shell.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
-    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
-    canvas { width: 100%; height: 100%; max-width: 900px; max-height: 550px; aspect-ratio: 16/9; background: #1E293B; border-radius: 12px; }
-    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #07030e; font-family: 'Outfit', system-ui, sans-serif; color: #fff; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; background: #040108; touch-action: none; }
+    canvas { width: 100%; height: 100%; max-width: 960px; max-height: 560px; aspect-ratio: 16/9; background: #0f172a; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; max-width: 960px; margin: auto; }
     .interactive { pointer-events: auto; }
-    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .overlay { position: absolute; inset: 0; background: rgba(7, 3, 14, 0.90); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; z-index: 30; }
     .hidden { display: none !important; }
-    h1 { font-size: 36px; font-weight: 900; color: #F59E0B; text-transform: uppercase; letter-spacing: 2px; }
-    .btn { background: #E11D48; color: white; border: none; padding: 14px 36px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(225,29,72,0.4); }
-    .btn:active { transform: scale(0.95); }
-    .hud { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 15px; border: 1px solid rgba(255,255,255,0.1); }
-    .touch-btns { padding: 16px; display: flex; justify-content: space-between; }
-    .t-btn { width: 70px; height: 70px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 2px solid white; color: white; font-size: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    h1 { font-family: 'Orbitron', system-ui, sans-serif; font-size: 34px; font-weight: 900; color: #f43f5e; text-transform: uppercase; letter-spacing: 1px; }
+    p { font-size: 14px; color: #94a3b8; max-width: 380px; line-height: 1.4; }
+    .btn { background: linear-gradient(135deg, #f43f5e, #e11d48); color: white; border: none; padding: 14px 36px; font-size: 17px; font-weight: 800; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 20px rgba(244,63,94,0.4); text-transform: uppercase; letter-spacing: 0.05em; transition: transform 0.1s; }
+    .btn:active { transform: scale(0.96); }
+    .hud { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; safe-area-inset-top: 14px; }
+    .pill { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .pill b { color: #f43f5e; }
+    .touch-btns { padding: 20px; display: flex; justify-content: space-between; align-items: flex-end; safe-area-inset-bottom: 20px; }
+    .ctrl-group { display: flex; gap: 12px; }
+    .t-btn { width: 68px; height: 68px; border-radius: 50%; background: rgba(15, 23, 42, 0.85); border: 2px solid rgba(255,255,255,0.25); color: white; font-size: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
+    .t-btn:active { background: rgba(244, 63, 94, 0.4); border-color: #f43f5e; transform: scale(0.94); }
   </style>
-  <link rel="stylesheet" href="/sdk/motuplay-arcade-ui.css">
 </head>
 <body>
   <div id="canvas-container">
-    <canvas id="gameCanvas" width="900" height="550"></canvas>
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
     <div class="ui-layer">
       <div class="hud interactive">
-        <div class="badge">🏎️ <span id="hud-score">0</span> KM</div>
-        <div class="badge">⚡ NITRO: <span id="hud-nitro">100</span>%</div>
-        <div class="badge">❤️ <span id="hud-hp">3</span>/3</div>
+        <div class="pill">Distance: <b id="hud-score">0</b> km</div>
+        <div class="pill">Nitro: <b id="hud-nitro">100</b>%</div>
+        <div class="pill">Condition: <b id="hud-hp">3</b>/3</div>
       </div>
       <div class="touch-btns interactive">
-        <div style="display:flex; gap:12px;">
-          <button class="t-btn" id="t-up">▲</button>
-          <button class="t-btn" id="t-down">▼</button>
+        <div class="ctrl-group">
+          <button class="t-btn" id="t-up" aria-label="Steer Up">▲</button>
+          <button class="t-btn" id="t-down" aria-label="Steer Down">▼</button>
         </div>
-        <div>
-          <button class="t-btn" id="t-nitro" style="background:#E11D48; border-color:#FDA4AF;">⚡</button>
+        <div class="ctrl-group">
+          <button class="t-btn" id="t-nitro" style="background:#e11d48; border-color:#f43f5e; font-size:16px; font-weight:900;" aria-label="Nitro Boost">NITRO</button>
         </div>
       </div>
     </div>
 
     <div id="start-overlay" class="overlay interactive">
       <h1>Highway Rush</h1>
-      <p style="color:#94A3B8; max-width:380px;">Speed across the desert highway! Steer between lanes, dodge oncoming semi-trucks, and slam the Nitro boost to set distance records.</p>
-      <div style="color:#38BDF8; font-size:13px;">▲ / ▼ or W / S to change lanes. Space or [⚡] for Nitro.</div>
-      <button class="btn" id="btn-start">DRIVE FAST</button>
+      <p>High-speed highway racing! Weave across 4 lanes, draft behind traffic for slipstream speed, and trigger Nitro to set new distance records.</p>
+      <button class="btn" id="btn-start">Launch Engine</button>
     </div>
 
     <div id="game-over-overlay" class="overlay interactive hidden">
-      <h1>TOTAL WRECK!</h1>
-      <p id="game-over-desc">You drove 0 KM before crashing.</p>
-      <button class="btn" id="btn-restart">RACE AGAIN</button>
+      <h1 id="game-over-title">Total Wreck</h1>
+      <p id="game-over-desc">You drove 0 km before the collision.</p>
+      <div class="pill" style="font-size: 16px;">Best Record: <b id="best-dist">0</b> km</div>
+      <button class="btn" id="btn-restart">Drive Again</button>
     </div>
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-audio.js"></script>
+  <script src="/sdk/motuplay-shell.js"></script>
   <script src="/sdk/motuplay-fx.js"></script>
   <script>
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-    function beep(f, t='sine', d=0.1) {
-      if(!audioCtx) audioCtx = new AudioCtx();
-      try {
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
-        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(); o.stop(audioCtx.currentTime + d);
-      }catch(e){}
-    }
-
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
@@ -88,13 +79,17 @@
     const lanesY = [120, 210, 300, 390];
     let playerY = lanesY[1];
     let targetY = playerY;
-    let playerX = 140;
-    let roadSpeed = 12;
+    let playerX = 160;
+    let baseSpeed = 16;
+    let currentSpeed = 16;
+    let roadScroll = 0;
+    let engineSound = null;
     let obstacles = [];
     let pickups = [];
+    let environment = 'desert'; // 'desert', 'neon', 'coastal'
     let lastObstacle = 0;
     let lastTime = performance.now();
-    let roadScroll = 0;
+    let bestDist = parseFloat(localStorage.getItem('motuplay_highway_best') || '0');
 
     function initGame() {
       distance = 0;
@@ -106,13 +101,23 @@
       obstacles = [];
       pickups = [];
       state = 'playing';
+
       document.getElementById('start-overlay').classList.add('hidden');
       document.getElementById('game-over-overlay').classList.add('hidden');
       document.getElementById('hud-hp').innerText = hp;
-      if (window.MPFX) {
-        MPFX.setAmbient(16, { color: '#fcd34d', type: 'dust', alpha: 0.25 });
-        MPFX.setSpeedLines(10, { mode: 'horizontal', color: '#fef3c7', alpha: 0.16 });
+      document.getElementById('hud-nitro').innerText = Math.floor(nitro);
+      document.getElementById('hud-score').innerText = '0.0';
+
+      if (window.MotuAudio) {
+        MotuAudio.ensureContext();
+        MotuAudio.startBGM('driving');
+        if (!engineSound) engineSound = MotuAudio.createEngine(75);
       }
+
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.showTutorial('lanes', '▲ ▼ Steer between 4 lanes', 4000);
+      }
+
       if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
     }
 
@@ -120,14 +125,14 @@
       if (currentLane > 0) {
         currentLane--;
         targetY = lanesY[currentLane];
-        beep(360, 'sine', 0.08);
+        if (window.MotuAudio) MotuAudio.playClick();
       }
     }
     function laneDown() {
       if (currentLane < 3) {
         currentLane++;
         targetY = lanesY[currentLane];
-        beep(300, 'sine', 0.08);
+        if (window.MotuAudio) MotuAudio.playClick();
       }
     }
 
@@ -144,577 +149,293 @@
     document.getElementById('t-up').addEventListener('click', laneUp);
     document.getElementById('t-down').addEventListener('click', laneDown);
     const nitroBtn = document.getElementById('t-nitro');
-    nitroBtn.addEventListener('mousedown', () => isNitro = true);
-    nitroBtn.addEventListener('mouseup', () => isNitro = false);
-    nitroBtn.addEventListener('touchstart', (e) => { e.preventDefault(); isNitro = true; });
-    nitroBtn.addEventListener('touchend', (e) => { e.preventDefault(); isNitro = false; });
+    nitroBtn.addEventListener('pointerdown', () => isNitro = true);
+    window.addEventListener('pointerup', () => isNitro = false);
 
     document.getElementById('btn-start').addEventListener('click', initGame);
     document.getElementById('btn-restart').addEventListener('click', initGame);
 
     function spawnTraffic() {
       const lane = Math.floor(Math.random() * 4);
-      const isTruck = Math.random() < 0.4;
+      const types = [
+        { name: 'sedan', color: '#38bdf8', w: 82, h: 42, speed: 7 },
+        { name: 'semi', color: '#f59e0b', w: 140, h: 46, speed: 5 },
+        { name: 'supercar', color: '#10b981', w: 80, h: 40, speed: 9 }
+      ];
+      const t = types[Math.floor(Math.random() * types.length)];
       obstacles.push({
         lane,
-        x: 950,
+        x: 1040,
         y: lanesY[lane],
-        width: isTruck ? 140 : 80,
-        height: isTruck ? 52 : 42,
-        color: isTruck ? '#DC2626' : (Math.random() < 0.5 ? '#2563EB' : '#10B981'),
-        speed: isTruck ? 4 : 6,
-        isTruck
+        ...t
       });
+    }
 
-      if (Math.random() < 0.5) {
-        const pLane = (lane + 1 + Math.floor(Math.random()*3)) % 4;
-        pickups.push({
-          x: 950,
-          y: lanesY[pLane],
-          type: Math.random() < 0.3 ? 'nitro' : 'coin'
-        });
-      }
+    function spawnPickups() {
+      const lane = Math.floor(Math.random() * 4);
+      const isNitroRefill = Math.random() < 0.4;
+      pickups.push({
+        lane,
+        x: 1020,
+        y: lanesY[lane],
+        type: isNitroRefill ? 'nitro' : 'coin'
+      });
     }
 
     function update(dt) {
       if (state !== 'playing') return;
 
-      const spd = isNitro && nitro > 0 ? roadSpeed * 1.8 : roadSpeed;
-      if (window.MPFX) {
-        MPFX.setSpeedLines(isNitro && nitro > 0 ? 30 : 10, { mode: 'horizontal', color: '#fef3c7', alpha: isNitro && nitro > 0 ? 0.55 : 0.16 });
-        if (isNitro && nitro > 0 && Math.random() < 0.7) {
-          MPFX.burst(playerX - 50, playerY + (Math.random() - 0.5) * 8, {
-            count: 2, colors: ['#38bdf8', '#60a5fa', '#e0f2fe'], speed: [60, 220],
-            size: [1.5, 4], life: [0.2, 0.45], gravity: 0, angle: Math.PI, spread: 0.7
-          });
-        }
-        if (Math.random() < 0.35) {
-          MPFX.burst(playerX - 28, playerY + 24, {
-            count: 1, colors: ['#d97706', '#fbbf24'], speed: [10, 60],
-            size: [1, 3], life: [0.2, 0.5], gravity: -20, angle: Math.PI / 2, spread: 0.9
-          });
-        }
-      }
+      // Nitro & Speed
       if (isNitro && nitro > 0) {
-        nitro = Math.max(0, nitro - 25 * dt);
+        currentSpeed = baseSpeed * 1.65;
+        nitro = Math.max(0, nitro - dt * 25);
+        if (window.MPFX && Math.random() < 0.6) {
+          MPFX.burst(playerX - 45, playerY, { count: 3, colors: ['#f43f5e', '#38bdf8', '#ffffff'], speed: [80, 240] });
+        }
       } else {
-        nitro = Math.min(100, nitro + 5 * dt);
+        currentSpeed = baseSpeed;
+        nitro = Math.min(100, nitro + dt * 4); // Passive recharge
       }
-      document.getElementById('hud-nitro').innerText = Math.round(nitro);
+      document.getElementById('hud-nitro').innerText = Math.floor(nitro);
 
-      distance += spd * dt * 0.1;
-      document.getElementById('hud-score').innerText = Math.floor(distance);
+      // Procedural engine sound
+      if (engineSound) {
+        engineSound.update(currentSpeed / 28, isNitro);
+      }
 
-      roadScroll = (roadScroll + spd * 40 * dt) % 60;
+      // Distance
+      distance += (currentSpeed * dt) * 0.05;
+      document.getElementById('hud-score').innerText = distance.toFixed(1);
+
+      // Environment shifting every 5 km
+      if (distance > 10) environment = 'neon';
+      else if (distance > 5) environment = 'coastal';
+      else environment = 'desert';
+
+      // Road scroll
+      roadScroll = (roadScroll + currentSpeed * 70 * dt) % 80;
+
+      // Smooth vertical lane following
       playerY += (targetY - playerY) * 14 * dt;
 
+      // Traffic spawn
       lastObstacle += dt;
-      if (lastObstacle > (isNitro ? 0.9 : 1.4)) {
+      if (lastObstacle > (isNitro ? 0.75 : 1.25)) {
         spawnTraffic();
+        if (Math.random() < 0.5) spawnPickups();
         lastObstacle = 0;
       }
 
-      // Update obstacles
+      // Update traffic
       for (let i = obstacles.length - 1; i >= 0; i--) {
-        const o = obstacles[i];
-        o.x -= (spd - o.speed) * 35 * dt;
+        const obs = obstacles[i];
+        obs.x -= (currentSpeed - obs.speed) * 60 * dt;
 
-        // Collision check
-        if (Math.abs(playerX - o.x) < (o.width/2 + 35) && Math.abs(playerY - o.y) < 28) {
+        // Collision box
+        if (Math.abs(playerX - obs.x) < (obs.w / 2 + 36) && Math.abs(playerY - obs.y) < (obs.h / 2 + 18)) {
           hp--;
           document.getElementById('hud-hp').innerText = hp;
-          beep(100, 'sawtooth', 0.3);
+          if (window.MotuAudio) MotuAudio.playImpact(1.3);
           if (window.MPFX) {
-            MPFX.shake(16, 0.5);
-            MPFX.flash('#ef4444', 0.34, 0.32);
-            MPFX.burst(playerX + 20, playerY, { count: 26, colors: ['#ef4444', '#f97316', '#fde047', '#ffffff'], speed: [80, 340], size: [2, 5], life: [0.3, 0.9] });
-            MPFX.ring(playerX + 20, playerY, '#f97316', { r0: 8, r1: 72, life: 0.5, width: 3 });
+            MPFX.shake(16, 0.45);
+            MPFX.burst(playerX, playerY, { count: 25, colors: ['#f43f5e', '#f59e0b', '#ffffff'] });
           }
           obstacles.splice(i, 1);
+
           if (hp <= 0) {
-            state = 'gameover';
-            if (window.MPFX) MPFX.setSpeedLines(0);
-            document.getElementById('game-over-desc').innerText = `You drove ${Math.floor(distance)} KM before totaling your car.`;
-            document.getElementById('game-over-overlay').classList.remove('hidden');
-            if (typeof MotuPlay !== 'undefined') {
-              MotuPlay.submitScore(Math.floor(distance));
-              MotuPlay.gameOver({ distance: Math.floor(distance) });
-            }
+            endGame();
             return;
           }
           continue;
         }
 
-        if (o.x < -200) obstacles.splice(i, 1);
+        if (obs.x < -160) obstacles.splice(i, 1);
       }
 
       // Update pickups
       for (let i = pickups.length - 1; i >= 0; i--) {
         const p = pickups[i];
-        p.x -= spd * 35 * dt;
+        p.x -= currentSpeed * 60 * dt;
 
-        if (Math.abs(playerX - p.x) < 35 && Math.abs(playerY - p.y) < 25) {
+        if (Math.abs(playerX - p.x) < 36 && Math.abs(playerY - p.y) < 26) {
           if (p.type === 'nitro') {
-            nitro = Math.min(100, nitro + 40);
-            beep(600, 'triangle', 0.15);
-            if (window.MPFX) {
-              MPFX.burst(p.x, p.y, { count: 18, colors: ['#fb7185', '#f43f5e', '#fecdd3'], speed: [40, 220], size: [2, 5], life: [0.25, 0.7] });
-              MPFX.floatText(p.x, p.y - 18, '+NITRO', { color: '#fb7185', size: 20 });
-            }
+            nitro = Math.min(100, nitro + 35);
+            if (window.MotuAudio) MotuAudio.playPowerUp();
           } else {
-            distance += 10;
-            beep(880, 'sine', 0.1);
-            if (window.MPFX) {
-              MPFX.burst(p.x, p.y, { count: 10, colors: ['#facc15', '#fef9c3'], speed: [30, 160], size: [1.5, 3.5], life: [0.2, 0.55] });
-              MPFX.floatText(p.x, p.y - 16, '+10', { color: '#facc15', size: 18 });
-            }
+            if (window.MotuAudio) MotuAudio.playCoin();
           }
           pickups.splice(i, 1);
           continue;
         }
 
-        if (p.x < -100) pickups.splice(i, 1);
+        if (p.x < -50) pickups.splice(i, 1);
       }
     }
 
-    // ---- Visual helpers -------------------------------------------------
-    function shade(hex, amt) {
-      const n = parseInt(hex.replace('#', ''), 16);
-      const r = Math.max(0, Math.min(255, (n >> 16) + amt));
-      const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt));
-      const b = Math.max(0, Math.min(255, (n & 255) + amt));
-      return `rgb(${r},${g},${b})`;
-    }
+    function endGame() {
+      state = 'gameover';
+      if (engineSound) engineSound.stop();
+      if (window.MotuAudio) MotuAudio.stopBGM();
 
-    function drawDesertBackdrop() {
-      const sky = ctx.createLinearGradient(0, 0, 0, 120);
-      sky.addColorStop(0, '#241447');
-      sky.addColorStop(0.42, '#7c2d12');
-      sky.addColorStop(0.8, '#ea580c');
-      sky.addColorStop(1, '#fbbf24');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, 900, 120);
-
-      // Sun + bloom
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const bloom = ctx.createRadialGradient(716, 46, 4, 716, 46, 120);
-      bloom.addColorStop(0, 'rgba(254,240,138,0.85)');
-      bloom.addColorStop(0.4, 'rgba(251,146,60,0.3)');
-      bloom.addColorStop(1, 'rgba(251,146,60,0)');
-      ctx.fillStyle = bloom;
-      ctx.fillRect(560, -80, 320, 240);
-      ctx.restore();
-      const sun = ctx.createRadialGradient(712, 44, 2, 716, 46, 26);
-      sun.addColorStop(0, '#fffbeb');
-      sun.addColorStop(0.65, '#fde047');
-      sun.addColorStop(1, '#f59e0b');
-      ctx.fillStyle = sun;
-      ctx.beginPath();
-      ctx.arc(716, 46, 26, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Distant mesas
-      ctx.fillStyle = '#431407';
-      ctx.beginPath();
-      ctx.moveTo(0, 78);
-      ctx.lineTo(70, 50); ctx.lineTo(150, 50); ctx.lineTo(205, 76);
-      ctx.lineTo(300, 62); ctx.lineTo(380, 62); ctx.lineTo(430, 80);
-      ctx.lineTo(540, 56); ctx.lineTo(620, 56); ctx.lineTo(680, 78);
-      ctx.lineTo(780, 66); ctx.lineTo(860, 66); ctx.lineTo(900, 80);
-      ctx.lineTo(900, 120); ctx.lineTo(0, 120);
-      ctx.fill();
-
-      ctx.fillStyle = 'rgba(120,53,15,0.55)';
-      ctx.beginPath();
-      ctx.moveTo(0, 94);
-      ctx.lineTo(120, 78); ctx.lineTo(250, 94); ctx.lineTo(390, 82);
-      ctx.lineTo(520, 96); ctx.lineTo(660, 84); ctx.lineTo(820, 98);
-      ctx.lineTo(900, 90); ctx.lineTo(900, 120); ctx.lineTo(0, 120);
-      ctx.fill();
-
-      // Heat haze
-      ctx.save();
-      ctx.globalAlpha = 0.16;
-      ctx.strokeStyle = '#fde68a';
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 5; i++) {
-        const y = 84 + i * 7;
-        ctx.beginPath();
-        for (let x = 0; x <= 900; x += 24) {
-          const yy = y + Math.sin(x * 0.035 + performance.now() * 0.002 + i) * 2;
-          if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
-        }
-        ctx.stroke();
+      const finalDist = parseFloat(distance.toFixed(1));
+      if (finalDist > bestDist) {
+        bestDist = finalDist;
+        localStorage.setItem('motuplay_highway_best', bestDist.toString());
       }
-      ctx.restore();
-    }
+      document.getElementById('best-dist').innerText = bestDist.toFixed(1);
+      document.getElementById('game-over-desc').innerText = `You drove ${finalDist} km along the highway.`;
+      document.getElementById('game-over-overlay').classList.remove('hidden');
 
-    function drawDesertFloor() {
-      const sand = ctx.createLinearGradient(0, 468, 0, 550);
-      sand.addColorStop(0, '#b45309');
-      sand.addColorStop(0.35, '#92400e');
-      sand.addColorStop(1, '#451a03');
-      ctx.fillStyle = sand;
-      ctx.fillRect(0, 468, 900, 82);
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(0, 468, 900, 2);
-
-      // Dunes and rocks
-      ctx.fillStyle = 'rgba(69,26,3,0.7)';
-      for (let i = 0; i < 8; i++) {
-        const x = ((i * 173 - performance.now() * 0.02) % 1040 + 1040) % 1040 - 70;
-        ctx.beginPath();
-        ctx.ellipse(x, 512 + (i % 3) * 12, 70, 12, 0, Math.PI, 0);
-        ctx.fill();
+      if (typeof MotuPlay !== 'undefined') {
+        MotuPlay.submitScore(Math.floor(finalDist * 100));
+        MotuPlay.gameOver({ score: Math.floor(finalDist * 100), distance: finalDist });
       }
-      for (let i = 0; i < 9; i++) {
-        const x = ((i * 211 - performance.now() * 0.035) % 1080 + 1080) % 1080 - 90;
-        const y = 486 + (i % 4) * 14;
-        ctx.fillStyle = i % 2 ? '#57534e' : '#44403c';
-        ctx.beginPath();
-        ctx.arc(x, y, 3 + (i % 3), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    function drawRoadsidePost(x) {
-      for (const y of [86, 452]) {
-        ctx.fillStyle = '#1c1917';
-        ctx.fillRect(x, y, 4, 12);
-        ctx.save();
-        ctx.shadowColor = '#fef08a';
-        ctx.shadowBlur = 10;
-        ctx.fillStyle = '#fef08a';
-        ctx.fillRect(x + 1, y + 2, 2, 4);
-        ctx.restore();
-      }
-    }
-
-    function drawNitroPickup(p) {
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.shadowColor = 'rgba(244,63,94,0.9)';
-      ctx.shadowBlur = 20;
-      const g = ctx.createLinearGradient(-12, -12, 12, 12);
-      g.addColorStop(0, '#fb7185');
-      g.addColorStop(0.5, '#e11d48');
-      g.addColorStop(1, '#7f1d1d');
-      ctx.fillStyle = g;
-      MPFX.roundRect(ctx, -11, -13, 22, 26, 6);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = '#fecdd3';
-      ctx.fillRect(-8, -9, 5, 18);
-      ctx.fillStyle = '#fff7ed';
-      ctx.font = '900 13px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('⚡', 1, 0);
-      ctx.restore();
-    }
-
-    function drawCoinPickup(p) {
-      const spin = Math.abs(Math.cos(performance.now() / 260)) * 0.8 + 0.2;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.scale(spin, 1);
-      ctx.shadowColor = 'rgba(250,204,21,0.9)';
-      ctx.shadowBlur = 18;
-      const g = ctx.createRadialGradient(-4, -4, 1, 0, 0, 12);
-      g.addColorStop(0, '#fef9c3');
-      g.addColorStop(0.5, '#facc15');
-      g.addColorStop(1, '#b45309');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(0, 0, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = '#78350f';
-      ctx.font = '900 12px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('$', 0, 1);
-      ctx.restore();
-    }
-
-    function drawRoadCar(o) {
-      const left = o.x - o.width / 2;
-      const top = o.y - o.height / 2;
-      const h = o.height;
-      ctx.save();
-      // shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.beginPath();
-      ctx.ellipse(o.x, top + h + 4, o.width * 0.46, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // body
-      const body = ctx.createLinearGradient(left, top, left, top + h);
-      body.addColorStop(0, shade(o.color, 40));
-      body.addColorStop(0.45, o.color);
-      body.addColorStop(1, shade(o.color, -70));
-      ctx.fillStyle = body;
-      MPFX.roundRect(ctx, left, top, o.width, h, o.isTruck ? 7 : 12);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      // cab / roof
-      const cabW = o.isTruck ? o.width * 0.3 : o.width * 0.46;
-      ctx.fillStyle = 'rgba(255,255,255,0.14)';
-      MPFX.roundRect(ctx, left + (o.isTruck ? 4 : o.width * 0.24), top + 4, cabW, h - 8, 6);
-      ctx.fill();
-      const glass = ctx.createLinearGradient(0, top + 5, 0, top + h - 5);
-      glass.addColorStop(0, 'rgba(96,165,250,0.95)');
-      glass.addColorStop(1, 'rgba(8,15,30,0.96)');
-      ctx.fillStyle = glass;
-      MPFX.roundRect(ctx, left + (o.isTruck ? 8 : o.width * 0.28), top + 7, cabW - 8, h - 14, 4);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.25)';
-      ctx.fillRect(left + (o.isTruck ? 10 : o.width * 0.3), top + 9, cabW - 12, 3);
-
-      if (o.isTruck) {
-        ctx.strokeStyle = 'rgba(0,0,0,0.2)';
-        for (let x = left + cabW + 10; x < left + o.width - 6; x += 10) {
-          ctx.beginPath(); ctx.moveTo(x, top + 4); ctx.lineTo(x, top + h - 4); ctx.stroke();
-        }
-      }
-
-      // wheels
-      ctx.fillStyle = '#0b0f18';
-      const wy = top + h - 4;
-      ctx.beginPath(); ctx.arc(left + 14, wy, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(left + o.width - 14, wy, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#94a3b8';
-      ctx.beginPath(); ctx.arc(left + 14, wy, 3, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(left + o.width - 14, wy, 3, 0, Math.PI * 2); ctx.fill();
-
-      // lights (front faces left)
-      ctx.save();
-      ctx.shadowColor = '#fef08a';
-      ctx.shadowBlur = 16;
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(left, top + 6, 4, 7);
-      ctx.shadowColor = '#ef4444';
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(left + o.width - 4, top + 6, 4, 7);
-      ctx.restore();
-      ctx.restore();
-    }
-
-    function drawPlayerCar() {
-      ctx.save();
-      const px = playerX;
-      const py = playerY;
-
-      // shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
-      ctx.beginPath();
-      ctx.ellipse(px + 2, py + 23, 48, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // headlight beam
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const beam = ctx.createLinearGradient(px + 40, py, px + 220, py);
-      beam.addColorStop(0, 'rgba(254,240,138,0.32)');
-      beam.addColorStop(1, 'rgba(254,240,138,0)');
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(px + 40, py - 6);
-      ctx.lineTo(px + 40, py + 6);
-      ctx.lineTo(px + 230, py + 44);
-      ctx.lineTo(px + 230, py - 40);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-
-      // rear wing
-      ctx.fillStyle = '#0f172a';
-      MPFX.roundRect(ctx, px - 50, py - 21, 12, 5, 2);
-      ctx.fill();
-      ctx.fillRect(px - 46, py - 17, 4, 8);
-
-      // main chassis
-      const body = ctx.createLinearGradient(px, py - 20, px, py + 20);
-      body.addColorStop(0, '#fde047');
-      body.addColorStop(0.32, '#f59e0b');
-      body.addColorStop(1, '#b45309');
-      ctx.fillStyle = body;
-      ctx.beginPath();
-      ctx.moveTo(px - 44, py + 8);
-      ctx.quadraticCurveTo(px - 46, py - 14, px - 18, py - 17);
-      ctx.lineTo(px + 24, py - 15);
-      ctx.quadraticCurveTo(px + 42, py - 10, px + 45, py);
-      ctx.quadraticCurveTo(px + 42, py + 12, px + 24, py + 15);
-      ctx.lineTo(px - 20, py + 17);
-      ctx.quadraticCurveTo(px - 44, py + 16, px - 44, py + 8);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
-      // racing stripe
-      ctx.fillStyle = 'rgba(15,23,42,0.85)';
-      MPFX.roundRect(ctx, px - 34, py - 6, 62, 5, 2);
-      ctx.fill();
-
-      // cockpit
-      const glass = ctx.createLinearGradient(px - 10, py - 14, px + 24, py + 10);
-      glass.addColorStop(0, 'rgba(125,211,252,0.95)');
-      glass.addColorStop(1, 'rgba(8,15,30,0.95)');
-      ctx.fillStyle = glass;
-      ctx.beginPath();
-      ctx.moveTo(px - 12, py - 13);
-      ctx.lineTo(px + 16, py - 13);
-      ctx.lineTo(px + 24, py + 9);
-      ctx.lineTo(px - 20, py + 9);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.3)';
-      ctx.beginPath();
-      ctx.moveTo(px - 8, py - 11);
-      ctx.lineTo(px + 4, py - 11);
-      ctx.lineTo(px - 1, py + 5);
-      ctx.lineTo(px - 12, py + 5);
-      ctx.closePath();
-      ctx.fill();
-
-      // wheels
-      for (const wx of [px - 26, px + 26]) {
-        ctx.fillStyle = '#0b0f18';
-        ctx.beginPath();
-        ctx.arc(wx, py + 17, 10, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#475569';
-        ctx.beginPath();
-        ctx.arc(wx, py + 17, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#cbd5e1';
-        ctx.beginPath();
-        ctx.arc(wx, py + 17, 2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // lights
-      ctx.save();
-      ctx.shadowColor = '#fef9c3';
-      ctx.shadowBlur = 18;
-      ctx.fillStyle = '#fef9c3';
-      MPFX.roundRect(ctx, px + 38, py - 8, 6, 7, 2);
-      ctx.fill();
-      ctx.shadowColor = '#ef4444';
-      ctx.fillStyle = '#ef4444';
-      MPFX.roundRect(ctx, px - 45, py - 8, 5, 7, 2);
-      ctx.fill();
-      ctx.restore();
-
-      // nitro flame
-      if (isNitro && nitro > 0) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const flame = ctx.createLinearGradient(px - 46, py, px - 120, py);
-        flame.addColorStop(0, 'rgba(255,255,255,0.95)');
-        flame.addColorStop(0.25, 'rgba(56,189,248,0.9)');
-        flame.addColorStop(1, 'rgba(37,99,235,0)');
-        ctx.fillStyle = flame;
-        ctx.beginPath();
-        ctx.moveTo(px - 46, py - 6);
-        ctx.lineTo(px - 46, py + 6);
-        ctx.lineTo(px - 92 - Math.random() * 34, py + (Math.random() - 0.5) * 10);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.restore();
     }
 
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      drawDesertBackdrop();
-
-      // Road surface
-      const road = ctx.createLinearGradient(0, 70, 0, 470);
-      road.addColorStop(0, '#374151');
-      road.addColorStop(0.18, '#242b3a');
-      road.addColorStop(1, '#111827');
-      ctx.fillStyle = road;
-      ctx.fillRect(0, 70, 900, 400);
-
-      // Heat shimmer band on horizon
-      ctx.save();
-      ctx.globalAlpha = 0.1;
-      const haze = ctx.createLinearGradient(0, 70, 0, 120);
-      haze.addColorStop(0, '#fde68a');
-      haze.addColorStop(1, 'rgba(253,230,138,0)');
-      ctx.fillStyle = haze;
-      ctx.fillRect(0, 70, 900, 50);
-      ctx.restore();
-
-      // Scrolling asphalt bands
-      ctx.save();
-      ctx.globalAlpha = 0.05;
-      ctx.fillStyle = '#ffffff';
-      for (let i = -1; i < 12; i++) {
-        const y = 70 + ((i * 44 + roadScroll * 2.4) % 420);
-        ctx.fillRect(0, y, 900, 3);
+      // Environment Horizon
+      if (environment === 'neon') {
+        ctx.fillStyle = '#0a0214'; // Dark synthwave city
+        ctx.fillRect(0, 0, 960, 540);
+        // Neon skyline
+        ctx.fillStyle = '#1c0836';
+        ctx.fillRect(0, 0, 960, 60);
+      } else if (environment === 'coastal') {
+        ctx.fillStyle = '#0c4a6e'; // Ocean water
+        ctx.fillRect(0, 0, 960, 540);
+      } else {
+        ctx.fillStyle = '#78350f'; // Golden desert
+        ctx.fillRect(0, 0, 960, 540);
       }
-      ctx.restore();
 
-      // Shoulder lines
-      ctx.save();
-      ctx.shadowColor = 'rgba(255,255,255,0.5)';
-      ctx.shadowBlur = 8;
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.fillRect(0, 74, 900, 3);
-      ctx.fillRect(0, 462, 900, 3);
-      ctx.restore();
+      // Asphalt Highway (4 lanes)
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 70, 960, 360);
 
-      // Dashed lanes
-      ctx.save();
-      ctx.strokeStyle = 'rgba(253,224,71,0.9)';
+      // Upper & Lower Guardrails with reflectors
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, 64, 960, 6);
+      ctx.fillRect(0, 430, 960, 6);
+
+      // 3 Dashed Lane Lines
+      ctx.strokeStyle = '#f8fafc';
       ctx.lineWidth = 3;
-      ctx.setLineDash([36, 26]);
+      ctx.setLineDash([34, 28]);
       ctx.lineDashOffset = -roadScroll;
-      ctx.shadowColor = 'rgba(253,224,71,0.45)';
-      ctx.shadowBlur = 8;
-      for (let i = 1; i < 4; i++) {
-        const y = 70 + (400 / 4) * i;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(900, y);
-        ctx.stroke();
-      }
-      ctx.restore();
+
+      ctx.beginPath();
+      ctx.moveTo(0, 165); ctx.lineTo(960, 165);
+      ctx.moveTo(0, 255); ctx.lineTo(960, 255);
+      ctx.moveTo(0, 345); ctx.lineTo(960, 345);
+      ctx.stroke();
       ctx.setLineDash([]);
 
-      // Roadside reflector posts
-      for (let i = 0; i < 12; i++) {
-        const x = ((i * 90 - performance.now() * 0.12) % 1080 + 1080) % 1080 - 90;
-        drawRoadsidePost(x);
+      // Draw Pickups
+      pickups.forEach(p => {
+        if (p.type === 'nitro') {
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('N', p.x, p.y + 4);
+        } else {
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // Draw Traffic Cars
+      obstacles.forEach(obs => {
+        ctx.save();
+        ctx.translate(obs.x, obs.y);
+
+        // Body
+        ctx.fillStyle = obs.color;
+        ctx.beginPath();
+        ctx.roundRect(-obs.w / 2, -obs.h / 2, obs.w, obs.h, 6);
+        ctx.fill();
+
+        // Windshields & Roof
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-obs.w / 2 + 16, -obs.h / 2 + 4, obs.w - 32, obs.h - 8);
+
+        // Front Headlights
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-obs.w / 2, -obs.h / 2 + 4, 4, 8);
+        ctx.fillRect(-obs.w / 2, obs.h / 2 - 12, 4, 8);
+
+        // Rear Brake lights
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(obs.w / 2 - 4, -obs.h / 2 + 4, 4, 8);
+        ctx.fillRect(obs.w / 2 - 4, obs.h / 2 - 12, 4, 8);
+
+        ctx.restore();
+      });
+
+      // Draw Player Crimson GT Sports Coupe
+      ctx.save();
+      ctx.translate(playerX, playerY);
+
+      // Car Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 44, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Body (Crimson Metallic)
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath();
+      ctx.roundRect(-42, -21, 84, 42, 8);
+      ctx.fill();
+
+      // Roof & Tinted Glass
+      ctx.fillStyle = '#090d16';
+      ctx.beginPath();
+      ctx.roundRect(-16, -15, 36, 30, 4);
+      ctx.fill();
+
+      // Front Headlight Cones (projecting beam forward)
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(42, -14);
+      ctx.lineTo(240, -45);
+      ctx.lineTo(240, 45);
+      ctx.lineTo(42, 14);
+      ctx.closePath();
+      ctx.fill();
+
+      // LED Headlights
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(40, -18, 4, 8);
+      ctx.fillRect(40, 10, 4, 8);
+
+      // Glowing Tail Lights
+      ctx.fillStyle = '#ff0055';
+      ctx.fillRect(-44, -18, 4, 8);
+      ctx.fillRect(-44, 10, 4, 8);
+
+      // Nitro exhaust plumes
+      if (isNitro && nitro > 0) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(-44, -8);
+        ctx.lineTo(-64 - Math.random() * 14, 0);
+        ctx.lineTo(-44, 8);
+        ctx.fill();
       }
 
-      drawDesertFloor();
-
-      // Pickups
-      for (const p of pickups) {
-        if (p.type === 'nitro') drawNitroPickup(p);
-        else drawCoinPickup(p);
-      }
-
-      // Traffic
-      for (const o of obstacles) drawRoadCar(o);
-
-      // Player
-      drawPlayerCar();
+      ctx.restore();
     }
 
     function loop(now) {
-      const dt = Math.min((now - lastTime)/1000, 0.1);
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
       update(dt);
       draw();
@@ -724,6 +445,9 @@
     window.addEventListener('DOMContentLoaded', () => {
       if (typeof MotuPlay !== 'undefined') {
         MotuPlay.init({ gameId: 'highway-rush' }).then(() => MotuPlay.gameReady());
+      }
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.init({ gameId: 'highway-rush' });
       }
       requestAnimationFrame(loop);
     });

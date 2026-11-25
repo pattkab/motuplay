@@ -2,87 +2,76 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Sort Master: Color Cascade — MotuPlay Arcade</title>
   <meta name="motuplay:game-id" content="sort-master">
+  <link rel="stylesheet" href="/sdk/motuplay-shell.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #0B1020; font-family: system-ui, sans-serif; color: #FFF; }
-    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
-    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 16/10; background: #131A2E; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); touch-action: manipulation; }
-    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #060a13; font-family: 'Outfit', system-ui, sans-serif; color: #fff; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; background: #03050a; touch-action: manipulation; }
+    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 16/10; background: #0d1526; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); touch-action: manipulation; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; max-width: 800px; margin: auto; }
     .interactive { pointer-events: auto; }
-    .overlay { position: absolute; inset: 0; background: rgba(11, 16, 32, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .overlay { position: absolute; inset: 0; background: rgba(6, 10, 19, 0.92); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; z-index: 30; }
     .hidden { display: none !important; }
-    h1 { font-size: 34px; font-weight: 900; color: #06B6D4; text-transform: uppercase; }
-    .btn { background: #0891B2; color: white; border: none; padding: 14px 32px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(8,145,178,0.4); }
-    .btn:active { transform: scale(0.95); }
-    .hud { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 15px; border: 1px solid rgba(255,255,255,0.1); }
-    .btn-action { background: #1E293B; border: 1px solid #334155; color: white; padding: 10px 18px; font-size: 14px; font-weight: bold; border-radius: 20px; cursor: pointer; }
+    h1 { font-family: 'Orbitron', system-ui, sans-serif; font-size: 32px; font-weight: 900; color: #06b6d4; text-transform: uppercase; letter-spacing: 1px; }
+    p { font-size: 14px; color: #94a3b8; max-width: 380px; line-height: 1.4; }
+    .btn { background: linear-gradient(135deg, #0891b2, #0e7490); color: white; border: none; padding: 14px 34px; font-size: 17px; font-weight: 800; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 20px rgba(8,145,178,0.4); text-transform: uppercase; letter-spacing: 0.05em; transition: transform 0.1s; }
+    .btn:active { transform: scale(0.96); }
+    .hud { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; safe-area-inset-top: 14px; }
+    .pill { background: rgba(13, 21, 38, 0.9); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .pill b { color: #06b6d4; }
+    .btn-group { display: flex; gap: 8px; }
+    .btn-action { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 6px 16px; font-size: 13px; font-weight: 800; border-radius: 999px; cursor: pointer; }
   </style>
-  <link rel="stylesheet" href="/sdk/motuplay-arcade-ui.css">
 </head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="800" height="500"></canvas>
     <div class="ui-layer">
       <div class="hud interactive">
-        <div class="badge">🧪 LEVEL: <span id="hud-level">1</span></div>
-        <div class="badge">🖐️ POURS: <span id="hud-pours">0</span></div>
-        <button class="btn-action" id="btn-undo">↩️ Undo</button>
-        <button class="btn-action" id="btn-restart">🔄 Restart</button>
+        <div class="pill">Level: <b id="hud-level">1</b></div>
+        <div class="pill">Pours: <b id="hud-pours">0</b></div>
+        <div class="btn-group">
+          <button class="btn-action" id="btn-undo">Undo</button>
+          <button class="btn-action" id="btn-restart">Reset</button>
+        </div>
       </div>
     </div>
 
     <div id="start-overlay" class="overlay interactive">
       <h1>Sort Master</h1>
-      <p style="color:#94A3B8; max-width:380px;">Pour the colored liquids between tubes until each tube contains only one uniform color!</p>
-      <button class="btn" id="btn-start">START SORTING</button>
+      <p>Pour colored liquids between test tubes until each tube holds only one pure color.</p>
+      <button class="btn" id="btn-start">Start Sorting</button>
     </div>
 
     <div id="win-overlay" class="overlay interactive hidden">
-      <h1 style="color:#22D3EE;">PERFECTLY SORTED!</h1>
-      <p id="win-desc">All tubes sorted in 0 pours!</p>
-      <button class="btn" id="btn-next">NEXT LAB ▶</button>
+      <h1 style="color:#22d3ee;">Sorted!</h1>
+      <p id="win-desc">All tubes sorted in 0 pours.</p>
+      <button class="btn" id="btn-next">Next Level</button>
     </div>
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-audio.js"></script>
+  <script src="/sdk/motuplay-shell.js"></script>
   <script src="/sdk/motuplay-fx.js"></script>
   <script>
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-    function beep(f, t='sine', d=0.1) {
-      if(!audioCtx) audioCtx = new AudioCtx();
-      try {
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
-        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(); o.stop(audioCtx.currentTime + d);
-      }catch(e){}
-    }
-
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
     const COLOR_MAP = {
-      R: '#EF4444', // Red
-      B: '#3B82F6', // Blue
-      G: '#10B981', // Green
-      Y: '#F59E0B', // Yellow
-      P: '#A855F7'  // Purple
+      R: '#ef4444',
+      B: '#38bdf8',
+      G: '#10b981',
+      Y: '#f59e0b',
+      P: '#a855f7'
     };
 
     const LEVELS = [
-      // Level 1: 3 filled + 1 empty
       { tubes: [['R', 'B', 'R', 'B'], ['B', 'R', 'B', 'R'], [], []] },
-      // Level 2: 3 colors + 2 empty
       { tubes: [['R', 'B', 'G', 'R'], ['G', 'R', 'B', 'G'], ['B', 'G', 'R', 'B'], [], []] },
-      // Level 3: 4 colors + 2 empty
       { tubes: [['R', 'G', 'B', 'Y'], ['Y', 'R', 'G', 'B'], ['B', 'Y', 'R', 'G'], ['G', 'B', 'Y', 'R'], [], []] }
     ];
 
@@ -103,9 +92,18 @@
       document.getElementById('hud-pours').innerText = pours;
       document.getElementById('win-overlay').classList.add('hidden');
       state = 'playing';
+
+      if (window.MotuAudio) {
+        MotuAudio.ensureContext();
+        MotuAudio.startBGM('puzzle');
+      }
+
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.showTutorial('sort', 'Tap source tube then destination to pour', 4000);
+      }
+
       if (window.MPFX) {
-        MPFX.setAmbient(18, { color: '#67e8f9', type: 'bubble', alpha: 0.18 });
-        MPFX.setSpeedLines(0);
+        MPFX.setAmbient(16, { color: '#67e8f9', type: 'bubble', alpha: 0.16 });
       }
       draw();
     }
@@ -126,29 +124,25 @@
       const dest = tubes[destIdx];
 
       if (src.length === 0 || dest.length >= 4) {
-        beep(120, 'sawtooth', 0.1);
-        if (window.MPFX) { MPFX.shake(5, 0.2); MPFX.flash('#ef4444', 0.08, 0.18); }
+        if (window.MotuAudio) MotuAudio.playClick();
         return;
       }
 
       const color = src[src.length - 1];
       if (dest.length > 0 && dest[dest.length - 1] !== color) {
-        beep(120, 'sawtooth', 0.1);
-        if (window.MPFX) { MPFX.shake(5, 0.2); MPFX.flash('#ef4444', 0.08, 0.18); }
+        if (window.MotuAudio) MotuAudio.playClick();
         return;
       }
 
-      // Valid pour! Save history
       history.push(JSON.parse(JSON.stringify(tubes)));
 
-      // Pour matching contiguous colors
       while (src.length > 0 && src[src.length - 1] === color && dest.length < 4) {
         dest.push(src.pop());
       }
 
       pours++;
       document.getElementById('hud-pours').innerText = pours;
-      beep(500, 'triangle', 0.15);
+      if (window.MotuAudio) MotuAudio.playWaterDrop();
 
       if (window.MPFX) {
         const n = tubes.length;
@@ -156,25 +150,23 @@
         const tx = spacing + destIdx * (60 + spacing) + 30;
         const surfaceY = 160 + 200 - dest.length * 44;
         const c = COLOR_MAP[color] || '#94a3b8';
-        MPFX.burst(tx, surfaceY, { count: 16, colors: [c, '#ffffff', c], speed: [40, 190], size: [2, 4.5], life: [0.25, 0.7] });
-        MPFX.ring(tx, surfaceY, c, { r0: 5, r1: 40, life: 0.4, width: 2.5 });
-        MPFX.floatText(tx, surfaceY - 22, '+1', { color: c, size: 17 });
+        MPFX.burst(tx, surfaceY, { count: 14, colors: [c, '#ffffff'], speed: [40, 180] });
       }
 
       if (checkWin()) {
         state = 'win';
-        beep(523, 'sine', 0.1);
-        setTimeout(() => beep(659, 'sine', 0.1), 100);
-        setTimeout(() => beep(784, 'sine', 0.2), 200);
-        document.getElementById('win-desc').innerText = `Stage ${currentLevel + 1} solved in ${pours} pours!`;
+        if (window.MotuAudio) MotuAudio.playScore();
+        document.getElementById('win-desc').innerText = `Level ${currentLevel + 1} solved in ${pours} pours!`;
         document.getElementById('win-overlay').classList.remove('hidden');
+
         if (window.MPFX) {
-          MPFX.confetti(80);
-          MPFX.flash('#22d3ee', 0.22, 0.5);
+          MPFX.confetti(60);
           MPFX.floatText(400, 230, 'SORTED!', { color: '#67e8f9', size: 34 });
-          MPFX.burst(400, 300, { count: 44, colors: ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#a855f7', '#ffffff'], speed: [120, 420], size: [2, 6], life: [0.5, 1.2] });
         }
-        if (typeof MotuPlay !== 'undefined') MotuPlay.submitScore(800 * (currentLevel + 1) - pours * 10);
+
+        if (typeof MotuPlay !== 'undefined') {
+          MotuPlay.submitScore(Math.max(100, 800 * (currentLevel + 1) - pours * 15));
+        }
       }
     }
 
@@ -197,7 +189,7 @@
           if (selectedTube === -1) {
             if (tubes[i].length > 0) {
               selectedTube = i;
-              beep(380, 'sine', 0.08);
+              if (window.MotuAudio) MotuAudio.playPop();
             }
           } else {
             tryPour(selectedTube, i);
@@ -220,7 +212,7 @@
         pours = Math.max(0, pours - 1);
         document.getElementById('hud-pours').innerText = pours;
         selectedTube = -1;
-        beep(280, 'sine', 0.08);
+        if (window.MotuAudio) MotuAudio.playClick();
         draw();
       }
     });
@@ -236,88 +228,15 @@
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Lab backdrop
-      const bg = ctx.createRadialGradient(400, 180, 60, 400, 300, 560);
-      bg.addColorStop(0, '#1a2744');
-      bg.addColorStop(0.55, '#0d1526');
-      bg.addColorStop(1, '#060a13');
-      ctx.fillStyle = bg;
+      ctx.fillStyle = '#0d1526';
       ctx.fillRect(0, 0, 800, 500);
 
-      // Back wall grid
-      ctx.save();
-      ctx.strokeStyle = 'rgba(103,232,249,0.05)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x <= 800; x += 40) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, 500);
-        ctx.stroke();
-      }
-      for (let y = 0; y <= 500; y += 40) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(800, y);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      // Ceiling light cones
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 3; i++) {
-        const lx = 180 + i * 220;
-        const cone = ctx.createLinearGradient(lx, 0, lx, 400);
-        cone.addColorStop(0, 'rgba(103,232,249,0.13)');
-        cone.addColorStop(1, 'rgba(103,232,249,0)');
-        ctx.fillStyle = cone;
-        ctx.beginPath();
-        ctx.moveTo(lx - 26, 0);
-        ctx.lineTo(lx + 26, 0);
-        ctx.lineTo(lx + 120, 400);
-        ctx.lineTo(lx - 120, 400);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.restore();
-
-      // Ambient bokeh
-      ctx.save();
-      for (let i = 0; i < 22; i++) {
-        const bx = (i * 197 + 63) % 800;
-        const by = (i * 113 + 37) % 340;
-        const br = 2 + (i % 4) * 2.5;
-        const a = 0.03 + 0.04 * Math.abs(Math.sin(Date.now() / 1400 + i));
-        ctx.fillStyle = `rgba(125,211,252,${a})`;
-        ctx.beginPath();
-        ctx.arc(bx, by, br, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-
-      // Counter / shelf
+      // Lab counter shelf
       const shelfY = 372;
-      const shelfGrad = ctx.createLinearGradient(0, shelfY, 0, shelfY + 26);
-      shelfGrad.addColorStop(0, '#334155');
-      shelfGrad.addColorStop(0.35, '#1e293b');
-      shelfGrad.addColorStop(1, '#0f172a');
-      ctx.fillStyle = shelfGrad;
-      MPFX.roundRect(ctx, 32, shelfY, 736, 26, 6);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(103,232,249,0.20)';
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(40, shelfY, 720, 24);
+      ctx.fillStyle = '#38bdf8';
       ctx.fillRect(40, shelfY, 720, 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.05)';
-      ctx.fillRect(40, shelfY + 4, 720, 1);
-
-      // Shelf under-glow
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const under = ctx.createLinearGradient(0, shelfY + 24, 0, shelfY + 90);
-      under.addColorStop(0, 'rgba(34,211,238,0.18)');
-      under.addColorStop(1, 'rgba(34,211,238,0)');
-      ctx.fillStyle = under;
-      ctx.fillRect(40, shelfY + 24, 720, 70);
-      ctx.restore();
 
       const numTubes = tubes.length;
       const tubeW = 60;
@@ -330,137 +249,56 @@
         const ty = baseTy - (selectedTube === i ? 24 : 0);
         const tube = tubes[i];
 
-        // Selection halo
-        if (selectedTube === i) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          const halo = ctx.createRadialGradient(tx + tubeW / 2, ty + tubeH / 2, 10, tx + tubeW / 2, ty + tubeH / 2, 120);
-          halo.addColorStop(0, 'rgba(34,211,238,0.22)');
-          halo.addColorStop(1, 'rgba(34,211,238,0)');
-          ctx.fillStyle = halo;
-          ctx.fillRect(tx - 70, ty - 60, tubeW + 140, tubeH + 140);
-          ctx.restore();
-        }
-
-        // Shadow under tube
-        ctx.save();
-        ctx.fillStyle = 'rgba(0,0,0,0.35)';
-        ctx.beginPath();
-        ctx.ellipse(tx + tubeW / 2, shelfY + 2, tubeW * 0.62, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
         // Glass back
-        const glassBack = ctx.createLinearGradient(tx, ty, tx + tubeW, ty);
-        glassBack.addColorStop(0, 'rgba(148,197,222,0.16)');
-        glassBack.addColorStop(0.45, 'rgba(226,244,255,0.07)');
-        glassBack.addColorStop(1, 'rgba(148,197,222,0.16)');
-        MPFX.roundRect(ctx, tx + 3, ty, tubeW - 6, tubeH, [0, 0, 30, 30]);
-        ctx.fillStyle = glassBack;
+        ctx.fillStyle = 'rgba(148, 197, 222, 0.08)';
+        ctx.beginPath();
+        ctx.roundRect(tx + 3, ty, tubeW - 6, tubeH, [0, 0, 30, 30]);
         ctx.fill();
 
-        // Liquids clipped to glass interior
+        // Liquid columns
         ctx.save();
-        MPFX.roundRect(ctx, tx + 4, ty + 2, tubeW - 8, tubeH - 3, [0, 0, 28, 28]);
+        ctx.beginPath();
+        ctx.roundRect(tx + 4, ty + 2, tubeW - 8, tubeH - 3, [0, 0, 28, 28]);
         ctx.clip();
 
         for (let j = 0; j < tube.length; j++) {
-          const color = COLOR_MAP[tube[j]] || '#94A3B8';
+          const color = COLOR_MAP[tube[j]] || '#94a3b8';
           const segmentH = 44;
           const sy = ty + tubeH - (j + 1) * segmentH;
-          const liq = ctx.createLinearGradient(tx, sy, tx + tubeW, sy);
-          liq.addColorStop(0, color);
-          liq.addColorStop(0.30, color);
-          liq.addColorStop(0.5, 'rgba(255,255,255,0.32)');
-          liq.addColorStop(0.62, color);
-          liq.addColorStop(1, 'rgba(0,0,0,0.30)');
-          ctx.fillStyle = liq;
+
+          ctx.fillStyle = color;
           ctx.fillRect(tx + 2, sy, tubeW - 4, segmentH + 1);
 
-          // Meniscus line at each color boundary
-          ctx.fillStyle = 'rgba(255,255,255,0.22)';
-          ctx.fillRect(tx + 5, sy, tubeW - 10, 1.5);
-
-          // Bubbles
-          ctx.fillStyle = 'rgba(255,255,255,0.28)';
-          for (let b = 0; b < 3; b++) {
-            const bx = tx + 14 + ((j * 17 + b * 23) % (tubeW - 28));
-            const by = sy + 8 + ((j * 11 + b * 13) % (segmentH - 16));
-            ctx.beginPath();
-            ctx.arc(bx, by, 1.4 + (b % 2), 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-
-        // Top liquid surface
-        if (tube.length > 0) {
-          const topColor = COLOR_MAP[tube[tube.length - 1]] || '#94A3B8';
-          const surfaceY = ty + tubeH - tube.length * 44;
-          ctx.fillStyle = 'rgba(255,255,255,0.30)';
-          ctx.beginPath();
-          ctx.ellipse(tx + tubeW / 2, surfaceY + 1, (tubeW - 10) / 2, 4, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = topColor;
-          ctx.beginPath();
-          ctx.ellipse(tx + tubeW / 2, surfaceY + 2.5, (tubeW - 14) / 2, 3, 0, 0, Math.PI * 2);
-          ctx.fill();
+          // Meniscus line
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+          ctx.fillRect(tx + 4, sy, tubeW - 8, 2);
         }
         ctx.restore();
 
-        // Glass outline
-        ctx.save();
-        ctx.strokeStyle = selectedTube === i ? '#22D3EE' : 'rgba(203,213,225,0.75)';
-        ctx.lineWidth = selectedTube === i ? 3.5 : 2.5;
-        if (selectedTube === i) {
-          ctx.shadowColor = '#22d3ee';
-          ctx.shadowBlur = 16;
-        }
+        // Glass tube outline
+        ctx.strokeStyle = selectedTube === i ? '#22d3ee' : 'rgba(203, 213, 225, 0.65)';
+        ctx.lineWidth = selectedTube === i ? 3 : 2;
         ctx.beginPath();
-        ctx.moveTo(tx + 1, ty + 2);
-        ctx.lineTo(tx + 1, ty + tubeH - 30);
-        ctx.arc(tx + tubeW / 2, ty + tubeH - 30, tubeW / 2 - 1, Math.PI, 0, true);
-        ctx.lineTo(tx + tubeW - 1, ty + 2);
+        ctx.moveTo(tx + 2, ty);
+        ctx.lineTo(tx + 2, ty + tubeH - 28);
+        ctx.arc(tx + tubeW / 2, ty + tubeH - 28, tubeW / 2 - 2, Math.PI, 0, true);
+        ctx.lineTo(tx + tubeW - 2, ty);
         ctx.stroke();
-        ctx.restore();
 
-        // Glass vertical highlight
-        const shine = ctx.createLinearGradient(tx, 0, tx + tubeW * 0.45, 0);
-        shine.addColorStop(0, 'rgba(255,255,255,0.26)');
-        shine.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = shine;
-        ctx.fillRect(tx + 7, ty + 10, 8, tubeH - 34);
-        ctx.fillStyle = 'rgba(255,255,255,0.12)';
-        ctx.fillRect(tx + tubeW - 13, ty + 22, 3, tubeH - 58);
-
-        // Rim
-        const rimGrad = ctx.createLinearGradient(tx, 0, tx + tubeW, 0);
-        rimGrad.addColorStop(0, 'rgba(226,232,240,0.55)');
-        rimGrad.addColorStop(0.5, 'rgba(255,255,255,0.9)');
-        rimGrad.addColorStop(1, 'rgba(148,163,184,0.55)');
-        ctx.fillStyle = rimGrad;
-        MPFX.roundRect(ctx, tx - 5, ty - 7, tubeW + 10, 7, 3);
+        // Glass lip rim
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.beginPath();
+        ctx.roundRect(tx - 4, ty - 6, tubeW + 8, 6, 2);
         ctx.fill();
-        ctx.fillStyle = 'rgba(0,0,0,0.25)';
-        ctx.fillRect(tx + 2, ty + 1, tubeW - 4, 2);
-
-        // Index label
-        ctx.fillStyle = selectedTube === i ? '#67e8f9' : 'rgba(148,163,184,0.7)';
-        ctx.font = '700 11px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('TUBE ' + (i + 1), tx + tubeW / 2, shelfY + 44);
       }
-
-      // Front edge of shelf
-      ctx.fillStyle = 'rgba(255,255,255,0.06)';
-      ctx.fillRect(40, shelfY + 24, 720, 2);
-
-      MPFX.vignette(ctx, 800, 500, 0.42);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
       if (typeof MotuPlay !== 'undefined') {
         MotuPlay.init({ gameId: 'sort-master' }).then(() => MotuPlay.gameReady());
+      }
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.init({ gameId: 'sort-master' });
       }
       draw();
     });

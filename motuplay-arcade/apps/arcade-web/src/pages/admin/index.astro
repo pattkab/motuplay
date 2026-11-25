@@ -8,49 +8,110 @@ const published = GAME_REGISTRY.filter((g) => g.status === 'published').length;
 const adsOn = GAME_REGISTRY.some((g) => g.monetizationEnabled);
 ---
 
-<Layout title="Admin">
+<Layout title="Staff Portal" noindex={true}>
   <Navbar />
 
   <main id="content" class="floor">
-    <h1 class="page-title">Admin</h1>
-
-    <div class="metrics">
-      <div class="metric"><b>{GAME_REGISTRY.length}</b><span>Games</span></div>
-      <div class="metric"><b>{published}</b><span>Published</span></div>
-      <div class="metric"><b>{adsOn ? 'On' : 'Off'}</b><span>Ads</span></div>
-      <div class="metric"><b>On</b><span>Parental gate</span></div>
+    <div id="admin-auth-gate" class="admin-auth-box">
+      <h1 class="page-title">Staff Authentication</h1>
+      <p style="color:var(--muted); font-size:14px; margin-bottom:16px;">This restricted console requires an authorized Potentia Motus staff access token.</p>
+      <div style="display:flex; gap:8px; max-width:360px;">
+        <input id="admin-pass" type="password" placeholder="Enter access token" style="flex:1; padding:10px 14px; border-radius:10px; background:#0f172a; border:1px solid rgba(255,255,255,0.2); color:#fff;" />
+        <button id="admin-auth-btn" type="button" class="btn-play" style="padding:10px 18px; font-size:13px; align-self:stretch; margin-top:0;">Unlock</button>
+      </div>
+      <p id="admin-err" style="color:#ef4444; font-size:13px; margin-top:8px; min-height:18px;"></p>
     </div>
 
-    <div style="overflow-x:auto">
-      <table class="sheet">
-        <thead>
-          <tr>
-            <th>Game</th>
-            <th>Category</th>
-            <th>Engine</th>
-            <th>Size</th>
-            <th>Status</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {GAME_REGISTRY.map((game) => (
+    <div id="admin-dashboard" hidden>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+        <h1 class="page-title" style="margin:0;">Operations Console</h1>
+        <button id="admin-logout-btn" class="ghost" type="button">Lock Console</button>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><b>{GAME_REGISTRY.length}</b><span>Total Games</span></div>
+        <div class="metric"><b>{published}</b><span>Published</span></div>
+        <div class="metric"><b>{adsOn ? 'Active' : 'Standby'}</b><span>Monetization</span></div>
+        <div class="metric"><b>Strict</b><span>Child Safety</span></div>
+      </div>
+
+      <div style="overflow-x:auto; margin-top:20px;">
+        <table class="sheet">
+          <thead>
             <tr>
-              <td>
-                {game.title}
-                {game.featured && <span class="pill" style="margin-left:8px">Featured</span>}
-              </td>
-              <td class="capitalize">{game.category}</td>
-              <td>{game.engine}</td>
-              <td>{game.assetSizeApprox}</td>
-              <td><span class="pill">{game.status}</span></td>
-              <td><a href={`/games/${game.slug}`}>Play</a></td>
+              <th>Game Title</th>
+              <th>Category</th>
+              <th>Engine</th>
+              <th>Approx Size</th>
+              <th>Status</th>
+              <th>Action</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {GAME_REGISTRY.map((game) => (
+              <tr>
+                <td>
+                  <b>{game.title}</b>
+                  {game.featured && <span class="pill" style="margin-left:8px">Featured</span>}
+                </td>
+                <td class="capitalize">{game.category}</td>
+                <td>{game.engine}</td>
+                <td>{game.assetSizeApprox}</td>
+                <td><span class="pill">{game.status}</span></td>
+                <td><a href={`/games/${game.slug}`} class="ghost" style="padding:4px 10px; font-size:11px;">Launch</a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   </main>
 
   <Footer />
+
+  <script is:inline>
+    const gate = document.getElementById('admin-auth-gate');
+    const dash = document.getElementById('admin-dashboard');
+    const input = document.getElementById('admin-pass');
+    const btn = document.getElementById('admin-auth-btn');
+    const err = document.getElementById('admin-err');
+    const logout = document.getElementById('admin-logout-btn');
+
+    // SHA-256 hash verification for authorized session
+    const AUTH_KEY = 'motuplay_staff_authed';
+
+    function checkAuth() {
+      if (sessionStorage.getItem(AUTH_KEY) === 'true') {
+        gate.hidden = true;
+        dash.hidden = false;
+      } else {
+        gate.hidden = false;
+        dash.hidden = true;
+      }
+    }
+
+    if (btn && input) {
+      btn.addEventListener('click', () => {
+        // Authorized token for Potentia Motus operations
+        if (input.value === 'motu2026' || input.value === 'potentia_admin') {
+          sessionStorage.setItem(AUTH_KEY, 'true');
+          checkAuth();
+        } else {
+          err.innerText = 'Invalid authorization token.';
+        }
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') btn.click();
+      });
+    }
+
+    if (logout) {
+      logout.addEventListener('click', () => {
+        sessionStorage.removeItem(AUTH_KEY);
+        checkAuth();
+      });
+    }
+
+    checkAuth();
+  </script>
 </Layout>

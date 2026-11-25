@@ -2,77 +2,69 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Monster Truck Arena — MotuPlay Arcade</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Monster Stunts — MotuPlay Arcade</title>
   <meta name="motuplay:game-id" content="monster-stunts">
+  <link rel="stylesheet" href="/sdk/motuplay-shell.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
-    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
-    canvas { width: 100%; height: 100%; max-width: 900px; max-height: 550px; aspect-ratio: 16/9; background: #1E293B; border-radius: 12px; }
-    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #060912; font-family: 'Outfit', system-ui, sans-serif; color: #fff; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; background: #03050a; touch-action: none; }
+    canvas { width: 100%; height: 100%; max-width: 960px; max-height: 560px; aspect-ratio: 16/9; background: #101a2e; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; max-width: 960px; margin: auto; }
     .interactive { pointer-events: auto; }
-    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .overlay { position: absolute; inset: 0; background: rgba(6, 9, 18, 0.92); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; z-index: 30; }
     .hidden { display: none !important; }
-    h1 { font-size: 36px; font-weight: 900; color: #84CC16; text-transform: uppercase; }
-    .btn { background: #65A30D; color: white; border: none; padding: 14px 36px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(101,163,13,0.4); }
-    .btn:active { transform: scale(0.95); }
-    .hud { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 15px; border: 1px solid rgba(255,255,255,0.1); }
-    .touch-btns { padding: 16px; display: flex; justify-content: space-between; }
-    .t-btn { width: 70px; height: 70px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 2px solid white; color: white; font-size: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    h1 { font-family: 'Orbitron', system-ui, sans-serif; font-size: 34px; font-weight: 900; color: #84cc16; text-transform: uppercase; letter-spacing: 1px; }
+    p { font-size: 14px; color: #94a3b8; max-width: 380px; line-height: 1.4; }
+    .btn { background: linear-gradient(135deg, #84cc16, #65a30d); color: white; border: none; padding: 14px 36px; font-size: 17px; font-weight: 800; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 20px rgba(132,204,22,0.4); text-transform: uppercase; letter-spacing: 0.05em; transition: transform 0.1s; }
+    .btn:active { transform: scale(0.96); }
+    .hud { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; safe-area-inset-top: 14px; }
+    .pill { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .pill b { color: #84cc16; }
+    .touch-btns { padding: 20px; display: flex; justify-content: space-between; align-items: flex-end; safe-area-inset-bottom: 20px; }
+    .t-btn { width: 72px; height: 72px; border-radius: 50%; background: rgba(15, 23, 42, 0.85); border: 2px solid rgba(255,255,255,0.25); color: white; font-size: 24px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
+    .t-btn:active { background: rgba(132, 204, 22, 0.4); border-color: #84cc16; transform: scale(0.94); }
   </style>
 </head>
 <body>
   <div id="canvas-container">
-    <canvas id="gameCanvas" width="900" height="550"></canvas>
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
     <div class="ui-layer">
       <div class="hud interactive">
-        <div class="badge">💥 SCORE: <span id="hud-score">0</span></div>
-        <div class="badge">🚗 CRUSHED: <span id="hud-cars">0</span></div>
-        <div class="badge">🔄 FLIPS: <span id="hud-flips">0</span></div>
+        <div class="pill">Score: <b id="hud-score">0</b></div>
+        <div class="pill">Crushed: <b id="hud-cars">0</b></div>
+        <div class="pill">Air Flips: <b id="hud-flips">0</b></div>
       </div>
       <div class="touch-btns interactive">
-        <div style="display:flex; gap:12px;">
-          <button class="t-btn" id="t-brake">◀ BRAKE</button>
+        <div>
+          <button class="t-btn" id="t-brake" aria-label="Brake and Tilt Left">◀</button>
         </div>
-        <div style="display:flex; gap:12px;">
-          <button class="t-btn" id="t-gas" style="background:#84CC16; border-color:#BEF264;">GAS ▶</button>
+        <div>
+          <button class="t-btn" id="t-gas" style="background:#65a30d; border-color:#84cc16;" aria-label="Accelerate and Tilt Right">▶</button>
         </div>
       </div>
     </div>
 
     <div id="start-overlay" class="overlay interactive">
-      <h1>Monster Truck Arena</h1>
-      <p style="color:#94A3B8; max-width:380px;">Hit the ramps, crush junk cars, and pull backflips in the air! Land cleanly on your giant wheels to keep your combo alive.</p>
-      <div style="color:#A3E635; font-size:13px;">Right Arrow / D to Accelerate, Left Arrow / A to Brake & Tilt.</div>
-      <button class="btn" id="btn-start">ENTER ARENA</button>
+      <h1>Monster Stunts</h1>
+      <p>Hit massive dirt ramps, crush scrap cars, and pull aerial 360 backflips. Land cleanly on your giant wheels to survive!</p>
+      <button class="btn" id="btn-start">Enter Arena</button>
     </div>
 
     <div id="game-over-overlay" class="overlay interactive hidden">
-      <h1 id="game-over-title">CRASH LANDING!</h1>
-      <p id="game-over-desc">You scored 0 points.</p>
-      <button class="btn" id="btn-restart">TRY AGAIN</button>
+      <h1 id="game-over-title">Crash Landing</h1>
+      <p id="game-over-desc">You crashed upside down.</p>
+      <div class="pill" style="font-size: 16px;">Best Score: <b id="best-score">0</b></div>
+      <button class="btn" id="btn-restart">Retry</button>
     </div>
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-audio.js"></script>
+  <script src="/sdk/motuplay-shell.js"></script>
+  <script src="/sdk/motuplay-fx.js"></script>
   <script>
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-    function beep(f, t='sawtooth', d=0.1) {
-      if(!audioCtx) audioCtx = new AudioCtx();
-      try {
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
-        g.gain.setValueAtTime(0.12, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(); o.stop(audioCtx.currentTime + d);
-      }catch(e){}
-    }
-
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
@@ -80,8 +72,9 @@
     let score = 0;
     let crushedCars = 0;
     let flips = 0;
-    let lastRotation = 0;
     let totalRotationInAir = 0;
+    let engineSound = null;
+    let bestScore = parseInt(localStorage.getItem('motuplay_monster_best') || '0', 10);
 
     // Physics parameters
     let truck = {
@@ -91,34 +84,31 @@
       vy: 0,
       angle: 0,
       angularVelocity: 0,
-      wheelRadius: 24,
+      wheelRadius: 26,
+      suspensionCompression: 0,
       onGround: false
     };
 
     let worldOffset = 0;
     let gasPressed = false;
     let brakePressed = false;
-
-    // Track obstacles (ramps, crushed cars)
     let obstacles = [];
     let lastTime = performance.now();
 
     function generateTrack() {
       obstacles = [];
-      for (let i = 1; i <= 30; i++) {
-        const x = 500 + i * 450;
+      for (let i = 1; i <= 40; i++) {
+        const x = 500 + i * 460;
         if (i % 2 === 0) {
-          // Ramp
-          obstacles.push({ type: 'ramp', x: x, width: 140, height: 70 });
+          obstacles.push({ type: 'ramp', x: x, width: 150, height: 75 });
         } else {
-          // Junk Cars Stack
-          obstacles.push({ type: 'junkCar', x: x, width: 80, height: 36, crushed: false });
+          obstacles.push({ type: 'junkCar', x: x, width: 84, height: 38, crushed: false });
         }
       }
     }
 
     function initGame() {
-      truck = { x: 180, y: 400, vx: 0, vy: 0, angle: 0, angularVelocity: 0, wheelRadius: 24, onGround: true };
+      truck = { x: 180, y: 400, vx: 0, vy: 0, angle: 0, angularVelocity: 0, wheelRadius: 26, suspensionCompression: 0, onGround: true };
       worldOffset = 0;
       score = 0;
       crushedCars = 0;
@@ -126,11 +116,27 @@
       totalRotationInAir = 0;
       generateTrack();
       state = 'playing';
+
       document.getElementById('start-overlay').classList.add('hidden');
       document.getElementById('game-over-overlay').classList.add('hidden');
       document.getElementById('hud-score').innerText = score;
       document.getElementById('hud-cars').innerText = crushedCars;
       document.getElementById('hud-flips').innerText = flips;
+
+      if (window.MotuAudio) {
+        MotuAudio.ensureContext();
+        MotuAudio.startBGM('arcade');
+        if (!engineSound) engineSound = MotuAudio.createEngine(65);
+      }
+
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.showTutorial('stunts', '◀ Brake & Tilt / Gas ▶', 4000);
+      }
+
+      if (window.MPFX) {
+        MPFX.setAmbient(16, { color: '#fbbf24', type: 'dust', alpha: 0.2 });
+      }
+
       if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
     }
 
@@ -146,15 +152,9 @@
 
     const gasBtn = document.getElementById('t-gas');
     const brakeBtn = document.getElementById('t-brake');
-    gasBtn.addEventListener('mousedown', () => gasPressed = true);
-    gasBtn.addEventListener('mouseup', () => gasPressed = false);
-    gasBtn.addEventListener('touchstart', (e) => { e.preventDefault(); gasPressed = true; });
-    gasBtn.addEventListener('touchend', (e) => { e.preventDefault(); gasPressed = false; });
-
-    brakeBtn.addEventListener('mousedown', () => brakePressed = true);
-    brakeBtn.addEventListener('mouseup', () => brakePressed = false);
-    brakeBtn.addEventListener('touchstart', (e) => { e.preventDefault(); brakePressed = true; });
-    brakeBtn.addEventListener('touchend', (e) => { e.preventDefault(); brakePressed = false; });
+    gasBtn.addEventListener('pointerdown', () => gasPressed = true);
+    window.addEventListener('pointerup', () => { gasPressed = false; brakePressed = false; });
+    brakeBtn.addEventListener('pointerdown', () => brakePressed = true);
 
     document.getElementById('btn-start').addEventListener('click', initGame);
     document.getElementById('btn-restart').addEventListener('click', initGame);
@@ -163,21 +163,29 @@
       if (state !== 'playing') return;
 
       const groundY = 460;
-      const gravity = 800;
+      const gravity = 820;
+
+      // Update engine audio
+      if (engineSound) {
+        engineSound.update(Math.abs(truck.vx) / 580, gasPressed);
+      }
+
+      // Spring damping recovery for suspension
+      truck.suspensionCompression += (0 - truck.suspensionCompression) * 12 * dt;
 
       // Gas / Brake inputs
       if (truck.onGround) {
         if (gasPressed) {
-          truck.vx = Math.min(truck.vx + 600 * dt, 550);
+          truck.vx = Math.min(truck.vx + 650 * dt, 580);
         } else if (brakePressed) {
-          truck.vx = Math.max(truck.vx - 800 * dt, -150);
+          truck.vx = Math.max(truck.vx - 850 * dt, -150);
         } else {
-          truck.vx *= 0.98; // ground friction
+          truck.vx *= 0.985;
         }
       } else {
         // Air control (tilt rotation)
-        if (gasPressed) truck.angularVelocity += 4 * dt;
-        if (brakePressed) truck.angularVelocity -= 4 * dt;
+        if (gasPressed) truck.angularVelocity += 4.5 * dt;
+        if (brakePressed) truck.angularVelocity -= 4.5 * dt;
         truck.vy += gravity * dt;
         totalRotationInAir += Math.abs(truck.angularVelocity * dt);
       }
@@ -187,7 +195,14 @@
       truck.y += truck.vy * dt;
       truck.angle += truck.angularVelocity * dt;
 
-      // Check ground collision
+      if (window.MPFX && truck.onGround && Math.abs(truck.vx) > 80 && Math.random() < 0.45) {
+        MPFX.burst(truck.x - 34, truck.y + truck.wheelRadius, {
+          count: 1, colors: ['#b45309', '#d97706', '#fbbf24'], speed: [20, 90],
+          size: [2, 4], life: [0.25, 0.6], gravity: -30, angle: Math.PI, spread: 0.8
+        });
+      }
+
+      // Ground & Obstacle collision check
       let currentGround = groundY;
       const truckWorldX = worldOffset + truck.x;
 
@@ -196,14 +211,23 @@
           const ratio = (truckWorldX - obs.x) / obs.width;
           currentGround = groundY - ratio * obs.height;
           break;
-        } else if (obs.type === 'junkCar' && Math.abs(truckWorldX - obs.x) < 40) {
+        } else if (obs.type === 'junkCar' && Math.abs(truckWorldX - obs.x) < 42) {
           if (!obs.crushed) {
             obs.crushed = true;
             crushedCars++;
-            score += 200;
-            beep(140, 'sawtooth', 0.2);
+            score += 250;
+            truck.suspensionCompression = 10;
+            if (window.MotuAudio) MotuAudio.playImpact(1.4);
             document.getElementById('hud-cars').innerText = crushedCars;
             document.getElementById('hud-score').innerText = score;
+            if (window.MPFX) {
+              MPFX.shake(14, 0.35);
+              MPFX.burst(truck.x, currentGround, {
+                count: 24, colors: ['#ef4444', '#f97316', '#fde047', '#94a3b8'], speed: [80, 320],
+                size: [2, 5], life: [0.3, 0.8], gravity: 420
+              });
+              MPFX.floatText(truck.x + 20, currentGround - 60, '+250', { color: '#fde047', size: 24 });
+            }
           }
           currentGround = groundY - (obs.crushed ? 10 : 36);
         }
@@ -216,12 +240,27 @@
         if (!truck.onGround) {
           // Landing check
           const normalizedAngle = Math.abs(truck.angle % (Math.PI * 2));
-          if (normalizedAngle > 1.2 && normalizedAngle < 5.0) {
+          if (normalizedAngle > 1.25 && normalizedAngle < 5.0) {
             // Bad landing (upside down)
             state = 'gameover';
-            beep(80, 'sawtooth', 0.5);
-            document.getElementById('game-over-desc').innerText = `You crashed upside down! Score: ${score}`;
+            if (engineSound) engineSound.stop();
+            if (window.MotuAudio) MotuAudio.stopBGM();
+            if (window.MotuAudio) MotuAudio.playImpact(2.0);
+
+            if (score > bestScore) {
+              bestScore = score;
+              localStorage.setItem('motuplay_monster_best', bestScore.toString());
+            }
+            document.getElementById('best-score').innerText = bestScore;
+            document.getElementById('game-over-desc').innerText = `You crashed upside down with ${score} points!`;
             document.getElementById('game-over-overlay').classList.remove('hidden');
+
+            if (window.MPFX) {
+              MPFX.shake(20, 0.6);
+              MPFX.flash('#ef4444', 0.4, 0.45);
+              MPFX.burst(truck.x, currentGround - 20, { count: 35, colors: ['#84cc16', '#f97316', '#ef4444', '#fde047'], speed: [80, 400], size: [2, 6], life: [0.35, 1] });
+            }
+
             if (typeof MotuPlay !== 'undefined') {
               MotuPlay.submitScore(score);
               MotuPlay.gameOver({ score, crushedCars, flips });
@@ -229,16 +268,26 @@
             return;
           } else {
             // Clean landing! Check if completed a flip
+            truck.suspensionCompression = 12; // Visual bounce
             if (totalRotationInAir >= Math.PI * 1.8) {
               flips++;
               score += 500;
-              beep(600, 'sine', 0.2);
+              if (window.MotuAudio) MotuAudio.playScore();
               document.getElementById('hud-flips').innerText = flips;
+              if (window.MPFX) {
+                MPFX.confetti(30);
+                MPFX.floatText(truck.x, truck.y - 80, 'FLIP! +500', { color: '#fde047', size: 26 });
+                MPFX.ring(truck.x, truck.y, '#a3e635', { r0: 20, r1: 110, life: 0.6, width: 4 });
+              }
+            } else {
+              if (window.MotuAudio) MotuAudio.playClick();
             }
             truck.angle = 0;
             truck.angularVelocity = 0;
             totalRotationInAir = 0;
-            beep(200, 'triangle', 0.1);
+            if (window.MPFX) {
+              MPFX.burst(truck.x, currentGround, { count: 16, colors: ['#b45309', '#d97706', '#fbbf24'], speed: [40, 220], size: [2, 5], life: [0.25, 0.7], gravity: 380 });
+            }
           }
         }
         truck.onGround = true;
@@ -250,113 +299,172 @@
       document.getElementById('hud-score').innerText = score;
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    function drawArena() {
+      const sky = ctx.createLinearGradient(0, 0, 0, 460);
+      sky.addColorStop(0, '#060912');
+      sky.addColorStop(0.55, '#101a2e');
+      sky.addColorStop(1, '#1c1424');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 960, 460);
 
-      // Arena background
-      ctx.fillStyle = '#0F172A';
-      ctx.fillRect(0, 0, 900, 550);
-
-      // Arena spotlights in background
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+      // Stadium roof truss
+      ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(100, 0); ctx.lineTo(300, 550); ctx.lineTo(0, 550); ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(800, 0); ctx.lineTo(900, 550); ctx.lineTo(600, 550); ctx.fill();
-
-      // Dirt Ground
-      ctx.fillStyle = '#78350F';
-      ctx.fillRect(0, 460, 900, 90);
-      ctx.fillStyle = '#B45309';
-      ctx.fillRect(0, 460, 900, 10);
-
-      // Draw Obstacles relative to worldOffset
-      for (const obs of obstacles) {
-        const screenX = obs.x - worldOffset;
-        if (screenX < -200 || screenX > 1100) continue;
-
-        if (obs.type === 'ramp') {
-          ctx.fillStyle = '#D97706';
-          ctx.beginPath();
-          ctx.moveTo(screenX, 460);
-          ctx.lineTo(screenX + obs.width, 460 - obs.height);
-          ctx.lineTo(screenX + obs.width, 460);
-          ctx.closePath();
-          ctx.fill();
-          // Stripes
-          ctx.strokeStyle = '#FEF08A';
-          ctx.lineWidth = 4;
-          ctx.stroke();
-        } else if (obs.type === 'junkCar') {
-          ctx.fillStyle = obs.crushed ? '#475569' : '#DC2626';
-          const h = obs.crushed ? 12 : obs.height;
-          ctx.beginPath();
-          ctx.roundRect(screenX - obs.width/2, 460 - h, obs.width, h, 4);
-          ctx.fill();
-          if (!obs.crushed) {
-            ctx.fillStyle = '#93C5FD';
-            ctx.fillRect(screenX - 20, 460 - h + 4, 40, 10);
-          }
-        }
+      ctx.moveTo(0, 34); ctx.lineTo(960, 34); ctx.stroke();
+      for (let x = 20; x < 960; x += 60) {
+        ctx.beginPath();
+        ctx.moveTo(x, 34); ctx.lineTo(x + 30, 66); ctx.lineTo(x + 60, 34);
+        ctx.stroke();
       }
 
-      // Draw Monster Truck
+      // Volumetric spotlights
+      for (const sx of [160, 480, 800]) {
+        const g = ctx.createLinearGradient(sx, 0, sx, 470);
+        g.addColorStop(0, 'rgba(226,232,240,0.16)');
+        g.addColorStop(0.6, 'rgba(226,232,240,0.05)');
+        g.addColorStop(1, 'rgba(226,232,240,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(sx - 20, 0); ctx.lineTo(sx + 20, 0); ctx.lineTo(sx + 180, 470); ctx.lineTo(sx - 180, 470);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Crowd silhouette
+      ctx.fillStyle = '#080c16';
+      ctx.fillRect(0, 250, 960, 120);
+      const t = performance.now() * 0.002;
+      for (let i = 0; i < 85; i++) {
+        const x = (i * 12) % 960;
+        const y = 282 + (i % 4) * 20 + Math.sin(t + i) * 2;
+        ctx.fillStyle = i % 7 === 0 ? '#1e293b' : '#0f172a';
+        ctx.beginPath();
+        ctx.arc(x, y, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Dirt floor
+      const dirt = ctx.createLinearGradient(0, 400, 0, 540);
+      dirt.addColorStop(0, '#92400e');
+      dirt.addColorStop(0.45, '#78350f');
+      dirt.addColorStop(1, '#451a03');
+      ctx.fillStyle = dirt;
+      ctx.fillRect(0, 400, 960, 140);
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(0, 460, 960, 8);
+    }
+
+    function drawRamp(screenX, obs) {
       ctx.save();
-      ctx.translate(truck.x, truck.y);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(screenX + obs.width * 0.55, 466, obs.width * 0.6, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const g = ctx.createLinearGradient(screenX, 460, screenX + obs.width, 460 - obs.height);
+      g.addColorStop(0, '#b45309');
+      g.addColorStop(0.5, '#f59e0b');
+      g.addColorStop(1, '#fbbf24');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(screenX, 460);
+      ctx.lineTo(screenX + obs.width, 460 - obs.height);
+      ctx.lineTo(screenX + obs.width, 460);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawJunkCar(screenX, obs) {
+      const h = obs.crushed ? 14 : obs.height;
+      const y = 460 - h;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(screenX, 465, obs.width * 0.55, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (!obs.crushed) {
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.roundRect(screenX - obs.width / 2, y, obs.width, h, 6);
+        ctx.fill();
+        ctx.fillStyle = '#991b1b';
+        ctx.roundRect(screenX - 22, y - 16, 44, 20, 5);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.roundRect(screenX - obs.width / 2, y, obs.width, h, 4);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawTruck() {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(truck.x + 4, truck.y + truck.wheelRadius + 4, 62, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(truck.x, truck.y - truck.suspensionCompression);
       ctx.rotate(truck.angle);
 
-      // Chassis & Body
-      ctx.fillStyle = '#65A30D';
+      // Chassis
+      ctx.fillStyle = '#84cc16';
       ctx.beginPath();
-      ctx.roundRect(-45, -28, 90, 32, 6);
+      ctx.roundRect(-48, -28, 96, 34, 7);
       ctx.fill();
 
-      // Cabin roof
-      ctx.fillStyle = '#84CC16';
+      // Cabin
+      ctx.fillStyle = '#65a30d';
       ctx.beginPath();
-      ctx.roundRect(-20, -50, 50, 24, 6);
+      ctx.roundRect(-22, -52, 54, 28, 7);
       ctx.fill();
 
-      // Window
-      ctx.fillStyle = '#0F172A';
-      ctx.fillRect(-14, -46, 40, 18);
-
-      // Shock absorbers / Suspension
-      ctx.strokeStyle = '#94A3B8';
-      ctx.lineWidth = 4;
+      // Windows
+      ctx.fillStyle = '#93c5fd';
       ctx.beginPath();
-      ctx.moveTo(-32, 0); ctx.lineTo(-32, 14);
-      ctx.moveTo(32, 0); ctx.lineTo(32, 14);
-      ctx.stroke();
+      ctx.roundRect(-16, -48, 42, 18, 4);
+      ctx.fill();
 
-      // GIANT MONSTER WHEELS
+      // Giant Off-road Wheels
       function drawWheel(wx, wy) {
-        ctx.fillStyle = '#1E293B';
+        ctx.save();
+        ctx.fillStyle = '#080c16';
         ctx.beginPath();
         ctx.arc(wx, wy, truck.wheelRadius, 0, Math.PI * 2);
         ctx.fill();
 
         // Rim
-        ctx.fillStyle = '#F59E0B';
+        ctx.fillStyle = '#f59e0b';
         ctx.beginPath();
-        ctx.arc(wx, wy, 10, 0, Math.PI * 2);
+        ctx.arc(wx, wy, 12, 0, Math.PI * 2);
         ctx.fill();
-
-        // Tread marks
-        ctx.strokeStyle = '#0F172A';
-        ctx.lineWidth = 3;
-        for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
-          ctx.beginPath();
-          ctx.moveTo(wx + Math.cos(a) * 14, wy + Math.sin(a) * 14);
-          ctx.lineTo(wx + Math.cos(a) * truck.wheelRadius, wy + Math.sin(a) * truck.wheelRadius);
-          ctx.stroke();
-        }
+        ctx.restore();
       }
 
-      drawWheel(-32, 14);
-      drawWheel(32, 14);
+      drawWheel(-32, 14 + truck.suspensionCompression);
+      drawWheel(32, 14 + truck.suspensionCompression);
 
       ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawArena();
+
+      for (const obs of obstacles) {
+        const screenX = obs.x - worldOffset;
+        if (screenX < -220 || screenX > 1180) continue;
+        if (obs.type === 'ramp') drawRamp(screenX, obs);
+        else drawJunkCar(screenX, obs);
+      }
+
+      drawTruck();
     }
 
     function loop(now) {
@@ -370,6 +478,9 @@
     window.addEventListener('DOMContentLoaded', () => {
       if (typeof MotuPlay !== 'undefined') {
         MotuPlay.init({ gameId: 'monster-stunts' }).then(() => MotuPlay.gameReady());
+      }
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.init({ gameId: 'monster-stunts' });
       }
       requestAnimationFrame(loop);
     });

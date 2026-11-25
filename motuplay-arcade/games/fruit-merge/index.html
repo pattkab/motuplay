@@ -2,80 +2,70 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Fruit Merge: Watermelon Drop — MotuPlay Arcade</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Fruit Merge: Juicy Watermelon — MotuPlay Arcade</title>
   <meta name="motuplay:game-id" content="fruit-merge">
+  <link rel="stylesheet" href="/sdk/motuplay-shell.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
-    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
-    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 9/14; background: #1E293B; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); touch-action: none; }
-    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #0a0712; font-family: 'Outfit', system-ui, sans-serif; color: #fff; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; background: #040208; touch-action: none; }
+    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 9/14; background: #1a0f22; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); touch-action: none; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; max-width: 450px; margin: auto; }
     .interactive { pointer-events: auto; }
-    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .overlay { position: absolute; inset: 0; background: rgba(10, 7, 18, 0.92); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; z-index: 30; }
     .hidden { display: none !important; }
-    h1 { font-size: 32px; font-weight: 900; color: #EF4444; text-transform: uppercase; }
-    .btn { background: #DC2626; color: white; border: none; padding: 14px 32px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(220,38,38,0.4); }
-    .btn:active { transform: scale(0.95); }
-    .hud { padding: 14px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { background: rgba(0,0,0,0.6); padding: 8px 14px; border-radius: 16px; font-weight: 800; font-size: 14px; border: 1px solid rgba(255,255,255,0.1); }
+    h1 { font-family: 'Orbitron', system-ui, sans-serif; font-size: 32px; font-weight: 900; color: #10b981; text-transform: uppercase; letter-spacing: 1px; }
+    p { font-size: 14px; color: #94a3b8; max-width: 340px; line-height: 1.4; }
+    .btn { background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; padding: 14px 34px; font-size: 17px; font-weight: 800; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 20px rgba(16,185,129,0.4); text-transform: uppercase; letter-spacing: 0.05em; transition: transform 0.1s; }
+    .btn:active { transform: scale(0.96); }
+    .hud { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; safe-area-inset-top: 14px; }
+    .pill { background: rgba(26, 15, 34, 0.9); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .pill b { color: #10b981; }
   </style>
-  <link rel="stylesheet" href="/sdk/motuplay-arcade-ui.css">
 </head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="450" height="700"></canvas>
     <div class="ui-layer">
       <div class="hud interactive">
-        <div class="badge">🍉 <span id="hud-score">0</span></div>
-        <div class="badge">NEXT: <span id="hud-next">🍒</span></div>
-        <div class="badge">🏆 <span id="hud-best">0</span></div>
+        <div class="pill">Score: <b id="hud-score">0</b></div>
+        <div class="pill">Next: <span id="hud-next-dot" style="display:inline-block; width:12px; height:12px; border-radius:50%; background:#f43f5e;"></span></div>
+        <div class="pill">Best: <b id="hud-best">0</b></div>
       </div>
     </div>
 
     <div id="start-overlay" class="overlay interactive">
       <h1>Fruit Merge</h1>
-      <p style="color:#94A3B8; max-width:340px;">Drop cute fruits into the jar! When identical fruits touch, they merge into a bigger fruit. Can you make the Giant Watermelon?</p>
-      <button class="btn" id="btn-start">DROP FRUITS</button>
+      <p>Drop juicy fruits into the glass container. Merge matching fruits to evolve them towards the massive Watermelon before the jar overflows.</p>
+      <button class="btn" id="btn-start">Start Dropping</button>
     </div>
 
     <div id="game-over-overlay" class="overlay interactive hidden">
-      <h1>JAR OVERFLOWED!</h1>
+      <h1 id="game-over-title">Jar Overflow</h1>
       <p id="game-over-desc">You scored 0 points.</p>
-      <button class="btn" id="btn-restart">PLAY AGAIN</button>
+      <div class="pill" style="font-size: 16px;">Best Score: <b id="best-display">0</b></div>
+      <button class="btn" id="btn-restart">Play Again</button>
     </div>
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-audio.js"></script>
+  <script src="/sdk/motuplay-shell.js"></script>
   <script src="/sdk/motuplay-fx.js"></script>
   <script>
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-    function beep(f, t='sine', d=0.1) {
-      if(!audioCtx) audioCtx = new AudioCtx();
-      try {
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
-        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(); o.stop(audioCtx.currentTime + d);
-      }catch(e){}
-    }
-
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
     const FRUIT_TIERS = [
-      { name: 'Cherry', r: 16, color: '#E11D48', emoji: '🍒', score: 10 },
-      { name: 'Strawberry', r: 24, color: '#F43F5E', emoji: '🍓', score: 20 },
-      { name: 'Grape', r: 32, color: '#8B5CF6', emoji: '🍇', score: 40 },
-      { name: 'Orange', r: 42, color: '#F97316', emoji: '🍊', score: 80 },
-      { name: 'Apple', r: 52, color: '#EF4444', emoji: '🍎', score: 160 },
-      { name: 'Peach', r: 64, color: '#F472B6', emoji: '🍑', score: 320 },
-      { name: 'Pineapple', r: 78, color: '#FBBF24', emoji: '🍍', score: 640 },
-      { name: 'Watermelon', r: 96, color: '#10B981', emoji: '🍉', score: 1280 }
+      { name: 'Cherry', r: 16, color: '#e11d48', score: 10 },
+      { name: 'Strawberry', r: 24, color: '#f43f5e', score: 20 },
+      { name: 'Grape', r: 32, color: '#8b5cf6', score: 40 },
+      { name: 'Orange', r: 42, color: '#f97316', score: 80 },
+      { name: 'Apple', r: 52, color: '#ef4444', score: 160 },
+      { name: 'Peach', r: 64, color: '#f472b6', score: 320 },
+      { name: 'Pineapple', r: 78, color: '#fbbf24', score: 640 },
+      { name: 'Watermelon', r: 96, color: '#10b981', score: 1280 }
     ];
 
     let state = 'menu';
@@ -99,14 +89,25 @@
       nextDropTier = Math.floor(Math.random() * 3);
       canDrop = true;
       state = 'playing';
+
       document.getElementById('start-overlay').classList.add('hidden');
       document.getElementById('game-over-overlay').classList.add('hidden');
       document.getElementById('hud-score').innerText = score;
-      document.getElementById('hud-next').innerText = FRUIT_TIERS[nextDropTier].emoji;
-      if (window.MPFX) {
-        MPFX.setAmbient(16, { color: '#fda4af', type: 'dust', alpha: 0.20 });
-        MPFX.setSpeedLines(0);
+      document.getElementById('hud-next-dot').style.background = FRUIT_TIERS[nextDropTier].color;
+
+      if (window.MotuAudio) {
+        MotuAudio.ensureContext();
+        MotuAudio.startBGM('puzzle');
       }
+
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.showTutorial('drop', 'Slide to aim and tap to drop fruits', 4000);
+      }
+
+      if (window.MPFX) {
+        MPFX.setAmbient(14, { color: '#fda4af', type: 'dust', alpha: 0.18 });
+      }
+
       if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
     }
 
@@ -123,29 +124,24 @@
         r: FRUIT_TIERS[currentDropTier].r
       });
 
-      beep(350, 'triangle', 0.08);
-      if (window.MPFX) {
-        MPFX.spark(dropX, 84, FRUIT_TIERS[currentDropTier].color, { count: 8, speed: [20, 100], life: [0.2, 0.45] });
-      }
+      if (window.MotuAudio) MotuAudio.playPop();
 
       currentDropTier = nextDropTier;
       nextDropTier = Math.floor(Math.random() * 3);
-      document.getElementById('hud-next').innerText = FRUIT_TIERS[nextDropTier].emoji;
+      document.getElementById('hud-next-dot').style.background = FRUIT_TIERS[nextDropTier].color;
 
-      setTimeout(() => { canDrop = true; }, 500);
+      setTimeout(() => { canDrop = true; }, 450);
     }
 
     function updatePhysics(dt) {
       if (state !== 'playing') return;
-      const gravity = 800;
+      const gravity = 820;
 
-      // Update positions
       for (const f of fruits) {
         f.vy += gravity * dt;
         f.x += f.vx * dt;
         f.y += f.vy * dt;
 
-        // Wall collisions
         if (f.x - f.r < JAR.left) {
           f.x = JAR.left + f.r;
           f.vx = -f.vx * 0.3;
@@ -154,7 +150,6 @@
           f.vx = -f.vx * 0.3;
         }
 
-        // Floor collision
         if (f.y + f.r > JAR.bottom) {
           f.y = JAR.bottom - f.r;
           f.vy = -f.vy * 0.2;
@@ -162,34 +157,32 @@
         }
       }
 
-      // Circle-Circle collisions & merging
+      // Merging & circle collisions
       for (let i = 0; i < fruits.length; i++) {
         for (let j = i + 1; j < fruits.length; j++) {
           const f1 = fruits[i];
           const f2 = fruits[j];
           const dx = f2.x - f1.x;
           const dy = f2.y - f1.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
+          const dist = Math.hypot(dx, dy);
           const minDist = f1.r + f2.r;
 
           if (dist < minDist && dist > 0) {
-            // Check Merge
             if (f1.tier === f2.tier && f1.tier < FRUIT_TIERS.length - 1) {
               const newTier = f1.tier + 1;
               const newX = (f1.x + f2.x) / 2;
               const newY = (f1.y + f2.y) / 2;
               score += FRUIT_TIERS[newTier].score;
               document.getElementById('hud-score').innerText = score;
-              beep(500 + newTier * 80, 'triangle', 0.15);
+
+              if (window.MotuAudio) MotuAudio.playMerge(newTier);
+
               if (window.MPFX) {
                 const nd = FRUIT_TIERS[newTier];
-                MPFX.burst(newX, newY, { count: 20 + newTier * 3, colors: [nd.color, '#ffffff', '#fde68a'], speed: [60, 260 + newTier * 18], size: [2, 6], life: [0.3, 0.9] });
-                MPFX.ring(newX, newY, nd.color, { r0: nd.r * 0.4, r1: nd.r * 2.2, life: 0.55, width: 3 });
-                MPFX.floatText(newX, newY - nd.r - 6, '+' + nd.score, { color: '#fef3c7', size: 18 + Math.min(10, newTier * 2) });
+                MPFX.burst(newX, newY, { count: 18 + newTier * 2, colors: [nd.color, '#ffffff', '#fde68a'], speed: [60, 240], size: [2, 5], life: [0.3, 0.8] });
+                MPFX.floatText(newX, newY - nd.r - 8, '+' + nd.score, { color: '#fef3c7', size: 20 + newTier * 2 });
                 if (newTier >= FRUIT_TIERS.length - 1) {
-                  MPFX.confetti(90);
-                  MPFX.flash('#34d399', 0.3, 0.6);
-                  MPFX.floatText(225, 250, 'WATERMELON!', { color: '#6ee7b7', size: 34 });
+                  MPFX.confetti(60);
                 }
               }
 
@@ -206,7 +199,6 @@
               return;
             }
 
-            // Normal bounce / separation
             const overlap = minDist - dist;
             const nx = dx / dist;
             const ny = dy / dist;
@@ -224,23 +216,23 @@
         }
       }
 
-      // Check overflow game over (resting fruit above danger line)
       for (const f of fruits) {
-        if (f.y - f.r < JAR.dangerY && Math.abs(f.vy) < 10) {
+        if (f.y - f.r < JAR.dangerY && Math.abs(f.vy) < 12) {
           state = 'gameover';
-          beep(120, 'sawtooth', 0.4);
-          if (window.MPFX) {
-            MPFX.shake(18, 0.55);
-            MPFX.flash('#ef4444', 0.3, 0.5);
-            MPFX.burst(f.x, f.y, { count: 26, colors: ['#ef4444', '#fb7185', '#fecdd3', '#ffffff'], speed: [80, 320], size: [2, 6], life: [0.35, 0.9] });
+          if (window.MotuAudio) {
+            MotuAudio.playImpact(1.4);
+            MotuAudio.stopBGM();
           }
+
           if (score > bestScore) {
             bestScore = score;
             localStorage.setItem('motuplay_fruit_best', bestScore);
             document.getElementById('hud-best').innerText = bestScore;
           }
-          document.getElementById('game-over-desc').innerText = `You scored ${score} points!`;
+          document.getElementById('best-display').innerText = bestScore;
+          document.getElementById('game-over-desc').innerText = `You merged fruit for ${score} points!`;
           document.getElementById('game-over-overlay').classList.remove('hidden');
+
           if (typeof MotuPlay !== 'undefined') {
             MotuPlay.submitScore(score);
             MotuPlay.gameOver({ score });
@@ -258,7 +250,7 @@
     }
 
     canvas.addEventListener('mousemove', setPointerX);
-    canvas.addEventListener('click', () => { dropFruit(); });
+    canvas.addEventListener('click', () => dropFruit());
 
     canvas.addEventListener('touchmove', (e) => { e.preventDefault(); setPointerX(e); });
     canvas.addEventListener('touchend', (e) => { e.preventDefault(); dropFruit(); });
@@ -266,220 +258,102 @@
     document.getElementById('btn-start').addEventListener('click', initGame);
     document.getElementById('btn-restart').addEventListener('click', initGame);
 
+    function drawFruitDetails(tier, x, y, r) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      if (tier === 7) {
+        // Watermelon: dark green curved rind stripes
+        ctx.strokeStyle = '#065f46';
+        ctx.lineWidth = 4;
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.arc(i * 20, 0, r * 0.9, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else if (tier === 6) {
+        // Pineapple diamond texture
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2;
+        for (let i = -r * 0.6; i <= r * 0.6; i += 16) {
+          ctx.beginPath();
+          ctx.moveTo(i, -r * 0.5); ctx.lineTo(i + 14, r * 0.5);
+          ctx.moveTo(i, r * 0.5); ctx.lineTo(i + 14, -r * 0.5);
+          ctx.stroke();
+        }
+      }
+
+      // Stem / leaf at top
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.ellipse(0, -r + 2, 4, 8, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Top gloss highlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.arc(-r * 0.35, -r * 0.35, r * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Warm kitchen backdrop
-      const bg = ctx.createLinearGradient(0, 0, 0, 700);
-      bg.addColorStop(0, '#2b1220');
-      bg.addColorStop(0.45, '#1a0f22');
-      bg.addColorStop(1, '#0a0712');
-      ctx.fillStyle = bg;
+      ctx.fillStyle = '#1a0f22';
       ctx.fillRect(0, 0, 450, 700);
-
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const warm = ctx.createRadialGradient(225, 120, 30, 225, 180, 380);
-      warm.addColorStop(0, 'rgba(251,113,133,0.16)');
-      warm.addColorStop(0.6, 'rgba(251,146,60,0.06)');
-      warm.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = warm;
-      ctx.fillRect(0, 0, 450, 700);
-      ctx.restore();
-
-      // Floating bokeh
-      ctx.save();
-      for (let i = 0; i < 26; i++) {
-        const bx = (i * 97 + 31) % 450;
-        const by = (i * 173 + 57) % 680;
-        const br = 1.5 + (i % 4) * 2;
-        const a = 0.03 + 0.05 * Math.abs(Math.sin(Date.now() / 1600 + i * 0.7));
-        ctx.fillStyle = `rgba(253,186,116,${a})`;
-        ctx.beginPath();
-        ctx.arc(bx, by, br, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
 
       const jarW = JAR.right - JAR.left;
       const jarH = JAR.bottom - 80;
 
-      // Counter shadow / base
-      ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      // Glass jar body
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.05)';
       ctx.beginPath();
-      ctx.ellipse(225, JAR.bottom + 16, 200, 22, 0, 0, Math.PI * 2);
+      ctx.roundRect(JAR.left, 80, jarW, jarH, [0, 0, 24, 24]);
       ctx.fill();
-      ctx.restore();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
 
-      // Glass jar back
-      const jarBack = ctx.createLinearGradient(JAR.left, 0, JAR.right, 0);
-      jarBack.addColorStop(0, 'rgba(125,211,252,0.14)');
-      jarBack.addColorStop(0.18, 'rgba(226,244,255,0.05)');
-      jarBack.addColorStop(0.5, 'rgba(226,244,255,0.02)');
-      jarBack.addColorStop(0.85, 'rgba(125,211,252,0.06)');
-      jarBack.addColorStop(1, 'rgba(125,211,252,0.16)');
-      MPFX.roundRect(ctx, JAR.left, 80, jarW, jarH, [0, 0, 26, 26]);
-      ctx.fillStyle = jarBack;
-      ctx.fill();
-
-      // Jar interior glow
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const innerGlow = ctx.createRadialGradient(225, JAR.bottom - 80, 20, 225, JAR.bottom - 80, 260);
-      innerGlow.addColorStop(0, 'rgba(56,189,248,0.10)');
-      innerGlow.addColorStop(1, 'rgba(56,189,248,0)');
-      ctx.fillStyle = innerGlow;
-      MPFX.roundRect(ctx, JAR.left, 80, jarW, jarH, [0, 0, 26, 26]);
-      ctx.fill();
-      ctx.restore();
-
-      // Measurement ticks
-      ctx.save();
-      ctx.strokeStyle = 'rgba(148,163,184,0.20)';
-      ctx.lineWidth = 1.5;
-      for (let i = 1; i <= 8; i++) {
-        const yy = JAR.bottom - i * 64;
-        const len = i % 2 === 0 ? 18 : 10;
-        ctx.beginPath();
-        ctx.moveTo(JAR.left + 8, yy);
-        ctx.lineTo(JAR.left + 8 + len, yy);
-        ctx.stroke();
-      }
-      ctx.fillStyle = 'rgba(148,163,184,0.28)';
-      ctx.font = '600 9px system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      for (let i = 2; i <= 8; i += 2) {
-        ctx.fillText(String(i), JAR.left + 30, JAR.bottom - i * 64);
-      }
-      ctx.restore();
-
-      // Danger zone
-      const dangerPulse = 0.5 + 0.5 * Math.sin(Date.now() / 360);
-      ctx.save();
-      const dz = ctx.createLinearGradient(0, JAR.dangerY - 30, 0, JAR.dangerY);
-      dz.addColorStop(0, 'rgba(239,68,68,0)');
-      dz.addColorStop(1, `rgba(239,68,68,${0.10 + 0.06 * dangerPulse})`);
-      ctx.fillStyle = dz;
-      ctx.fillRect(JAR.left, JAR.dangerY - 30, jarW, 30);
-      ctx.strokeStyle = `rgba(248,113,113,${0.55 + 0.35 * dangerPulse})`;
+      // Overflow danger line
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.6)';
       ctx.lineWidth = 2;
-      ctx.setLineDash([9, 7]);
-      ctx.lineDashOffset = -(Date.now() / 90) % 16;
+      ctx.setLineDash([8, 8]);
       ctx.beginPath();
-      ctx.moveTo(JAR.left + 2, JAR.dangerY);
-      ctx.lineTo(JAR.right - 2, JAR.dangerY);
+      ctx.moveTo(JAR.left, JAR.dangerY);
+      ctx.lineTo(JAR.right, JAR.dangerY);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = `rgba(254,202,202,${0.55 + 0.35 * dangerPulse})`;
-      ctx.font = '800 10px system-ui, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText('OVERFLOW', JAR.right - 8, JAR.dangerY - 6);
-      ctx.restore();
 
-      // Top fruit preview + aim guide
+      // Top fruit preview
       if (canDrop && state === 'playing') {
         const curFruit = FRUIT_TIERS[currentDropTier];
-
-        // Aim guide
-        ctx.save();
-        const guide = ctx.createLinearGradient(0, 60, 0, JAR.bottom);
-        guide.addColorStop(0, 'rgba(255,255,255,0.30)');
-        guide.addColorStop(1, 'rgba(255,255,255,0.02)');
-        ctx.strokeStyle = guide;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
         ctx.lineWidth = 2;
-        ctx.setLineDash([6, 10]);
-        ctx.lineDashOffset = -(Date.now() / 45) % 16;
+        ctx.setLineDash([6, 8]);
         ctx.beginPath();
         ctx.moveTo(dropX, 60 + curFruit.r);
-        ctx.lineTo(dropX, JAR.bottom - 6);
+        ctx.lineTo(dropX, JAR.bottom);
         ctx.stroke();
         ctx.setLineDash([]);
-        // Landing marker
-        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-        ctx.beginPath();
-        ctx.ellipse(dropX, JAR.bottom - 4, curFruit.r * 0.9, 6, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
 
-        MPFX.glossyBall(ctx, dropX, 60, curFruit.r, curFruit.color, { shadowBlur: 16 });
-        ctx.save();
-        ctx.font = `${Math.floor(curFruit.r * 1.05)}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(curFruit.emoji, dropX, 62);
-        ctx.restore();
+        ctx.fillStyle = curFruit.color;
+        ctx.beginPath();
+        ctx.arc(dropX, 60, curFruit.r, 0, Math.PI * 2);
+        ctx.fill();
+        drawFruitDetails(currentDropTier, dropX, 60, curFruit.r);
       }
 
-      // Fruits
+      // In-jar fruits
       for (const f of fruits) {
         const def = FRUIT_TIERS[f.tier];
-        MPFX.glossyBall(ctx, f.x, f.y, f.r, def.color, { shadowBlur: Math.min(22, f.r * 0.5) });
-
-        // Colored rim
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-        ctx.lineWidth = Math.max(1, f.r * 0.05);
+        ctx.fillStyle = def.color;
         ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r - 1, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-
-        ctx.save();
-        ctx.font = `${Math.floor(f.r * 1.02)}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(def.emoji, f.x, f.y + f.r * 0.06);
-        ctx.restore();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+        drawFruitDetails(f.tier, f.x, f.y, f.r);
       }
-
-      // Glass front edges
-      ctx.save();
-      ctx.strokeStyle = 'rgba(125,211,252,0.55)';
-      ctx.lineWidth = 3;
-      MPFX.roundRect(ctx, JAR.left, 80, jarW, jarH, [0, 0, 26, 26]);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-      ctx.lineWidth = 1;
-      MPFX.roundRect(ctx, JAR.left + 3, 83, jarW - 6, jarH - 6, [0, 0, 23, 23]);
-      ctx.stroke();
-      ctx.restore();
-
-      // Glass side highlights
-      const sideShine = ctx.createLinearGradient(JAR.left, 0, JAR.left + 42, 0);
-      sideShine.addColorStop(0, 'rgba(255,255,255,0.18)');
-      sideShine.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = sideShine;
-      MPFX.roundRect(ctx, JAR.left + 5, 92, 34, jarH - 60, 12);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.10)';
-      MPFX.roundRect(ctx, JAR.right - 26, 100, 5, jarH - 110, 3);
-      ctx.fill();
-
-      // Jar rim
-      const rim = ctx.createLinearGradient(JAR.left, 0, JAR.right, 0);
-      rim.addColorStop(0, 'rgba(186,230,253,0.55)');
-      rim.addColorStop(0.5, 'rgba(255,255,255,0.9)');
-      rim.addColorStop(1, 'rgba(186,230,253,0.55)');
-      ctx.fillStyle = rim;
-      MPFX.roundRect(ctx, JAR.left - 8, 72, jarW + 16, 10, 5);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(15,23,42,0.5)';
-      ctx.fillRect(JAR.left + 4, 81, jarW - 8, 3);
-
-      // Jar label
-      ctx.save();
-      ctx.globalAlpha = 0.35;
-      ctx.fillStyle = '#7dd3fc';
-      ctx.font = '900 13px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('FRUIT JAR', 225, JAR.bottom - 20);
-      ctx.restore();
-
-      MPFX.vignette(ctx, 450, 700, 0.42);
     }
 
     function loop(now) {
@@ -493,6 +367,9 @@
     window.addEventListener('DOMContentLoaded', () => {
       if (typeof MotuPlay !== 'undefined') {
         MotuPlay.init({ gameId: 'fruit-merge' }).then(() => MotuPlay.gameReady());
+      }
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.init({ gameId: 'fruit-merge' });
       }
       requestAnimationFrame(loop);
     });

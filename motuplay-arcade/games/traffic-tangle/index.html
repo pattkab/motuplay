@@ -2,119 +2,107 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Traffic Tangle: Gridlock Puzzle — MotuPlay Arcade</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Traffic Tangle: Gridlock Escape — MotuPlay Arcade</title>
   <meta name="motuplay:game-id" content="traffic-tangle">
+  <link rel="stylesheet" href="/sdk/motuplay-shell.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
-    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
-    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 1/1; background: #1E293B; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); touch-action: none; }
-    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #070c16; font-family: 'Outfit', system-ui, sans-serif; color: #fff; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; background: #03060b; touch-action: none; }
+    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 1/1; background: #111c30; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); touch-action: none; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; max-width: 600px; margin: auto; }
     .interactive { pointer-events: auto; }
-    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .overlay { position: absolute; inset: 0; background: rgba(7, 12, 22, 0.92); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; z-index: 30; }
     .hidden { display: none !important; }
-    h1 { font-size: 32px; font-weight: 900; color: #38BDF8; text-transform: uppercase; }
-    .btn { background: #0284C7; color: white; border: none; padding: 14px 32px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(2,132,199,0.4); }
-    .btn:active { transform: scale(0.95); }
-    .hud { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 15px; border: 1px solid rgba(255,255,255,0.1); }
-    .action-bar { padding: 16px; display: flex; justify-content: center; gap: 16px; }
-    .icon-btn { background: #334155; border: 1px solid #475569; color: white; padding: 10px 20px; font-size: 14px; font-weight: bold; border-radius: 20px; cursor: pointer; }
+    h1 { font-family: 'Orbitron', system-ui, sans-serif; font-size: 32px; font-weight: 900; color: #38bdf8; text-transform: uppercase; letter-spacing: 1px; }
+    p { font-size: 14px; color: #94a3b8; max-width: 360px; line-height: 1.4; }
+    .btn { background: linear-gradient(135deg, #0284c7, #0369a1); color: white; border: none; padding: 14px 34px; font-size: 17px; font-weight: 800; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 20px rgba(2,132,199,0.4); text-transform: uppercase; letter-spacing: 0.05em; transition: transform 0.1s; }
+    .btn:active { transform: scale(0.96); }
+    .hud { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; safe-area-inset-top: 14px; }
+    .pill { background: rgba(17, 28, 48, 0.9); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .pill b { color: #38bdf8; }
+    .action-bar { padding: 14px; display: flex; justify-content: center; }
+    .sub-btn { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 8px 18px; font-size: 13px; font-weight: 800; border-radius: 999px; cursor: pointer; }
   </style>
-  <link rel="stylesheet" href="/sdk/motuplay-arcade-ui.css">
 </head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="600" height="600"></canvas>
     <div class="ui-layer">
       <div class="hud interactive">
-        <div class="badge">🚦 LEVEL: <span id="hud-level">1</span></div>
-        <div class="badge">🖐️ MOVES: <span id="hud-moves">0</span></div>
-        <div class="badge">⭐ TARGET: <span id="hud-target">8</span></div>
+        <div class="pill">Level: <b id="hud-level">1</b></div>
+        <div class="pill">Moves: <b id="hud-moves">0</b></div>
+        <div class="pill">Target: <b id="hud-target">8</b></div>
       </div>
       <div class="action-bar interactive">
-        <button class="icon-btn" id="btn-reset">🔄 Reset Level</button>
+        <button class="sub-btn" id="btn-reset">Reset Level</button>
       </div>
     </div>
 
     <div id="start-overlay" class="overlay interactive">
       <h1>Traffic Tangle</h1>
-      <p style="color:#94A3B8; max-width:360px;">Clear the gridlock! Drag the cars and trucks to clear a path so the Red Hero Car can reach the EXIT on the right.</p>
-      <button class="btn" id="btn-start">START PUZZLE</button>
+      <p>Escape gridlock! Slide blocking vehicles along their lanes to open an exit route for the Red Sports Car.</p>
+      <button class="btn" id="btn-start">Start Puzzle</button>
     </div>
 
     <div id="win-overlay" class="overlay interactive hidden">
-      <h1 style="color:#4ADE80;">GRIDLOCK CLEARED!</h1>
+      <h1 style="color:#4ade80;">Route Cleared</h1>
       <p id="win-desc">You freed the car in 0 moves!</p>
-      <button class="btn" id="btn-next">NEXT LEVEL ▶</button>
+      <button class="btn" id="btn-next">Next Level</button>
     </div>
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-audio.js"></script>
+  <script src="/sdk/motuplay-shell.js"></script>
   <script src="/sdk/motuplay-fx.js"></script>
   <script>
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-    function beep(f, t='sine', d=0.1) {
-      if(!audioCtx) audioCtx = new AudioCtx();
-      try {
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
-        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(); o.stop(audioCtx.currentTime + d);
-      }catch(e){}
-    }
-
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
     const GRID_SIZE = 6;
     const CELL = 80;
-    const OFFSET = 60; // border margin
+    const OFFSET = 60;
     let currentLevel = 0;
     let moves = 0;
     let state = 'menu';
 
-    // Levels definitions (cars with orientation 'h' or 'v', x, y, length, color, isHero)
     const LEVELS = [
       {
         target: 8,
         vehicles: [
-          { id: 0, x: 1, y: 2, len: 2, dir: 'h', color: '#EF4444', isHero: true },
-          { id: 1, x: 0, y: 0, len: 2, dir: 'v', color: '#3B82F6' },
-          { id: 2, x: 3, y: 1, len: 3, dir: 'v', color: '#EAB308' },
-          { id: 3, x: 4, y: 0, len: 2, dir: 'h', color: '#10B981' },
-          { id: 4, x: 1, y: 4, len: 3, dir: 'h', color: '#8B5CF6' },
-          { id: 5, x: 5, y: 3, len: 3, dir: 'v', color: '#F97316' }
+          { id: 0, x: 1, y: 2, len: 2, dir: 'h', color: '#ef4444', isHero: true },
+          { id: 1, x: 0, y: 0, len: 2, dir: 'v', color: '#38bdf8' },
+          { id: 2, x: 3, y: 1, len: 3, dir: 'v', color: '#eab308' },
+          { id: 3, x: 4, y: 0, len: 2, dir: 'h', color: '#10b981' },
+          { id: 4, x: 1, y: 4, len: 3, dir: 'h', color: '#8b5cf6' },
+          { id: 5, x: 5, y: 3, len: 3, dir: 'v', color: '#f97316' }
         ]
       },
       {
         target: 12,
         vehicles: [
-          { id: 0, x: 0, y: 2, len: 2, dir: 'h', color: '#EF4444', isHero: true },
-          { id: 1, x: 2, y: 1, len: 3, dir: 'v', color: '#3B82F6' },
-          { id: 2, x: 3, y: 2, len: 2, dir: 'v', color: '#10B981' },
-          { id: 3, x: 4, y: 2, len: 2, dir: 'h', color: '#F59E0B' },
-          { id: 4, x: 0, y: 3, len: 2, dir: 'v', color: '#8B5CF6' },
-          { id: 5, x: 1, y: 4, len: 3, dir: 'h', color: '#EC4899' },
-          { id: 6, x: 4, y: 4, len: 2, dir: 'v', color: '#06B6D4' }
+          { id: 0, x: 0, y: 2, len: 2, dir: 'h', color: '#ef4444', isHero: true },
+          { id: 1, x: 2, y: 1, len: 3, dir: 'v', color: '#38bdf8' },
+          { id: 2, x: 3, y: 2, len: 2, dir: 'v', color: '#10b981' },
+          { id: 3, x: 4, y: 2, len: 2, dir: 'h', color: '#f59e0b' },
+          { id: 4, x: 0, y: 3, len: 2, dir: 'v', color: '#8b5cf6' },
+          { id: 5, x: 1, y: 4, len: 3, dir: 'h', color: '#ec4899' },
+          { id: 6, x: 4, y: 4, len: 2, dir: 'v', color: '#06b6d4' }
         ]
       },
       {
         target: 15,
         vehicles: [
-          { id: 0, x: 1, y: 2, len: 2, dir: 'h', color: '#EF4444', isHero: true },
-          { id: 1, x: 0, y: 1, len: 2, dir: 'h', color: '#3B82F6' },
-          { id: 2, x: 3, y: 0, len: 3, dir: 'v', color: '#EAB308' },
-          { id: 3, x: 4, y: 1, len: 2, dir: 'v', color: '#10B981' },
-          { id: 4, x: 0, y: 3, len: 3, dir: 'v', color: '#8B5CF6' },
-          { id: 5, x: 1, y: 3, len: 2, dir: 'h', color: '#F97316' },
-          { id: 6, x: 3, y: 4, len: 3, dir: 'h', color: '#06B6D4' },
-          { id: 7, x: 5, y: 2, len: 2, dir: 'v', color: '#64748B' }
+          { id: 0, x: 1, y: 2, len: 2, dir: 'h', color: '#ef4444', isHero: true },
+          { id: 1, x: 0, y: 1, len: 2, dir: 'h', color: '#38bdf8' },
+          { id: 2, x: 3, y: 0, len: 3, dir: 'v', color: '#eab308' },
+          { id: 3, x: 4, y: 1, len: 2, dir: 'v', color: '#10b981' },
+          { id: 4, x: 0, y: 3, len: 3, dir: 'v', color: '#8b5cf6' },
+          { id: 5, x: 1, y: 3, len: 2, dir: 'h', color: '#f97316' },
+          { id: 6, x: 3, y: 4, len: 3, dir: 'h', color: '#06b6d4' },
+          { id: 7, x: 5, y: 2, len: 2, dir: 'v', color: '#64748b' }
         ]
       }
     ];
@@ -133,9 +121,18 @@
       document.getElementById('hud-target').innerText = LEVELS[currentLevel].target;
       document.getElementById('win-overlay').classList.add('hidden');
       state = 'playing';
+
+      if (window.MotuAudio) {
+        MotuAudio.ensureContext();
+        MotuAudio.startBGM('puzzle');
+      }
+
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.showTutorial('traffic', 'Slide vehicles along their lanes to reach EXIT', 4000);
+      }
+
       if (window.MPFX) {
-        MPFX.setAmbient(14, { color: '#7dd3fc', type: 'dust', alpha: 0.18 });
-        MPFX.setSpeedLines(0);
+        MPFX.setAmbient(14, { color: '#7dd3fc', type: 'dust', alpha: 0.16 });
       }
       draw();
     }
@@ -175,8 +172,7 @@
             selectedVehicle = v;
             dragStartPos = pos;
             dragStartVehiclePos = v.x;
-            beep(400, 'sine', 0.05);
-            if (window.MPFX) MPFX.spark(pos.x, pos.y, v.color, { count: 6, speed: [30, 120], life: [0.2, 0.45] });
+            if (window.MotuAudio) MotuAudio.playClick();
             break;
           }
         } else {
@@ -184,8 +180,7 @@
             selectedVehicle = v;
             dragStartPos = pos;
             dragStartVehiclePos = v.y;
-            beep(400, 'sine', 0.05);
-            if (window.MPFX) MPFX.spark(pos.x, pos.y, v.color, { count: 6, speed: [30, 120], life: [0.2, 0.45] });
+            if (window.MotuAudio) MotuAudio.playClick();
             break;
           }
         }
@@ -201,7 +196,6 @@
         let targetX = dragStartVehiclePos + deltaCells;
         targetX = Math.max(0, Math.min(GRID_SIZE - selectedVehicle.len, targetX));
 
-        // Ensure path is unobstructed
         const step = targetX > selectedVehicle.x ? 1 : -1;
         while (selectedVehicle.x !== targetX) {
           const next = selectedVehicle.x + step;
@@ -227,34 +221,28 @@
 
     function onPointerUp() {
       if (!selectedVehicle) return;
-      if (selectedVehicle.dir === 'h' && selectedVehicle.x !== dragStartVehiclePos) {
+      if ((selectedVehicle.dir === 'h' && selectedVehicle.x !== dragStartVehiclePos) ||
+          (selectedVehicle.dir === 'v' && selectedVehicle.y !== dragStartVehiclePos)) {
         moves++;
-        beep(300, 'sine', 0.08);
-      } else if (selectedVehicle.dir === 'v' && selectedVehicle.y !== dragStartVehiclePos) {
-        moves++;
-        beep(300, 'sine', 0.08);
+        if (window.MotuAudio) MotuAudio.playClick();
       }
       document.getElementById('hud-moves').innerText = moves;
 
-      // Check win condition (hero car reached x=4, y=2)
       const hero = vehicles.find(v => v.isHero);
       if (hero && hero.x >= 4) {
-        // Victory!
         state = 'win';
-        beep(523, 'triangle', 0.15);
-        setTimeout(() => beep(659, 'triangle', 0.2), 120);
-        setTimeout(() => beep(784, 'triangle', 0.3), 240);
+        if (window.MotuAudio) MotuAudio.playScore();
+
         document.getElementById('win-desc').innerText = `You cleared Level ${currentLevel + 1} in ${moves} moves!`;
         document.getElementById('win-overlay').classList.remove('hidden');
+
         if (window.MPFX) {
-          MPFX.confetti(70);
-          MPFX.flash('#22c55e', 0.22, 0.5);
-          MPFX.ring(hero.x * CELL + OFFSET + CELL, hero.y * CELL + OFFSET + CELL / 2, '#4ade80', { r0: 16, r1: 120, life: 0.7, width: 5 });
-          MPFX.burst(hero.x * CELL + OFFSET + CELL, hero.y * CELL + OFFSET + CELL / 2, { count: 32, colors: ['#22c55e', '#4ade80', '#bbf7d0', '#ffffff'], speed: [80, 360], size: [2, 6], life: [0.4, 1] });
+          MPFX.confetti(60);
           MPFX.floatText(hero.x * CELL + OFFSET + CELL / 2, hero.y * CELL + OFFSET, 'CLEARED!', { color: '#4ade80', size: 28 });
         }
+
         if (typeof MotuPlay !== 'undefined') {
-          MotuPlay.submitScore(1000 - moves * 20);
+          MotuPlay.submitScore(Math.max(100, 1000 - moves * 25));
         }
       }
 
@@ -282,292 +270,100 @@
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Night asphalt backdrop with soft city glow
-      const bg = ctx.createLinearGradient(0, 0, 600, 600);
-      bg.addColorStop(0, '#0b1222');
-      bg.addColorStop(0.5, '#111c30');
-      bg.addColorStop(1, '#070c16');
-      ctx.fillStyle = bg;
+      ctx.fillStyle = '#111c30';
       ctx.fillRect(0, 0, 600, 600);
 
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const cityGlow = ctx.createRadialGradient(300, 300, 40, 300, 300, 420);
-      cityGlow.addColorStop(0, 'rgba(56,189,248,0.10)');
-      cityGlow.addColorStop(0.6, 'rgba(59,130,246,0.04)');
-      cityGlow.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = cityGlow;
-      ctx.fillRect(0, 0, 600, 600);
-      ctx.restore();
-
-      // Asphalt speckle
-      ctx.save();
-      for (let i = 0; i < 120; i++) {
-        const px = (i * 73 + 17) % 600;
-        const py = (i * 151 + 41) % 600;
-        ctx.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.012)';
-        ctx.fillRect(px, py, 2, 2);
-      }
-      ctx.restore();
-
-      // Lot slab
       const lotX = OFFSET - 8;
       const lotY = OFFSET - 8;
       const lotW = GRID_SIZE * CELL + 16;
       const lotH = GRID_SIZE * CELL + 16;
-      MPFX.roundRect(ctx, lotX, lotY, lotW, lotH, 18);
       ctx.fillStyle = '#1a2638';
+      ctx.beginPath();
+      ctx.roundRect(lotX, lotY, lotW, lotH, 18);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(148,163,184,0.18)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
 
-      // Parking cells
+      // Parking bays
       for (let gy = 0; gy < GRID_SIZE; gy++) {
         for (let gx = 0; gx < GRID_SIZE; gx++) {
           const x = OFFSET + gx * CELL;
           const y = OFFSET + gy * CELL;
-          MPFX.roundRect(ctx, x + 2, y + 2, CELL - 4, CELL - 4, 8);
-          ctx.fillStyle = (gx + gy) % 2 === 0 ? 'rgba(30,41,59,0.72)' : 'rgba(24,34,50,0.72)';
-          ctx.fill();
-
-          // Faint parking bay markings
-          ctx.strokeStyle = 'rgba(148,163,184,0.10)';
-          ctx.lineWidth = 1;
+          ctx.fillStyle = (gx + gy) % 2 === 0 ? 'rgba(30,41,59,0.7)' : 'rgba(24,34,50,0.7)';
           ctx.beginPath();
-          ctx.moveTo(x + 8, y + CELL - 10);
-          ctx.lineTo(x + CELL - 8, y + CELL - 10);
-          ctx.stroke();
-        }
-      }
-
-      // Lane arrows in empty-ish cells
-      ctx.save();
-      ctx.globalAlpha = 0.12;
-      ctx.fillStyle = '#e2e8f0';
-      for (let gy = 0; gy < GRID_SIZE; gy++) {
-        for (let gx = 0; gx < GRID_SIZE; gx++) {
-          if ((gx * 7 + gy * 3) % 5 !== 0) continue;
-          const cx = OFFSET + gx * CELL + CELL / 2;
-          const cy = OFFSET + gy * CELL + CELL / 2;
-          ctx.beginPath();
-          ctx.moveTo(cx - 9, cy);
-          ctx.lineTo(cx + 2, cy - 9);
-          ctx.lineTo(cx + 2, cy - 3);
-          ctx.lineTo(cx + 11, cy - 3);
-          ctx.lineTo(cx + 11, cy + 3);
-          ctx.lineTo(cx + 2, cy + 3);
-          ctx.lineTo(cx + 2, cy + 9);
-          ctx.closePath();
+          ctx.roundRect(x + 2, y + 2, CELL - 4, CELL - 4, 8);
           ctx.fill();
         }
       }
-      ctx.restore();
 
-      // Glowing EXIT gate on the right at row 2
+      // EXIT gate
       const exitX = OFFSET + GRID_SIZE * CELL;
       const exitY = OFFSET + 2 * CELL;
-      const pulse = 0.6 + 0.4 * Math.sin(Date.now() / 320);
-      ctx.save();
-      ctx.shadowColor = '#22c55e';
-      ctx.shadowBlur = 26 * pulse;
-      const gateGrad = ctx.createLinearGradient(exitX, exitY, exitX + 22, exitY + CELL);
-      gateGrad.addColorStop(0, '#4ade80');
-      gateGrad.addColorStop(1, '#15803d');
-      MPFX.roundRect(ctx, exitX + 2, exitY + 6, 20, CELL - 12, 7);
-      ctx.fillStyle = gateGrad;
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.roundRect(exitX + 2, exitY + 6, 20, CELL - 12, 6);
       ctx.fill();
-      ctx.restore();
-
-      // Chevrons on the gate
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 3; i++) {
-        const yy = exitY + 20 + i * 15;
-        ctx.beginPath();
-        ctx.moveTo(exitX + 8, yy);
-        ctx.lineTo(exitX + 16, yy + 6);
-        ctx.lineTo(exitX + 8, yy + 12);
-        ctx.stroke();
-      }
-      ctx.restore();
 
       ctx.save();
-      ctx.translate(exitX + 34, exitY + CELL / 2);
+      ctx.translate(exitX + 32, exitY + CELL / 2);
       ctx.rotate(-Math.PI / 2);
-      ctx.fillStyle = '#86efac';
-      ctx.font = '900 13px system-ui, sans-serif';
+      ctx.fillStyle = '#4ade80';
+      ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
       ctx.fillText('EXIT', 0, 0);
       ctx.restore();
 
-      // Vehicles
+      // Draw Vehicles
       for (const v of vehicles) {
         const vx = OFFSET + v.x * CELL + 5;
         const vy = OFFSET + v.y * CELL + 5;
         const vw = (v.dir === 'h' ? v.len * CELL : CELL) - 10;
         const vh = (v.dir === 'v' ? v.len * CELL : CELL) - 10;
-        const cx = vx + vw / 2;
-        const cy = vy + vh / 2;
-        const r = Math.min(16, (v.dir === 'h' ? vh : vw) * 0.24);
+        const r = 10;
 
-        // Drop shadow
-        ctx.save();
-        ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        ctx.shadowColor = 'rgba(0,0,0,0.55)';
-        ctx.shadowBlur = 12;
-        ctx.shadowOffsetY = 6;
-        MPFX.roundRect(ctx, vx, vy + 3, vw, vh, r);
-        ctx.fill();
-        ctx.restore();
-
-        // Hero halo
-        if (v.isHero) {
-          const hp = 0.55 + 0.45 * Math.sin(Date.now() / 280);
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = `rgba(239,68,68,${0.16 * hp})`;
-          MPFX.roundRect(ctx, vx - 8, vy - 8, vw + 16, vh + 16, r + 8);
-          ctx.fill();
-          ctx.restore();
-        }
-
-        // Body
-        const bodyGrad = ctx.createLinearGradient(vx, vy, vx + (v.dir === 'h' ? 0 : vw), vy + (v.dir === 'h' ? vh : 0));
-        bodyGrad.addColorStop(0, v.color);
-        bodyGrad.addColorStop(0.45, v.color);
-        bodyGrad.addColorStop(1, 'rgba(0,0,0,0.38)');
-        MPFX.roundRect(ctx, vx, vy, vw, vh, r);
-        ctx.fillStyle = bodyGrad;
+        ctx.fillStyle = v.color;
+        ctx.beginPath();
+        ctx.roundRect(vx, vy, vw, vh, r);
         ctx.fill();
 
-        // Body edge highlight
-        ctx.strokeStyle = 'rgba(255,255,255,0.30)';
-        ctx.lineWidth = 1.5;
-        MPFX.roundRect(ctx, vx + 0.75, vy + 0.75, vw - 1.5, vh - 1.5, r);
-        ctx.stroke();
+        // Windshield
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+        if (v.dir === 'h') {
+          ctx.beginPath();
+          ctx.roundRect(vx + vw * 0.3, vy + 8, vw * 0.35, vh - 16, 4);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.roundRect(vx + 8, vy + vh * 0.3, vw - 16, vh * 0.35, 4);
+          ctx.fill();
+        }
 
-        // Glossy top sheen
-        const sheen = ctx.createLinearGradient(vx, vy, vx, vy + vh * 0.5);
-        sheen.addColorStop(0, 'rgba(255,255,255,0.34)');
-        sheen.addColorStop(1, 'rgba(255,255,255,0)');
-        MPFX.roundRect(ctx, vx + 3, vy + 3, vw - 6, vh * 0.45, Math.max(4, r - 3));
-        ctx.fillStyle = sheen;
+        // Top glossy highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.beginPath();
+        ctx.roundRect(vx + 2, vy + 2, vw - 4, vh * 0.4, 6);
         ctx.fill();
-
-        // Cabin / windshield
-        const glass = ctx.createLinearGradient(vx, vy, vx, vy + vh);
-        glass.addColorStop(0, 'rgba(186,230,253,0.55)');
-        glass.addColorStop(0.55, 'rgba(30,58,95,0.85)');
-        glass.addColorStop(1, 'rgba(15,23,42,0.9)');
-        if (v.dir === 'h') {
-          MPFX.roundRect(ctx, vx + vw * 0.30, vy + 8, vw * 0.34, vh - 16, 6);
-          ctx.fillStyle = glass;
-          ctx.fill();
-          // Roof strip
-          ctx.fillStyle = 'rgba(255,255,255,0.10)';
-          MPFX.roundRect(ctx, vx + vw * 0.66, vy + 10, vw * 0.10, vh - 20, 3);
-          ctx.fill();
-        } else {
-          MPFX.roundRect(ctx, vx + 8, vy + vh * 0.30, vw - 16, vh * 0.34, 6);
-          ctx.fillStyle = glass;
-          ctx.fill();
-          ctx.fillStyle = 'rgba(255,255,255,0.10)';
-          MPFX.roundRect(ctx, vx + 10, vy + vh * 0.66, vw - 20, vh * 0.10, 3);
-          ctx.fill();
-        }
-
-        // Wheels
-        ctx.fillStyle = 'rgba(8,12,20,0.92)';
-        if (v.dir === 'h') {
-          const wx = vw > 120 ? [vx + 14, vx + vw - 26] : [vx + vw * 0.18, vx + vw * 0.72];
-          for (const x of wx) {
-            MPFX.roundRect(ctx, x, vy - 2, 12, 6, 2);
-            ctx.fill();
-            MPFX.roundRect(ctx, x, vy + vh - 4, 12, 6, 2);
-            ctx.fill();
-          }
-        } else {
-          const wy = vh > 120 ? [vy + 14, vy + vh - 26] : [vy + vh * 0.18, vy + vh * 0.72];
-          for (const y of wy) {
-            MPFX.roundRect(ctx, vx - 2, y, 6, 12, 2);
-            ctx.fill();
-            MPFX.roundRect(ctx, vx + vw - 4, y, 6, 12, 2);
-            ctx.fill();
-          }
-        }
-
-        // Lights
-        ctx.save();
-        ctx.shadowBlur = 10;
-        if (v.dir === 'h') {
-          ctx.shadowColor = '#fef9c3';
-          ctx.fillStyle = '#fef9c3';
-          MPFX.roundRect(ctx, vx + vw - 7, vy + 10, 4, 10, 2);
-          ctx.fill();
-          MPFX.roundRect(ctx, vx + vw - 7, vy + vh - 20, 4, 10, 2);
-          ctx.fill();
-          ctx.shadowColor = '#ef4444';
-          ctx.fillStyle = '#ef4444';
-          MPFX.roundRect(ctx, vx + 3, vy + 10, 4, 10, 2);
-          ctx.fill();
-          MPFX.roundRect(ctx, vx + 3, vy + vh - 20, 4, 10, 2);
-          ctx.fill();
-        } else {
-          ctx.shadowColor = '#fef9c3';
-          ctx.fillStyle = '#fef9c3';
-          MPFX.roundRect(ctx, vx + 10, vy + vh - 7, 10, 4, 2);
-          ctx.fill();
-          MPFX.roundRect(ctx, vx + vw - 20, vy + vh - 7, 10, 4, 2);
-          ctx.fill();
-          ctx.shadowColor = '#ef4444';
-          ctx.fillStyle = '#ef4444';
-          MPFX.roundRect(ctx, vx + 10, vy + 3, 10, 4, 2);
-          ctx.fill();
-          MPFX.roundRect(ctx, vx + vw - 20, vy + 3, 10, 4, 2);
-          ctx.fill();
-        }
-        ctx.restore();
-
-        // Hero badge
-        if (v.isHero) {
-          ctx.save();
-          ctx.translate(cx, cy);
-          MPFX.glow(ctx, 'rgba(255,255,255,0.8)', 10, () => {
-            ctx.fillStyle = '#ffffff';
-            MPFX.star(ctx, 0, 0, 10, 4.2, 5, -Math.PI / 2);
-            ctx.fill();
-          });
-          ctx.restore();
-        }
       }
 
-      // Selection lift ring
+      // Selection ring
       if (selectedVehicle) {
         const sv = selectedVehicle;
         const sx = OFFSET + sv.x * CELL + 2;
         const sy = OFFSET + sv.y * CELL + 2;
         const sw = (sv.dir === 'h' ? sv.len * CELL : CELL) - 4;
         const sh = (sv.dir === 'v' ? sv.len * CELL : CELL) - 4;
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
         ctx.lineWidth = 2.5;
-        ctx.setLineDash([7, 5]);
-        ctx.lineDashOffset = -(Date.now() / 40) % 12;
-        MPFX.roundRect(ctx, sx, sy, sw, sh, 14);
-        ctx.stroke();
-        ctx.restore();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(sx, sy, sw, sh);
+        ctx.setLineDash([]);
       }
-
-      // Corner vignette
-      MPFX.vignette(ctx, 600, 600, 0.42);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
       if (typeof MotuPlay !== 'undefined') {
         MotuPlay.init({ gameId: 'traffic-tangle' }).then(() => MotuPlay.gameReady());
+      }
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.init({ gameId: 'traffic-tangle' });
       }
       draw();
     });

@@ -2,68 +2,129 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Word Safari: Jungle Word Hunter — MotuPlay Arcade</title>
   <meta name="motuplay:game-id" content="word-safari">
+  <link rel="stylesheet" href="/sdk/motuplay-shell.css">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #062D24; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #FFF; }
     #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
-    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 9/14; background: #064E3B; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); touch-action: none; }
-    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 9/14; background: #04241C; border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,0.6); touch-action: none; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; z-index: 20; }
     .interactive { pointer-events: auto; }
-    .overlay { position: absolute; inset: 0; background: rgba(6, 78, 59, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .hud { padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
+    .hud-group { display: flex; gap: 8px; align-items: center; }
+    .hud-pill {
+      background: rgba(6, 45, 36, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 6px 12px;
+      border-radius: 18px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #A7F3D0;
+      border: 1px solid rgba(52, 211, 153, 0.2);
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .hud-pill span { color: #FFF; font-weight: 800; }
+    .actions-bar {
+      padding: 12px 20px 24px; display: flex; justify-content: center; gap: 14px;
+    }
+    .btn-tool {
+      background: rgba(6, 78, 59, 0.8);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      color: #E2E8F0;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      transition: all 0.15s;
+    }
+    .btn-tool:hover { background: #047857; border-color: #34D399; color: #FFF; }
+    .btn-tool:active { transform: scale(0.95); }
+    .overlay {
+      position: absolute; inset: 0;
+      background: rgba(4, 36, 28, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 16px; text-align: center; z-index: 30; padding: 24px;
+    }
     .hidden { display: none !important; }
-    h1 { font-size: 32px; font-weight: 900; color: #34D399; text-transform: uppercase; }
-    .btn { background: #059669; color: white; border: none; padding: 14px 32px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(5,150,105,0.4); }
-    .btn:active { transform: scale(0.95); }
-    .hud { padding: 14px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { background: rgba(0,0,0,0.6); padding: 8px 14px; border-radius: 16px; font-weight: 800; font-size: 14px; border: 1px solid rgba(255,255,255,0.1); }
+    h1 { font-size: 34px; font-weight: 900; color: #34D399; letter-spacing: -0.5px; text-transform: uppercase; }
+    .overlay p { color: #A7F3D0; max-width: 360px; font-size: 14px; line-height: 1.5; }
+    .btn-action {
+      background: #059669; color: white; border: none; padding: 14px 36px;
+      font-size: 16px; font-weight: 800; border-radius: 28px; cursor: pointer;
+      box-shadow: 0 4px 20px rgba(5,150,105,0.4); transition: transform 0.15s, background 0.15s;
+    }
+    .btn-action:hover { background: #10B981; transform: translateY(-1px); }
+    .btn-action:active { transform: scale(0.96); }
+    .score-breakdown {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 10px 0; width: 100%; max-width: 300px;
+    }
+    .stat-card {
+      background: rgba(6, 78, 59, 0.6); padding: 10px; border-radius: 12px; border: 1px solid rgba(52, 211, 153, 0.15);
+    }
+    .stat-label { font-size: 11px; color: #A7F3D0; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-value { font-size: 20px; font-weight: 800; color: #FFF; margin-top: 4px; }
   </style>
-  <link rel="stylesheet" href="/sdk/motuplay-arcade-ui.css">
 </head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="480" height="720"></canvas>
+
     <div class="ui-layer">
       <div class="hud interactive">
-        <div class="badge">📖 LEVEL: <span id="hud-level">1</span></div>
-        <div class="badge">WORDS: <span id="hud-words">0/3</span></div>
-        <div class="badge">💡 SCORE: <span id="hud-score">0</span></div>
+        <div class="hud-group">
+          <div class="hud-pill">EXPEDITION <span id="hud-level">1</span></div>
+          <div class="hud-pill">WORDS <span id="hud-words">0/4</span></div>
+        </div>
+        <div class="hud-group">
+          <div class="hud-pill">SCORE <span id="hud-score">0</span></div>
+        </div>
+      </div>
+
+      <div class="actions-bar interactive">
+        <button class="btn-tool" id="btn-shuffle">Shuffle</button>
+        <button class="btn-tool" id="btn-hint">Hint</button>
       </div>
     </div>
 
     <div id="start-overlay" class="overlay interactive">
       <h1>Word Safari</h1>
-      <p style="color:#A7F3D0; max-width:340px;">Connect the letters in the safari dial to uncover all hidden animal jungle words in the crossword grid!</p>
-      <button class="btn" id="btn-start">HUNT WORDS</button>
+      <p>Connect letters on the carved compass dial to uncover hidden wildlife and safari words in the crossword grid.</p>
+      <button class="btn-action" id="btn-start">Explore</button>
     </div>
 
     <div id="win-overlay" class="overlay interactive hidden">
-      <h1 style="color:#6EE7B7;">EXPEDITION COMPLETE!</h1>
-      <p id="win-desc">All jungle words discovered!</p>
-      <button class="btn" id="btn-next">NEXT SAFARI ▶</button>
+      <h1 style="color:#6EE7B7;">Expedition Complete</h1>
+      <div class="score-breakdown">
+        <div class="stat-card">
+          <div class="stat-label">Words Found</div>
+          <div class="stat-value" id="win-words-count">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Score</div>
+          <div class="stat-value" id="win-score">0</div>
+        </div>
+      </div>
+      <button class="btn-action" id="btn-next">Next Expedition</button>
     </div>
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
-  <script src="/sdk/motuplay-fx.js"></script>
-  <script>
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-    function beep(f, t='sine', d=0.1) {
-      if(!audioCtx) audioCtx = new AudioCtx();
-      try {
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
-        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(); o.stop(audioCtx.currentTime + d);
-      }catch(e){}
-    }
+  <script src="/sdk/motuplay-audio.js"></script>
+  <script src="/sdk/motuplay-shell.js"></script>
 
+  <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
@@ -79,53 +140,129 @@
       {
         letters: ['S', 'A', 'F', 'A', 'R', 'I'],
         targets: ['SAFARI', 'FAIR', 'AIR', 'FAR']
+      },
+      {
+        letters: ['C', 'R', 'A', 'N', 'E'],
+        targets: ['CRANE', 'CANE', 'CARE', 'RACE', 'NEAR']
+      },
+      {
+        letters: ['P', 'L', 'A', 'N', 'E', 'T'],
+        targets: ['PLANET', 'PLANT', 'PLANE', 'PALE', 'LATE', 'NEAT']
       }
     ];
 
     let currentLevel = 0;
     let foundWords = [];
+    let revealedHints = {}; // word -> Set of indices
     let score = 0;
     let state = 'menu';
 
     // Letter dial layout
-    const DIAL_CENTER = { x: 240, y: 550, r: 100 };
+    const DIAL_CENTER = { x: 240, y: 535, r: 105 };
     let dialLetterNodes = [];
     let selectedNodes = [];
     let pointerPos = null;
+    let dialAngleOffset = 0;
+
+    // MotuPlay Shell integration
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof MotuPlay !== 'undefined') {
+        MotuPlay.init({ gameId: 'word-safari' }).then(() => MotuPlay.gameReady());
+      }
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.init({
+          gameName: 'Word Safari',
+          tutorial: 'Swipe across the wooden letter dial to link letters. Complete the crossword grid to advance expeditions.',
+          onPause: () => { if (state === 'playing') state = 'paused'; },
+          onResume: () => { if (state === 'paused') state = 'playing'; },
+          onRestart: () => { initGame(); },
+          onQualityChange: (q) => {
+            console.log('Quality changed:', q);
+          }
+        });
+      }
+      draw();
+    });
 
     function initGame() {
       score = 0;
       loadLevel(0);
       document.getElementById('start-overlay').classList.add('hidden');
       if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
+      if (typeof MotuAudio !== 'undefined') MotuAudio.init();
     }
 
     function loadLevel(lvl) {
       currentLevel = lvl % LEVELS.length;
       const def = LEVELS[currentLevel];
       foundWords = [];
+      revealedHints = {};
       selectedNodes = [];
       pointerPos = null;
+      dialAngleOffset = 0;
 
-      // Position letters in circular dial
+      updateDialNodes();
+
+      state = 'playing';
+      updateHUD();
+      document.getElementById('win-overlay').classList.add('hidden');
+      draw();
+    }
+
+    function updateDialNodes() {
+      const def = LEVELS[currentLevel];
       dialLetterNodes = [];
       const count = def.letters.length;
       for (let i = 0; i < count; i++) {
-        const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
+        const angle = dialAngleOffset + (i / count) * Math.PI * 2 - Math.PI / 2;
         dialLetterNodes.push({
           letter: def.letters[i],
-          x: DIAL_CENTER.x + Math.cos(angle) * (DIAL_CENTER.r - 28),
-          y: DIAL_CENTER.y + Math.sin(angle) * (DIAL_CENTER.r - 28),
+          x: DIAL_CENTER.x + Math.cos(angle) * (DIAL_CENTER.r - 30),
+          y: DIAL_CENTER.y + Math.sin(angle) * (DIAL_CENTER.r - 30),
           r: 26
         });
       }
+    }
 
-      state = 'playing';
-      document.getElementById('hud-level').innerText = currentLevel + 1;
-      document.getElementById('hud-words').innerText = `0/${def.targets.length}`;
-      document.getElementById('hud-score').innerText = score;
-      document.getElementById('win-overlay').classList.add('hidden');
+    function shuffleDial() {
+      if (state !== 'playing') return;
+      dialAngleOffset += Math.PI / 3;
+      // Also permute letters
+      const def = LEVELS[currentLevel];
+      for (let i = def.letters.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [def.letters[i], def.letters[j]] = [def.letters[j], def.letters[i]];
+      }
+      updateDialNodes();
+      if (typeof MotuAudio !== 'undefined') MotuAudio.playClick();
       draw();
+    }
+
+    function giveHint() {
+      if (state !== 'playing') return;
+      const def = LEVELS[currentLevel];
+      // Find first word not found yet
+      const missing = def.targets.filter(w => !foundWords.includes(w));
+      if (missing.length === 0) return;
+
+      const targetWord = missing[0];
+      if (!revealedHints[targetWord]) revealedHints[targetWord] = new Set();
+
+      for (let i = 0; i < targetWord.length; i++) {
+        if (!revealedHints[targetWord].has(i)) {
+          revealedHints[targetWord].add(i);
+          if (typeof MotuAudio !== 'undefined') MotuAudio.playTone(523, 'sine', 0.1);
+          break;
+        }
+      }
+      draw();
+    }
+
+    function updateHUD() {
+      const def = LEVELS[currentLevel];
+      document.getElementById('hud-level').innerText = currentLevel + 1;
+      document.getElementById('hud-words').innerText = `${foundWords.length}/${def.targets.length}`;
+      document.getElementById('hud-score').innerText = score;
     }
 
     function getPointerPos(e) {
@@ -146,9 +283,11 @@
 
       for (let i = 0; i < dialLetterNodes.length; i++) {
         const node = dialLetterNodes[i];
-        if (Math.hypot(pos.x - node.x, pos.y - node.y) < node.r) {
+        if (Math.hypot(pos.x - node.x, pos.y - node.y) < node.r + 6) {
           selectedNodes.push(i);
-          beep(400, 'sine', 0.08);
+          if (typeof MotuAudio !== 'undefined') {
+            MotuAudio.playTone(392, 'triangle', 0.08);
+          }
           break;
         }
       }
@@ -163,9 +302,11 @@
       for (let i = 0; i < dialLetterNodes.length; i++) {
         if (!selectedNodes.includes(i)) {
           const node = dialLetterNodes[i];
-          if (Math.hypot(pos.x - node.x, pos.y - node.y) < node.r) {
+          if (Math.hypot(pos.x - node.x, pos.y - node.y) < node.r + 6) {
             selectedNodes.push(i);
-            beep(450 + selectedNodes.length * 50, 'sine', 0.08);
+            if (typeof MotuAudio !== 'undefined') {
+              MotuAudio.playTone(392 + selectedNodes.length * 55, 'triangle', 0.08);
+            }
             break;
           }
         }
@@ -180,24 +321,27 @@
 
         if (def.targets.includes(word) && !foundWords.includes(word)) {
           foundWords.push(word);
-          score += word.length * 50;
-          document.getElementById('hud-score').innerText = score;
-          document.getElementById('hud-words').innerText = `${foundWords.length}/${def.targets.length}`;
-          beep(659, 'triangle', 0.15);
+          score += word.length * 60;
+          updateHUD();
+
+          if (typeof MotuAudio !== 'undefined') {
+            MotuAudio.playSuccess();
+          }
 
           if (foundWords.length === def.targets.length) {
             // Level cleared!
             state = 'win';
-            beep(523, 'sine', 0.1);
-            setTimeout(() => beep(659, 'sine', 0.1), 100);
-            setTimeout(() => beep(784, 'sine', 0.2), 200);
+            document.getElementById('win-words-count').innerText = def.targets.length;
+            document.getElementById('win-score').innerText = score;
             document.getElementById('win-overlay').classList.remove('hidden');
             if (typeof MotuPlay !== 'undefined') {
               MotuPlay.submitScore(score);
             }
           }
         } else {
-          beep(140, 'sawtooth', 0.1);
+          if (typeof MotuAudio !== 'undefined') {
+            MotuAudio.playTone(160, 'sawtooth', 0.12);
+          }
         }
       }
 
@@ -210,60 +354,124 @@
     window.addEventListener('mousemove', onPointerMove);
     window.addEventListener('mouseup', onPointerUp);
 
-    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onPointerDown(e); });
-    window.addEventListener('touchmove', onPointerMove);
-    window.addEventListener('touchend', onPointerUp);
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onPointerDown(e); }, { passive: false });
+    window.addEventListener('touchmove', onPointerMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp, { passive: false });
 
     document.getElementById('btn-start').addEventListener('click', initGame);
     document.getElementById('btn-next').addEventListener('click', () => loadLevel(currentLevel + 1));
+    document.getElementById('btn-shuffle').addEventListener('click', shuffleDial);
+    document.getElementById('btn-hint').addEventListener('click', giveHint);
 
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Jungle Background
-      ctx.fillStyle = '#064E3B';
-      ctx.fillRect(0, 0, 480, 720);
+      // 1. Lush Savannah Canopy Background
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      bgGrad.addColorStop(0, '#04241C');
+      bgGrad.addColorStop(0.5, '#063B2E');
+      bgGrad.addColorStop(1, '#021812');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Draw Crossword Target Words at Top
+      // Subtle tropical leaf silhouettes
+      ctx.fillStyle = 'rgba(6, 78, 59, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(30, 80, 70, 35, Math.PI / 4, 0, Math.PI * 2);
+      ctx.ellipse(450, 100, 80, 40, -Math.PI / 3, 0, Math.PI * 2);
+      ctx.ellipse(20, 680, 90, 45, -Math.PI / 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. Crossword Word Slots at Top
       const def = LEVELS[currentLevel];
-      const startY = 80;
-      for (let i = 0; i < def.targets.length; i++) {
+      const startY = 70;
+      const maxRows = def.targets.length;
+      const cellW = 34;
+
+      for (let i = 0; i < maxRows; i++) {
         const target = def.targets[i];
         const isFound = foundWords.includes(target);
-        const cellW = 34;
-        const totalW = target.length * cellW;
+        const totalW = target.length * (cellW + 4);
         const startX = (canvas.width - totalW) / 2;
-        const y = startY + i * 46;
+        const y = startY + i * 44;
 
         for (let j = 0; j < target.length; j++) {
-          ctx.fillStyle = isFound ? '#10B981' : '#047857';
+          const tileX = startX + j * (cellW + 4);
+          const tileY = y;
+          const hintRevealed = revealedHints[target] && revealedHints[target].has(j);
+
+          // Tile Drop Shadow
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
           ctx.beginPath();
-          ctx.roundRect(startX + j * cellW + 2, y + 2, cellW - 4, cellW - 4, 6);
+          ctx.roundRect(tileX + 2, tileY + 3, cellW, cellW, 6);
           ctx.fill();
 
+          // Tile Background
           if (isFound) {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = 'bold 18px sans-serif';
+            const tileGrad = ctx.createLinearGradient(tileX, tileY, tileX, tileY + cellW);
+            tileGrad.addColorStop(0, '#34D399');
+            tileGrad.addColorStop(1, '#059669');
+            ctx.fillStyle = tileGrad;
+          } else {
+            ctx.fillStyle = '#064E3B';
+          }
+          ctx.beginPath();
+          ctx.roundRect(tileX, tileY, cellW, cellW, 6);
+          ctx.fill();
+
+          // Tile Border
+          ctx.strokeStyle = isFound ? '#6EE7B7' : 'rgba(52, 211, 153, 0.3)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Letter display
+          if (isFound || hintRevealed) {
+            ctx.fillStyle = isFound ? '#04241C' : '#FCD34D';
+            ctx.font = '800 17px -apple-system, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(target[j], startX + j * cellW + cellW/2, y + cellW/2);
+            ctx.fillText(target[j], tileX + cellW / 2, tileY + cellW / 2 + 1);
           }
         }
       }
 
-      // Draw Letter Dial Base
-      ctx.fillStyle = '#047857';
+      // 3. Wooden Compass Letter Dial Base
+      // Dial drop shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.arc(DIAL_CENTER.x, DIAL_CENTER.y + 6, DIAL_CENTER.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Carved Wooden Platter
+      const dialGrad = ctx.createRadialGradient(
+        DIAL_CENTER.x - 20, DIAL_CENTER.y - 20, 10,
+        DIAL_CENTER.x, DIAL_CENTER.y, DIAL_CENTER.r
+      );
+      dialGrad.addColorStop(0, '#064E3B');
+      dialGrad.addColorStop(0.7, '#043A2C');
+      dialGrad.addColorStop(1, '#02241A');
+      ctx.fillStyle = dialGrad;
       ctx.beginPath();
       ctx.arc(DIAL_CENTER.x, DIAL_CENTER.y, DIAL_CENTER.r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#34D399';
-      ctx.lineWidth = 4;
+
+      // Brass Inlaid Outer Ring
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 5;
       ctx.stroke();
 
-      // Draw Selected Letter Connection Path
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(DIAL_CENTER.x, DIAL_CENTER.y, DIAL_CENTER.r - 8, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 4. Trace Connection Line Between Selected Letters
       if (selectedNodes.length > 0) {
-        ctx.strokeStyle = '#FACC15';
+        ctx.strokeStyle = '#FBBF24';
         ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
         ctx.beginPath();
         for (let i = 0; i < selectedNodes.length; i++) {
           const node = dialLetterNodes[selectedNodes[i]];
@@ -273,42 +481,69 @@
         if (pointerPos) ctx.lineTo(pointerPos.x, pointerPos.y);
         ctx.stroke();
 
-        // Currently formed word preview above dial
+        // Inner glowing core
+        ctx.strokeStyle = '#FFF';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Formed word badge preview above dial
         const currentWord = selectedNodes.map(idx => dialLetterNodes[idx].letter).join('');
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 24px sans-serif';
+        ctx.fillStyle = 'rgba(6, 78, 59, 0.9)';
+        ctx.beginPath();
+        const badgeW = currentWord.length * 20 + 36;
+        ctx.roundRect(DIAL_CENTER.x - badgeW / 2, DIAL_CENTER.y - DIAL_CENTER.r - 34, badgeW, 28, 14);
+        ctx.fill();
+        ctx.strokeStyle = '#FBBF24';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFF';
+        ctx.font = '800 16px -apple-system, sans-serif';
         ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
         ctx.fillText(currentWord, DIAL_CENTER.x, DIAL_CENTER.y - DIAL_CENTER.r - 20);
       }
 
-      // Draw Dial Letter Nodes
+      // 5. Letter Tokens on Dial
       for (let i = 0; i < dialLetterNodes.length; i++) {
         const node = dialLetterNodes[i];
         const isSelected = selectedNodes.includes(i);
 
-        ctx.fillStyle = isSelected ? '#FACC15' : '#065F46';
+        // Token shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.arc(node.x, node.y + 3, node.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Token Body
+        if (isSelected) {
+          const selGrad = ctx.createRadialGradient(node.x - 4, node.y - 4, 2, node.x, node.y, node.r);
+          selGrad.addColorStop(0, '#FDE68A');
+          selGrad.addColorStop(1, '#F59E0B');
+          ctx.fillStyle = selGrad;
+        } else {
+          const tokGrad = ctx.createRadialGradient(node.x - 4, node.y - 4, 2, node.x, node.y, node.r);
+          tokGrad.addColorStop(0, '#0F766E');
+          tokGrad.addColorStop(1, '#115E59');
+          ctx.fillStyle = tokGrad;
+        }
         ctx.beginPath();
         ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = '#A7F3D0';
-        ctx.lineWidth = 2;
+        // Token Border
+        ctx.strokeStyle = isSelected ? '#FBBF24' : '#2DD4BF';
+        ctx.lineWidth = 2.5;
         ctx.stroke();
 
-        ctx.fillStyle = isSelected ? '#0F172A' : '#FFFFFF';
-        ctx.font = 'bold 22px sans-serif';
+        // Letter Typography
+        ctx.fillStyle = isSelected ? '#1E293B' : '#F8FAFC';
+        ctx.font = '800 20px -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(node.letter, node.x, node.y + 2);
+        ctx.fillText(node.letter, node.x, node.y + 1);
       }
     }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      if (typeof MotuPlay !== 'undefined') {
-        MotuPlay.init({ gameId: 'word-safari' }).then(() => MotuPlay.gameReady());
-      }
-      draw();
-    });
   </script>
 </body>
 </html>

@@ -1,0 +1,249 @@
+/* MotuPlay Universal Game Shell v2.0 Minimal UI Styles */
+:root {
+  --mp-bg: #090d16;
+  --mp-surface: rgba(15, 23, 42, 0.92);
+  --mp-border: rgba(255, 255, 255, 0.14);
+  --mp-accent: #00f5ff;
+  --mp-accent-glow: rgba(0, 245, 255, 0.35);
+  --mp-gold: #fbbf24;
+  --mp-text: #f8fafc;
+  --mp-muted: #94a3b8;
+  --mp-safe-top: env(safe-area-inset-top, 12px);
+  --mp-safe-bottom: env(safe-area-inset-bottom, 12px);
+  --mp-safe-left: env(safe-area-inset-left, 12px);
+  --mp-safe-right: env(safe-area-inset-right, 12px);
+}
+
+.mp-shell-hud {
+  position: fixed;
+  top: var(--mp-safe-top);
+  right: var(--mp-safe-right);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mp-btn-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--mp-surface);
+  border: 1px solid var(--mp-border);
+  color: var(--mp-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+  padding: 0;
+  outline: none;
+}
+
+.mp-btn-icon:hover {
+  border-color: var(--mp-accent);
+  transform: scale(1.05);
+}
+
+.mp-btn-icon:active {
+  transform: scale(0.95);
+}
+
+.mp-btn-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+/* Modals */
+.mp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(5, 8, 16, 0.82);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.mp-modal-backdrop.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mp-modal-card {
+  width: min(90vw, 380px);
+  background: #0f172a;
+  border: 1px solid var(--mp-border);
+  border-radius: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 245, 255, 0.15);
+  padding: 24px;
+  color: var(--mp-text);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: mpCardPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes mpCardPop {
+  from { transform: scale(0.92); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.mp-modal-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--mp-text);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mp-modal-title span {
+  color: var(--mp-accent);
+}
+
+.mp-modal-close {
+  background: none;
+  border: none;
+  color: var(--mp-muted);
+  font-size: 22px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 4px;
+}
+
+.mp-modal-close:hover {
+  color: #fff;
+}
+
+.mp-setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mp-setting-row span {
+  color: var(--mp-muted);
+}
+
+.mp-slider {
+  flex: 1;
+  max-width: 160px;
+  accent-color: var(--mp-accent);
+  cursor: pointer;
+}
+
+.mp-segmented {
+  display: flex;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.mp-segmented-btn {
+  background: transparent;
+  border: none;
+  color: var(--mp-muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.mp-segmented-btn.is-active {
+  background: var(--mp-accent);
+  color: #041016;
+}
+
+.mp-btn-action {
+  background: linear-gradient(135deg, #00f5ff, #0099ff);
+  color: #041016;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 245, 255, 0.3);
+  transition: transform 0.1s ease;
+  text-align: center;
+  text-decoration: none;
+}
+
+.mp-btn-action:hover {
+  transform: translateY(-1px);
+}
+
+.mp-btn-action:active {
+  transform: translateY(1px);
+}
+
+.mp-btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--mp-text);
+  border: 1px solid var(--mp-border);
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+
+.mp-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Interactive Tutorial Toast */
+.mp-tutorial-toast {
+  position: fixed;
+  bottom: calc(var(--mp-safe-bottom) + 80px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9998;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid var(--mp-accent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 20px var(--mp-accent-glow);
+  padding: 10px 20px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  animation: mpBounce 1.4s ease-in-out infinite;
+}
+
+@keyframes mpBounce {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-6px); }
+}
+
+.mp-tutorial-toast svg {
+  width: 18px;
+  height: 18px;
+  fill: var(--mp-accent);
+}

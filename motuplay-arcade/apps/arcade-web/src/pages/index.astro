@@ -9,33 +9,159 @@ import { lookFor } from '../lib/look';
 const featured = GAME_REGISTRY.find((g) => g.slug === 'tiny-wheels') || GAME_REGISTRY[0];
 const look = lookFor(featured.slug);
 const featuredFind = `${featured.title} ${featured.category} ${featured.tags.join(' ')} ${featured.tagline}`.toLowerCase();
+
+// Popular games
+const popularSlugs = ['tiny-wheels', 'boda-rush', 'highway-rush', 'penalty-kings', 'street-food-tycoon'];
+const popularGames = popularSlugs
+  .map((s) => GAME_REGISTRY.find((g) => g.slug === s))
+  .filter((g): g is typeof GAME_REGISTRY[0] => !!g);
+
+// New games sorted by releaseDate
+const newGames = [...GAME_REGISTRY]
+  .sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime())
+  .slice(0, 5);
 ---
 
-<Layout title="Games">
+<Layout title="Play Free Games Online">
   <Navbar />
 
   <main id="content" class="floor">
-    <a class="hero-screen" href={`/games/${featured.slug}`} style={`--a:${look.a};--b:${look.b}`} aria-label={`Play ${featured.title}`} data-find={featuredFind}>
+    <!-- Featured Hero Banner -->
+    <a
+      class="hero-screen"
+      href={`/games/${featured.slug}`}
+      style={`--a:${look.a};--b:${look.b}`}
+      aria-label={`Play ${featured.title}`}
+      data-find={featuredFind}
+    >
       <div class="hero-copy">
+        <span class="hero-badge">Featured Game</span>
         <h1>{featured.title}</h1>
         <p class="hero-tag">{featured.tagline}</p>
         <span class="btn-play">Play</span>
       </div>
-      <div class="hero-monitor" aria-hidden="true">
-        <div class="hero-road"></div>
-        <span class="rider">{look.mark}</span>
+      <div class="hero-visual" aria-hidden="true">
+        <img
+          src={`/images/games/${featured.slug}-cover.webp`}
+          alt=""
+          class="hero-cover-img"
+          width="1200"
+          height="675"
+          loading="eager"
+          decoding="async"
+        />
+        <div class="hero-visual-fade"></div>
       </div>
     </a>
 
-    <section class="shelf" aria-label="Games">
+    <!-- Continue Playing Shelf (Client-side dynamic) -->
+    <section id="continue-shelf" class="shelf" aria-label="Continue Playing" hidden>
+      <div class="shelf-header">
+        <h2 class="shelf-title">Continue Playing</h2>
+      </div>
+      <div id="continue-grid" class="shelf-grid"></div>
+    </section>
+
+    <!-- Popular Games Shelf -->
+    <section class="shelf" aria-label="Popular Games">
+      <div class="shelf-header">
+        <h2 class="shelf-title">Popular</h2>
+      </div>
       <div class="shelf-grid">
+        {popularGames.map((game) => (
+          <GameCard game={game} badge="Popular" />
+        ))}
+      </div>
+    </section>
+
+    <!-- New Games Shelf -->
+    <section class="shelf" aria-label="New Games">
+      <div class="shelf-header">
+        <h2 class="shelf-title">New Releases</h2>
+      </div>
+      <div class="shelf-grid">
+        {newGames.map((game) => (
+          <GameCard game={game} badge="New" />
+        ))}
+      </div>
+    </section>
+
+    <!-- Complete Library Shelf -->
+    <section class="shelf" aria-label="Game Library">
+      <div class="shelf-header">
+        <h2 class="shelf-title">All Games</h2>
+      </div>
+      <div class="shelf-grid" id="main-library-grid">
         {GAME_REGISTRY.map((game) => (
           <GameCard game={game} />
         ))}
       </div>
-      <p class="empty" data-empty hidden>No matches</p>
+      <p class="empty" data-empty hidden>No games match your search.</p>
     </section>
   </main>
 
   <Footer />
+
+  <script is:inline define:vars={{ allGames: GAME_REGISTRY }}>
+    // Continue Playing hydration
+    try {
+      const recentSlugs = JSON.parse(localStorage.getItem('MotuPlay_recent_games') || '[]');
+      const shelf = document.getElementById('continue-shelf');
+      const grid = document.getElementById('continue-grid');
+      if (shelf && grid && recentSlugs.length > 0) {
+        const recentGames = recentSlugs
+          .map((slug) => allGames.find((g) => g.slug === slug))
+          .filter(Boolean)
+          .slice(0, 5);
+
+        if (recentGames.length > 0) {
+          shelf.hidden = false;
+          grid.innerHTML = recentGames
+            .map(
+              (game) => `
+              <a href="/games/${game.slug}" class="cabinet" aria-label="Resume ${game.title}">
+                <div class="screen">
+                  <img src="/images/games/${game.slug}-thumb.webp" alt="${game.title}" class="cabinet-art" width="600" height="338" loading="lazy" />
+                  <div class="screen-shade"></div>
+                  <span class="card-status-badge">Resume</span>
+                  <div class="play-pip">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px;fill:currentColor;"><path d="M8 5v14l11-7z"/></svg>
+                    <span>Play</span>
+                  </div>
+                </div>
+                <div class="plaque">
+                  <p class="game-name">${game.title}</p>
+                  <span class="game-cat">${game.category}</span>
+                </div>
+              </a>
+            `
+            )
+            .join('');
+        }
+      }
+    } catch (e) {}
+
+    // Instant Search filtering
+    const searchInput = document.getElementById('q');
+    const emptyMsg = document.querySelector('[data-empty]');
+    const cards = document.querySelectorAll('.cabinet[data-find]');
+
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        const term = e.target.value.trim().toLowerCase();
+        let matchCount = 0;
+
+        cards.forEach((card) => {
+          const find = card.getAttribute('data-find') || '';
+          const match = !term || find.includes(term);
+          card.hidden = !match;
+          if (match) matchCount++;
+        });
+
+        if (emptyMsg) {
+          emptyMsg.hidden = matchCount > 0;
+        }
+      });
+    }
+  </script>
 </Layout>

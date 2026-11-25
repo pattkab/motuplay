@@ -2,28 +2,31 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boda Rush: City Rider — MotuPlay Arcade</title>
   <meta name="motuplay:game-id" content="boda-rush">
+  <link rel="stylesheet" href="/sdk/motuplay-shell.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #0B1020; font-family: 'Segoe UI', system-ui, sans-serif; color: #FFF; }
-    #canvas-container { width: 100%; height: 100%; position: relative; display: flex; align-items: center; justify-content: center; background: #080C18; }
-    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 9/16; background: #1a202c; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
-    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #080c18; font-family: 'Outfit', system-ui, sans-serif; color: #fff; }
+    #canvas-container { width: 100%; height: 100%; position: relative; display: flex; align-items: center; justify-content: center; background: #050811; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; max-width: 540px; max-height: 960px; aspect-ratio: 9/16; background: #0f172a; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.8); }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; max-width: 540px; margin: auto; }
     .interactive { pointer-events: auto; }
-    .overlay { position: absolute; inset: 0; background: rgba(11, 16, 32, 0.88); backdrop-filter: blur(6px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px; text-align: center; z-index: 20; }
+    .overlay { position: absolute; inset: 0; background: rgba(8, 12, 24, 0.90); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; z-index: 20; }
     .hidden { display: none !important; }
-    h1 { font-size: 32px; font-weight: 900; color: #FFD700; text-shadow: 0 4px 12px rgba(255,215,0,0.4); text-transform: uppercase; }
-    p { font-size: 14px; color: #94A3B8; max-width: 320px; line-height: 1.4; }
-    .btn { background: linear-gradient(135deg, #10B981, #059669); color: white; border: none; padding: 14px 32px; font-size: 18px; font-weight: 800; border-radius: 30px; cursor: pointer; box-shadow: 0 6px 20px rgba(16,185,129,0.4); transition: transform 0.1s; }
-    .btn:active { transform: scale(0.95); }
-    .btn-secondary { background: #1E293B; border: 1px solid #334155; padding: 10px 20px; font-size: 14px; border-radius: 20px; box-shadow: none; }
-    .hud { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; z-index: 10; }
-    .pill { background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255,255,255,0.1); padding: 6px 14px; border-radius: 20px; font-weight: bold; font-size: 14px; display: flex; align-items: center; gap: 6px; }
-    .controls { padding: 16px; display: flex; justify-content: space-between; align-items: flex-end; z-index: 10; }
-    .ctrl-btn { width: 68px; height: 68px; border-radius: 50%; background: rgba(30, 41, 59, 0.85); border: 2px solid rgba(255,255,255,0.2); color: white; font-size: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    .ctrl-btn:active { background: rgba(59, 130, 246, 0.8); border-color: #3B82F6; }
+    h1 { font-family: 'Orbitron', system-ui, sans-serif; font-size: 32px; font-weight: 900; color: #38bdf8; text-transform: uppercase; letter-spacing: 1px; }
+    p { font-size: 14px; color: #94a3b8; max-width: 320px; line-height: 1.4; }
+    .btn { background: linear-gradient(135deg, #00f5ff, #0284c7); color: #041016; border: none; padding: 14px 34px; font-size: 17px; font-weight: 800; border-radius: 999px; cursor: pointer; box-shadow: 0 6px 20px rgba(0,245,255,0.35); text-transform: uppercase; letter-spacing: 0.05em; transition: transform 0.1s; }
+    .btn:active { transform: scale(0.96); }
+    .btn-secondary { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); padding: 10px 20px; font-size: 14px; font-weight: 700; border-radius: 999px; color: #fff; cursor: pointer; }
+    .hud { padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; z-index: 10; safe-area-inset-top: 14px; }
+    .pill { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .pill b { color: #38bdf8; }
+    .controls { padding: 20px 18px; display: flex; justify-content: space-between; align-items: flex-end; z-index: 10; safe-area-inset-bottom: 20px; }
+    .ctrl-group { display: flex; gap: 12px; }
+    .ctrl-btn { width: 68px; height: 68px; border-radius: 50%; background: rgba(15, 23, 42, 0.85); border: 2px solid rgba(255,255,255,0.25); color: white; font-size: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
+    .ctrl-btn:active { background: rgba(56, 189, 248, 0.4); border-color: #38bdf8; transform: scale(0.94); }
   </style>
 </head>
 <body>
@@ -32,18 +35,18 @@
 
     <div class="ui-layer">
       <div class="hud interactive">
-        <div class="pill">🛵 <span id="hud-score">0</span> pts</div>
-        <div class="pill">📦 <span id="hud-deliveries">0</span>/5</div>
-        <div class="pill">⏱️ <span id="hud-timer">60</span>s</div>
+        <div class="pill">Score: <b id="hud-score">0</b></div>
+        <div class="pill">Delivered: <b id="hud-deliveries">0</b>/5</div>
+        <div class="pill">Time: <b id="hud-timer">60</b>s</div>
       </div>
       <div class="controls interactive">
-        <div style="display:flex; gap:12px;">
-          <button class="ctrl-btn" id="btn-left">◀</button>
-          <button class="ctrl-btn" id="btn-right">▶</button>
+        <div class="ctrl-group">
+          <button class="ctrl-btn" id="btn-left" aria-label="Steer Left">◀</button>
+          <button class="ctrl-btn" id="btn-right" aria-label="Steer Right">▶</button>
         </div>
-        <div style="display:flex; gap:12px;">
-          <button class="ctrl-btn" id="btn-horn" style="font-size:20px;">📢</button>
-          <button class="ctrl-btn" id="btn-boost" style="background:#F59E0B; border-color:#FDE68A;">⚡</button>
+        <div class="ctrl-group">
+          <button class="ctrl-btn" id="btn-horn" style="font-size:16px; font-weight:800;" aria-label="Honk Horn">HORN</button>
+          <button class="ctrl-btn" id="btn-boost" style="background:#f59e0b; border-color:#fde68a; color:#041016; font-size:16px; font-weight:900;" aria-label="Turbo Boost">BOOST</button>
         </div>
       </div>
     </div>
@@ -51,141 +54,176 @@
     <!-- Start Overlay -->
     <div id="start-overlay" class="overlay interactive">
       <h1>Boda Rush</h1>
-      <p>Deliver packages across the bustling city! Weave through traffic, pick up cargo, and reach the delivery zone before time runs out.</p>
-      <div style="font-size: 13px; color: #38BDF8; margin: 4px 0;">Use ◀ / ▶ Keys or On-Screen Arrows. Space for Boost!</div>
-      <button class="btn" id="btn-start">START DELIVERIES</button>
+      <p>Deliver express parcels across Kampala! Weave safely through commuter minibuses and deliver on schedule.</p>
+      <button class="btn" id="btn-start">Start Shift</button>
     </div>
 
     <!-- Game Over Overlay -->
     <div id="game-over-overlay" class="overlay interactive hidden">
-      <h1 id="game-over-title">Shift Complete!</h1>
-      <p id="game-over-desc">You delivered 0 packages and earned 0 points.</p>
-      <div class="pill" style="font-size: 18px; color: #FFD700;">Best: <span id="best-score">0</span></div>
-      <button class="btn" id="btn-restart">PLAY AGAIN</button>
+      <h1 id="game-over-title">Shift Complete</h1>
+      <p id="game-over-desc">You completed deliveries and earned points.</p>
+      <div class="pill" style="font-size: 16px;">Best Score: <b id="best-score">0</b></div>
+      <button class="btn" id="btn-restart">Play Again</button>
     </div>
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-audio.js"></script>
+  <script src="/sdk/motuplay-shell.js"></script>
+  <script src="/sdk/motuplay-fx.js"></script>
   <script>
-    // Web Audio Synthesizer
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-    function playBeep(freq, type = 'sine', duration = 0.15) {
-      if (!audioCtx) audioCtx = new AudioCtx();
-      try {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch(e){}
-    }
-
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
-    // Game state
     let state = 'menu';
     let score = 0;
     let deliveries = 0;
+    let targetDeliveries = 5;
     let timeLeft = 60;
-    let speed = 7;
+    let speed = 8;
+    let maxSpeed = 16;
     let roadOffset = 0;
-    let playerLane = 1; // 0, 1, 2
-    let targetX = 225;
+    let playerLane = 1; // 0: left, 1: center, 2: right
     let playerX = 225;
+    let targetX = 225;
+    let playerLean = 0; // -1 to 1 for realistic cornering
     let isBoosting = false;
     let boostFuel = 100;
+    let engineSound = null;
     let traffic = [];
     let items = [];
+    let potholes = [];
+    let scenery = [];
     let lastTime = performance.now();
     let bestScore = parseInt(localStorage.getItem('motuplay_boda_best') || '0', 10);
 
-    const lanePositions = [110, 225, 340];
+    const lanePositions = [115, 225, 335];
+
+    // Initialize scenery objects (Kampala roadside shops, palms, kiosks)
+    function initScenery() {
+      scenery = [];
+      for (let i = 0; i < 8; i++) {
+        scenery.push({
+          y: i * 110,
+          side: i % 2 === 0 ? 'left' : 'right',
+          type: i % 3 === 0 ? 'duka' : (i % 3 === 1 ? 'palm' : 'billboard'),
+          color: ['#0284c7', '#ea580c', '#16a34a', '#d97706'][i % 4]
+        });
+      }
+    }
 
     function spawnTraffic() {
       const lane = Math.floor(Math.random() * 3);
       const types = [
-        { name: 'matatu', color: '#EAB308', width: 60, height: 110, speed: 3 },
-        { name: 'car', color: '#3B82F6', width: 50, height: 90, speed: 4 },
-        { name: 'truck', color: '#EF4444', width: 64, height: 130, speed: 2.5 }
+        { name: 'matatu', color: '#fef08a', stripe: '#0284c7', width: 62, height: 115, speed: 4.5 },
+        { name: 'car', color: '#38bdf8', stripe: '#0f172a', width: 52, height: 92, speed: 5.5 },
+        { name: 'truck', color: '#ea580c', stripe: '#94a3b8', width: 66, height: 135, speed: 3.5 }
       ];
       const type = types[Math.floor(Math.random() * types.length)];
       traffic.push({
         lane,
         x: lanePositions[lane],
-        y: -150,
+        y: -140,
         ...type
       });
     }
 
-    function spawnItem() {
+    function spawnItemOrPothole() {
       const lane = Math.floor(Math.random() * 3);
-      const isPackage = Math.random() < 0.4;
-      items.push({
-        lane,
-        x: lanePositions[lane],
-        y: -50,
-        type: isPackage ? 'package' : 'coin',
-        radius: 16
-      });
+      if (Math.random() < 0.3) {
+        // Pothole hazard
+        potholes.push({
+          lane,
+          x: lanePositions[lane],
+          y: -50,
+          w: 42,
+          h: 22
+        });
+      } else {
+        // Delivery Parcel or Coin
+        const isPackage = Math.random() < 0.45;
+        items.push({
+          lane,
+          x: lanePositions[lane],
+          y: -50,
+          type: isPackage ? 'package' : 'coin'
+        });
+      }
     }
 
     function initGame() {
       score = 0;
       deliveries = 0;
       timeLeft = 60;
-      speed = 7;
+      speed = 8;
       playerLane = 1;
       playerX = lanePositions[1];
       targetX = playerX;
+      playerLean = 0;
       traffic = [];
       items = [];
+      potholes = [];
+      initScenery();
       state = 'playing';
+
       document.getElementById('start-overlay').classList.add('hidden');
       document.getElementById('game-over-overlay').classList.add('hidden');
+      document.getElementById('hud-score').innerText = score;
+      document.getElementById('hud-deliveries').innerText = `${deliveries}/${targetDeliveries}`;
+      document.getElementById('hud-timer').innerText = timeLeft;
+
+      if (window.MotuAudio) {
+        MotuAudio.ensureContext();
+        MotuAudio.startBGM('driving');
+        if (!engineSound) engineSound = MotuAudio.createEngine(85);
+      }
+
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.showTutorial('steer', '← → Steer between traffic', 4000);
+      }
+
       if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
     }
 
     function gameOver(reason) {
       state = 'gameover';
+      if (engineSound) engineSound.stop();
+      if (window.MotuAudio) MotuAudio.stopBGM();
+
       if (score > bestScore) {
         bestScore = score;
         localStorage.setItem('motuplay_boda_best', bestScore);
       }
       document.getElementById('best-score').innerText = bestScore;
-      document.getElementById('game-over-title').innerText = reason === 'crash' ? 'Crash!' : 'Shift Completed!';
-      document.getElementById('game-over-desc').innerText = `You completed ${deliveries} deliveries and scored ${score} pts.`;
+      document.getElementById('game-over-title').innerText = reason === 'crash' ? 'Accident!' : (deliveries >= targetDeliveries ? 'Deliveries Complete!' : 'Shift Complete');
+      document.getElementById('game-over-desc').innerText = `Completed ${deliveries} deliveries with ${score} points.`;
       document.getElementById('game-over-overlay').classList.remove('hidden');
+
       if (typeof MotuPlay !== 'undefined') {
         MotuPlay.submitScore(score);
-        MotuPlay.gameOver({ score, deliveries });
+        MotuPlay.gameOver({ score, deliveries, success: deliveries >= targetDeliveries });
       }
     }
 
-    // Input handlers
     function moveLeft() {
       if (playerLane > 0) {
         playerLane--;
         targetX = lanePositions[playerLane];
-        playBeep(320, 'sine', 0.08);
+        playerLean = -0.35;
+        if (window.MotuAudio) MotuAudio.playClick();
       }
     }
     function moveRight() {
       if (playerLane < 2) {
         playerLane++;
         targetX = lanePositions[playerLane];
-        playBeep(380, 'sine', 0.08);
+        playerLean = 0.35;
+        if (window.MotuAudio) MotuAudio.playClick();
       }
     }
     function honk() {
-      playBeep(440, 'sawtooth', 0.2);
-      playBeep(554, 'sawtooth', 0.2);
+      if (window.MotuAudio) MotuAudio.playHorn();
+      if (window.MPFX) MPFX.floatText(playerX, 600, 'PEEP!', { color: '#f59e0b', size: 16 });
     }
 
     window.addEventListener('keydown', (e) => {
@@ -203,18 +241,12 @@
     document.getElementById('btn-right').addEventListener('click', moveRight);
     document.getElementById('btn-horn').addEventListener('click', honk);
     const boostBtn = document.getElementById('btn-boost');
-    boostBtn.addEventListener('mousedown', () => isBoosting = true);
-    boostBtn.addEventListener('mouseup', () => isBoosting = false);
-    boostBtn.addEventListener('touchstart', (e) => { e.preventDefault(); isBoosting = true; });
-    boostBtn.addEventListener('touchend', (e) => { e.preventDefault(); isBoosting = false; });
+    boostBtn.addEventListener('pointerdown', () => isBoosting = true);
+    window.addEventListener('pointerup', () => isBoosting = false);
 
-    document.getElementById('btn-start').addEventListener('click', () => {
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-      initGame();
-    });
+    document.getElementById('btn-start').addEventListener('click', initGame);
     document.getElementById('btn-restart').addEventListener('click', initGame);
 
-    // Main Game Loop
     let lastTrafficSpawn = 0;
     let lastItemSpawn = 0;
     let timerAccumulator = 0;
@@ -222,48 +254,73 @@
     function update(dt) {
       if (state !== 'playing') return;
 
-      // Timer countdown
+      // Countdown
       timerAccumulator += dt;
       if (timerAccumulator >= 1) {
         timeLeft--;
         timerAccumulator = 0;
         document.getElementById('hud-timer').innerText = timeLeft;
         if (timeLeft <= 0) {
-          gameOver('time');
+          gameOver(deliveries >= targetDeliveries ? 'success' : 'timeout');
           return;
         }
       }
 
-      // Speed & Boost
-      const currentSpeed = isBoosting ? speed * 1.5 : speed;
+      // Speed & Audio
+      const currentSpeed = isBoosting ? speed * 1.55 : speed;
       roadOffset = (roadOffset + currentSpeed * 60 * dt) % 60;
 
-      // Smooth lane transition
-      playerX += (targetX - playerX) * 15 * dt;
+      if (engineSound) {
+        engineSound.update(currentSpeed / maxSpeed, isBoosting);
+      }
 
-      // Spawn traffic
+      // Smooth steering & natural motorcycle leaning
+      playerX += (targetX - playerX) * 12 * dt;
+      playerLean += (0 - playerLean) * 6 * dt;
+
+      // Scenery scroll
+      scenery.forEach(s => {
+        s.y += currentSpeed * 50 * dt;
+        if (s.y > 850) s.y -= 880;
+      });
+
+      // Spawning
       lastTrafficSpawn += dt;
-      if (lastTrafficSpawn > (isBoosting ? 1.0 : 1.6)) {
+      if (lastTrafficSpawn > (isBoosting ? 0.9 : 1.5)) {
         spawnTraffic();
         lastTrafficSpawn = 0;
       }
 
-      // Spawn items
       lastItemSpawn += dt;
       if (lastItemSpawn > 1.2) {
-        spawnItem();
+        spawnItemOrPothole();
         lastItemSpawn = 0;
       }
 
-      // Update traffic
+      // Potholes
+      for (let i = potholes.length - 1; i >= 0; i--) {
+        const p = potholes[i];
+        p.y += currentSpeed * 60 * dt;
+        if (Math.abs(playerX - p.x) < 24 && Math.abs(660 - p.y) < 20) {
+          if (window.MotuAudio) MotuAudio.playImpact(0.8);
+          if (window.MPFX) MPFX.shake(8, 0.25);
+          score = Math.max(0, score - 15);
+          potholes.splice(i, 1);
+          continue;
+        }
+        if (p.y > 850) potholes.splice(i, 1);
+      }
+
+      // Traffic
       for (let i = traffic.length - 1; i >= 0; i--) {
         const v = traffic[i];
         v.y += (currentSpeed - v.speed) * 60 * dt;
 
-        // Collision with player
-        const pY = 650;
-        if (Math.abs(playerX - v.x) < (v.width / 2 + 20) && Math.abs(pY - v.y) < (v.height / 2 + 35)) {
-          playBeep(120, 'sawtooth', 0.3);
+        // Collision check
+        const pY = 660;
+        if (Math.abs(playerX - v.x) < (v.width / 2 + 18) && Math.abs(pY - v.y) < (v.height / 2 + 32)) {
+          if (window.MotuAudio) MotuAudio.playImpact(1.4);
+          if (window.MPFX) MPFX.shake(18, 0.5);
           gameOver('crash');
           return;
         }
@@ -271,22 +328,30 @@
         if (v.y > 850) traffic.splice(i, 1);
       }
 
-      // Update items
+      // Items
       for (let i = items.length - 1; i >= 0; i--) {
         const it = items[i];
         it.y += currentSpeed * 60 * dt;
 
-        // Collect item
-        if (Math.abs(playerX - it.x) < 32 && Math.abs(650 - it.y) < 36) {
+        if (Math.abs(playerX - it.x) < 30 && Math.abs(660 - it.y) < 32) {
           if (it.type === 'package') {
             deliveries++;
             score += 150;
-            timeLeft += 5; // bonus time!
-            playBeep(659, 'triangle', 0.2);
-            document.getElementById('hud-deliveries').innerText = deliveries;
+            timeLeft += 6;
+            if (window.MotuAudio) MotuAudio.playFanfare();
+            if (window.MPFX) {
+              MPFX.floatText(playerX, 620, '+1 Delivery!', { color: '#38bdf8', size: 18 });
+              MPFX.confetti(20);
+            }
+            document.getElementById('hud-deliveries').innerText = `${deliveries}/${targetDeliveries}`;
+
+            if (deliveries >= targetDeliveries) {
+              gameOver('success');
+              return;
+            }
           } else {
             score += 25;
-            playBeep(880, 'sine', 0.1);
+            if (window.MotuAudio) MotuAudio.playCoin();
           }
           document.getElementById('hud-score').innerText = score;
           items.splice(i, 1);
@@ -296,110 +361,185 @@
         if (it.y > 850) items.splice(i, 1);
       }
 
-      // Passive score for riding
-      score += Math.floor(currentSpeed * dt);
+      score += Math.floor(currentSpeed * dt * 2);
       document.getElementById('hud-score').innerText = score;
     }
 
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Draw road
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(40, 0, 370, 800);
+      // Kampala Urban Sidewalks & Road
+      ctx.fillStyle = '#b45309'; // Red Laterite soil shoulder
+      ctx.fillRect(0, 0, 450, 800);
 
-      // Road borders
-      ctx.fillStyle = '#EF4444';
-      ctx.fillRect(30, 0, 10, 800);
-      ctx.fillRect(410, 0, 10, 800);
+      // Asphalt Road
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(50, 0, 350, 800);
 
-      // Lane dividers
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 4;
-      ctx.setLineDash([30, 30]);
+      // Kerb edges
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(45, 0, 5, 800);
+      ctx.fillRect(400, 0, 5, 800);
+
+      // Lane dividers (dashed lines)
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([28, 24]);
       ctx.lineDashOffset = -roadOffset;
-
       ctx.beginPath();
       ctx.moveTo(167, 0); ctx.lineTo(167, 800);
       ctx.moveTo(283, 0); ctx.lineTo(283, 800);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Draw items
-      for (const it of items) {
-        if (it.type === 'package') {
-          ctx.fillStyle = '#D97706';
-          ctx.fillRect(it.x - 14, it.y - 14, 28, 28);
-          ctx.fillStyle = '#FDE68A';
-          ctx.fillRect(it.x - 4, it.y - 14, 8, 28);
-          ctx.fillRect(it.x - 14, it.y - 4, 28, 8);
+      // Roadside Scenery (shops & palm trees)
+      scenery.forEach(s => {
+        const sx = s.side === 'left' ? 16 : 416;
+        if (s.type === 'palm') {
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(sx - 3, s.y, 6, 32);
+          ctx.fillStyle = '#15803d';
+          ctx.beginPath();
+          ctx.arc(sx, s.y, 14, 0, Math.PI * 2);
+          ctx.fill();
         } else {
-          ctx.fillStyle = '#F59E0B';
+          // Roadside Duka / Kiosk
+          ctx.fillStyle = s.color;
+          ctx.fillRect(s.side === 'left' ? 6 : 410, s.y, 34, 30);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(s.side === 'left' ? 10 : 414, s.y + 6, 12, 10);
+        }
+      });
+
+      // Draw Potholes
+      potholes.forEach(p => {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.w / 2, p.h / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+
+      // Draw items (packages & coins)
+      items.forEach(it => {
+        if (it.type === 'package') {
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(it.x - 14, it.y - 14, 28, 28);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(it.x - 3, it.y - 14, 6, 28);
+          ctx.fillRect(it.x - 14, it.y - 3, 28, 6);
+        } else {
+          ctx.fillStyle = '#fbbf24';
           ctx.beginPath();
           ctx.arc(it.x, it.y, 12, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#FFF';
-          ctx.font = 'bold 12px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('$', it.x, it.y + 4);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2;
+          ctx.stroke();
         }
-      }
+      });
 
       // Draw traffic vehicles
-      for (const v of traffic) {
+      traffic.forEach(v => {
+        ctx.save();
+        ctx.translate(v.x, v.y);
+
+        // Vehicle Chassis
         ctx.fillStyle = v.color;
         ctx.beginPath();
-        ctx.roundRect(v.x - v.width/2, v.y - v.height/2, v.width, v.height, 8);
+        ctx.roundRect(-v.width / 2, -v.height / 2, v.width, v.height, 8);
         ctx.fill();
+
+        // Kampala Matatu Blue Checkered Band
+        if (v.name === 'matatu') {
+          ctx.fillStyle = v.stripe;
+          ctx.fillRect(-v.width / 2, -10, v.width, 14);
+        }
 
         // Windshields
-        ctx.fillStyle = '#0F172A';
-        ctx.fillRect(v.x - v.width/2 + 6, v.y - v.height/2 + 10, v.width - 12, 16);
-        ctx.fillRect(v.x - v.width/2 + 6, v.y + v.height/2 - 24, v.width - 12, 14);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-v.width / 2 + 5, -v.height / 2 + 8, v.width - 10, 16);
+        ctx.fillRect(-v.width / 2 + 5, v.height / 2 - 22, v.width - 10, 14);
 
-        // Headlights
-        ctx.fillStyle = '#FEF08A';
-        ctx.fillRect(v.x - v.width/2 + 4, v.y + v.height/2 - 4, 10, 4);
-        ctx.fillRect(v.x + v.width/2 - 14, v.y + v.height/2 - 4, 10, 4);
-      }
+        // Glowing Brake / Tail Lights
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-v.width / 2 + 4, v.height / 2 - 4, 10, 4);
+        ctx.fillRect(v.width / 2 - 14, v.height / 2 - 4, 10, 4);
 
-      // Draw Player Boda-Boda
-      const pY = 650;
-      // Motorcycle body
-      ctx.fillStyle = '#DC2626';
-      ctx.fillRect(playerX - 8, pY - 28, 16, 56);
+        ctx.restore();
+      });
 
-      // Handlebars
-      ctx.fillStyle = '#94A3B8';
-      ctx.fillRect(playerX - 22, pY - 14, 44, 6);
+      // Draw Player Boda-Boda (Realistic Leaning Motorcycle & Rider)
+      const pY = 660;
+      ctx.save();
+      ctx.translate(playerX, pY);
+      ctx.rotate(playerLean);
 
-      // Rider helmet
-      ctx.fillStyle = '#22C55E';
+      // Motorcycle Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.beginPath();
-      ctx.arc(playerX, pY, 14, 0, Math.PI * 2);
+      ctx.ellipse(0, 8, 16, 36, 0, 0, Math.PI * 2);
       ctx.fill();
 
+      // Rear Wheel
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-4, 14, 8, 22);
+
+      // Front Wheel
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-4, -34, 8, 22);
+
+      // Red/Black Bajaj Boxer Motorcycle Frame
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(-7, -18, 14, 38);
+
+      // Chrome Exhaust Pipe
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(6, 4, 4, 22);
+
+      // Chrome Handlebars & Mirrors
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-22, -16, 44, 4);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-24, -20, 6, 5);
+      ctx.fillRect(18, -20, 6, 5);
+
+      // Rider Torso (Yellow Reflector Safety Jacket)
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-12, -8, 24, 20);
+      ctx.fillStyle = '#0284c7'; // Reflector stripe
+      ctx.fillRect(-4, -8, 8, 20);
+
+      // Rider Helmet
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.arc(0, -10, 13, 0, Math.PI * 2);
+      ctx.fill();
       // Visor
-      ctx.fillStyle = '#0F172A';
-      ctx.fillRect(playerX - 10, pY - 8, 20, 6);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-9, -15, 18, 6);
 
-      // Delivery Box on back
-      ctx.fillStyle = '#F59E0B';
-      ctx.fillRect(playerX - 16, pY + 12, 32, 22);
-      ctx.fillStyle = '#FFF';
-      ctx.font = 'bold 9px sans-serif';
+      // Cargo Delivery Box on Rack
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(-14, 14, 28, 20);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 8px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('EXPRESS', playerX, pY + 26);
+      ctx.fillText('EXPRESS', 0, 27);
 
-      // Boost exhaust flame
+      // Turbo Boost Flame
       if (isBoosting) {
-        ctx.fillStyle = '#F97316';
+        ctx.fillStyle = '#00f5ff';
         ctx.beginPath();
-        ctx.moveTo(playerX - 6, pY + 36);
-        ctx.lineTo(playerX + 6, pY + 36);
-        ctx.lineTo(playerX, pY + 54 + Math.random() * 8);
+        ctx.moveTo(-5, 34);
+        ctx.lineTo(5, 34);
+        ctx.lineTo(0, 48 + Math.random() * 8);
         ctx.fill();
       }
+
+      ctx.restore();
     }
 
     function loop(now) {
@@ -412,14 +552,12 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       if (typeof MotuPlay !== 'undefined') {
-        MotuPlay.init({
-          gameId: 'boda-rush',
-          onPause: () => { if (state === 'playing') state = 'paused'; },
-          onResume: () => { if (state === 'paused') state = 'playing'; }
-        }).then(() => {
-          MotuPlay.gameReady();
-        });
+        MotuPlay.init({ gameId: 'boda-rush' }).then(() => MotuPlay.gameReady());
       }
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.init({ gameId: 'boda-rush' });
+      }
+      initScenery();
       requestAnimationFrame(loop);
     });
   </script>

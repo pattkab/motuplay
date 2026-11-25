@@ -2,77 +2,68 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Bubble Pop: Arcade Blitz — MotuPlay Arcade</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Bubble Pop: Forest Adventure — MotuPlay Arcade</title>
   <meta name="motuplay:game-id" content="bubble-pop">
+  <link rel="stylesheet" href="/sdk/motuplay-shell.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
-    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
-    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 9/14; background: #131A2E; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); touch-action: none; }
-    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #061118; font-family: 'Outfit', system-ui, sans-serif; color: #fff; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; background: #03080c; touch-action: none; }
+    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 9/14; background: #0c202d; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); touch-action: none; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; max-width: 480px; margin: auto; }
     .interactive { pointer-events: auto; }
-    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .overlay { position: absolute; inset: 0; background: rgba(6, 17, 24, 0.92); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; z-index: 30; }
     .hidden { display: none !important; }
-    h1 { font-size: 32px; font-weight: 900; color: #EC4899; text-transform: uppercase; }
-    .btn { background: #DB2777; color: white; border: none; padding: 14px 32px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(219,39,119,0.4); }
-    .btn:active { transform: scale(0.95); }
-    .hud { padding: 14px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { background: rgba(0,0,0,0.6); padding: 8px 14px; border-radius: 16px; font-weight: 800; font-size: 14px; border: 1px solid rgba(255,255,255,0.1); }
+    h1 { font-family: 'Orbitron', system-ui, sans-serif; font-size: 32px; font-weight: 900; color: #38bdf8; text-transform: uppercase; letter-spacing: 1px; }
+    p { font-size: 14px; color: #94a3b8; max-width: 340px; line-height: 1.4; }
+    .btn { background: linear-gradient(135deg, #0284c7, #0369a1); color: white; border: none; padding: 14px 34px; font-size: 17px; font-weight: 800; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 20px rgba(2,132,199,0.4); text-transform: uppercase; letter-spacing: 0.05em; transition: transform 0.1s; }
+    .btn:active { transform: scale(0.96); }
+    .hud { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; safe-area-inset-top: 14px; }
+    .pill { background: rgba(12, 32, 45, 0.9); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .pill b { color: #38bdf8; }
   </style>
-  <link rel="stylesheet" href="/sdk/motuplay-arcade-ui.css">
 </head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="480" height="720"></canvas>
     <div class="ui-layer">
       <div class="hud interactive">
-        <div class="badge">💥 SCORE: <span id="hud-score">0</span></div>
-        <div class="badge">NEXT: <span id="hud-next">🔵</span></div>
-        <div class="badge">🏆 BEST: <span id="hud-best">0</span></div>
+        <div class="pill">Score: <b id="hud-score">0</b></div>
+        <div class="pill">Next: <span id="hud-next" style="display:inline-block; width:12px; height:12px; border-radius:50%; background:#ef4444;"></span></div>
+        <div class="pill">Best: <b id="hud-best">0</b></div>
       </div>
     </div>
 
     <div id="start-overlay" class="overlay interactive">
       <h1>Bubble Pop</h1>
-      <p style="color:#94A3B8; max-width:340px;">Aim and launch colored bubbles into the ceiling! Match 3 or more of the same color to pop clusters and prevent the ceiling from crushing down.</p>
-      <button class="btn" id="btn-start">START POPPING</button>
+      <p>Aim your cannon and launch colored iridescent bubbles. Match 3 or more of the same color to pop clusters and prevent the ceiling from descending.</p>
+      <button class="btn" id="btn-start">Launch Cannon</button>
     </div>
 
     <div id="game-over-overlay" class="overlay interactive hidden">
-      <h1>CEILING CRUSHED!</h1>
-      <p id="game-over-desc">You scored 0 points.</p>
-      <button class="btn" id="btn-restart">PLAY AGAIN</button>
+      <h1 id="game-over-title">Ceiling Collapse</h1>
+      <p id="game-over-desc">Bubbles reached the danger line.</p>
+      <div class="pill" style="font-size: 16px;">Best Score: <b id="best-display">0</b></div>
+      <button class="btn" id="btn-restart">Play Again</button>
     </div>
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-audio.js"></script>
+  <script src="/sdk/motuplay-shell.js"></script>
   <script src="/sdk/motuplay-fx.js"></script>
   <script>
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-    function beep(f, t='sine', d=0.1) {
-      if(!audioCtx) audioCtx = new AudioCtx();
-      try {
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
-        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(); o.stop(audioCtx.currentTime + d);
-      }catch(e){}
-    }
-
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
     const BUBBLE_RADIUS = 20;
     const COLS = 12;
     const ROWS = 16;
-    const COLORS = ['#EF4444', '#3B82F6', '#10B981', '#F59E0B', '#A855F7'];
+    const COLORS = ['#ef4444', '#38bdf8', '#10b981', '#f59e0b', '#a855f7'];
 
-    let grid = [];
+    // Initialize grid immediately to prevent undefined crash on initial draw
+    let grid = Array(ROWS).fill(null).map(() => Array(COLS).fill(null));
     let score = 0;
     let bestScore = parseInt(localStorage.getItem('motuplay_bubble_best') || '0', 10);
     document.getElementById('hud-best').innerText = bestScore;
@@ -94,7 +85,6 @@
       currentBubbleColor = COLORS[Math.floor(Math.random() * COLORS.length)];
       nextBubbleColor = COLORS[Math.floor(Math.random() * COLORS.length)];
 
-      // Initialize grid with 5 top rows filled
       grid = Array(ROWS).fill(null).map(() => Array(COLS).fill(null));
       for (let r = 0; r < 5; r++) {
         for (let c = 0; c < (r % 2 === 0 ? COLS : COLS - 1); c++) {
@@ -106,11 +96,21 @@
       document.getElementById('start-overlay').classList.add('hidden');
       document.getElementById('game-over-overlay').classList.add('hidden');
       document.getElementById('hud-score').innerText = score;
-      document.getElementById('hud-next').style.color = nextBubbleColor;
-      if (window.MPFX) {
-        MPFX.setAmbient(22, { color: '#f9a8d4', type: 'bubble', alpha: 0.20 });
-        MPFX.setSpeedLines(0);
+      document.getElementById('hud-next').style.background = nextBubbleColor;
+
+      if (window.MotuAudio) {
+        MotuAudio.ensureContext();
+        MotuAudio.startBGM('puzzle');
       }
+
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.showTutorial('bubbles', 'Aim and tap to launch bubbles & match 3', 4000);
+      }
+
+      if (window.MPFX) {
+        MPFX.setAmbient(16, { color: '#38bdf8', type: 'bubble', alpha: 0.18 });
+      }
+
       if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
     }
 
@@ -123,7 +123,7 @@
 
     function shoot() {
       if (flyingBubble || state !== 'playing') return;
-      const speed = 800;
+      const speed = 850;
       flyingBubble = {
         x: cannonX,
         y: cannonY,
@@ -131,11 +131,11 @@
         vy: Math.sin(aimAngle) * speed,
         color: currentBubbleColor
       };
-      beep(420, 'sine', 0.08);
+      if (window.MotuAudio) MotuAudio.playPop();
 
       currentBubbleColor = nextBubbleColor;
       nextBubbleColor = COLORS[Math.floor(Math.random() * COLORS.length)];
-      document.getElementById('hud-next').style.color = nextBubbleColor;
+      document.getElementById('hud-next').style.background = nextBubbleColor;
     }
 
     function findMatches(startR, startC, targetColor) {
@@ -148,7 +148,6 @@
         const { r, c } = queue.shift();
         matches.push({ r, c });
 
-        // Hex neighbors
         const isOdd = r % 2 === 1;
         const neighbors = [
           { r, c: c - 1 }, { r, c: c + 1 },
@@ -169,7 +168,6 @@
     }
 
     function snapToGrid(bubble) {
-      // Find closest empty cell
       let closest = null;
       let minDist = Infinity;
 
@@ -191,32 +189,39 @@
         flyingBubble = null;
         shotsFired++;
 
-        // Check for 3+ match
         const matches = findMatches(closest.r, closest.c, bubble.color);
         if (matches.length >= 3) {
           for (const m of matches) {
+            const pt = getBubbleCenter(m.r, m.c);
+            if (window.MPFX) {
+              MPFX.burst(pt.x, pt.y, { count: 8, colors: [bubble.color, '#ffffff'], speed: [40, 160], size: [2, 5], life: [0.2, 0.6] });
+            }
             grid[m.r][m.c] = null;
           }
-          score += matches.length * 30;
+          score += matches.length * 35;
           document.getElementById('hud-score').innerText = score;
-          beep(600 + matches.length * 50, 'triangle', 0.2);
+          if (window.MotuAudio) MotuAudio.playMerge(matches.length);
         } else {
-          beep(200, 'triangle', 0.05);
+          if (window.MotuAudio) MotuAudio.playClick();
         }
 
-        // Check ceiling drop or game over
+        // Check danger line
         for (let c = 0; c < COLS; c++) {
           if (grid[ROWS - 2][c] !== null) {
-            // Reached bottom danger line!
             state = 'gameover';
-            beep(100, 'sawtooth', 0.4);
+            if (window.MotuAudio) {
+              MotuAudio.playImpact(1.4);
+              MotuAudio.stopBGM();
+            }
             if (score > bestScore) {
               bestScore = score;
               localStorage.setItem('motuplay_bubble_best', bestScore);
               document.getElementById('hud-best').innerText = bestScore;
             }
-            document.getElementById('game-over-desc').innerText = `You scored ${score} points!`;
+            document.getElementById('best-display').innerText = bestScore;
+            document.getElementById('game-over-desc').innerText = `You popped bubbles for ${score} points!`;
             document.getElementById('game-over-overlay').classList.remove('hidden');
+
             if (typeof MotuPlay !== 'undefined') {
               MotuPlay.submitScore(score);
               MotuPlay.gameOver({ score });
@@ -233,27 +238,24 @@
       flyingBubble.x += flyingBubble.vx * dt;
       flyingBubble.y += flyingBubble.vy * dt;
 
-      // Bounce off walls
       if (flyingBubble.x - BUBBLE_RADIUS < 0) {
         flyingBubble.x = BUBBLE_RADIUS;
         flyingBubble.vx = -flyingBubble.vx;
-        beep(300, 'sine', 0.05);
+        if (window.MotuAudio) MotuAudio.playClick();
       } else if (flyingBubble.x + BUBBLE_RADIUS > canvas.width) {
         flyingBubble.x = canvas.width - BUBBLE_RADIUS;
         flyingBubble.vx = -flyingBubble.vx;
-        beep(300, 'sine', 0.05);
+        if (window.MotuAudio) MotuAudio.playClick();
       }
 
-      // Ceiling collision
       if (flyingBubble.y - BUBBLE_RADIUS <= 0) {
         snapToGrid(flyingBubble);
         return;
       }
 
-      // Grid bubbles collision
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < (r % 2 === 0 ? COLS : COLS - 1); c++) {
-          if (grid[r][c] !== null) {
+          if (grid[r] && grid[r][c] !== null) {
             const center = getBubbleCenter(r, c);
             const dist = Math.hypot(center.x - flyingBubble.x, center.y - flyingBubble.y);
             if (dist < BUBBLE_RADIUS * 1.8) {
@@ -287,12 +289,11 @@
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Arena background
-      ctx.fillStyle = '#131A2E';
+      ctx.fillStyle = '#0c202d';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Danger bottom line
-      ctx.strokeStyle = '#EF4444';
+      // Danger line
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.6)';
       ctx.lineWidth = 2;
       ctx.setLineDash([8, 8]);
       ctx.beginPath();
@@ -301,8 +302,9 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Draw grid bubbles
+      // Grid bubbles
       for (let r = 0; r < ROWS; r++) {
+        if (!grid[r]) continue;
         for (let c = 0; c < (r % 2 === 0 ? COLS : COLS - 1); c++) {
           const color = grid[r][c];
           if (color !== null) {
@@ -312,25 +314,24 @@
         }
       }
 
-      // Draw Aiming Guide Line
+      // Aiming guide line
       if (!flyingBubble && state === 'playing') {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
         ctx.lineWidth = 2;
         ctx.setLineDash([6, 6]);
         ctx.beginPath();
         ctx.moveTo(cannonX, cannonY);
-        ctx.lineTo(cannonX + Math.cos(aimAngle) * 300, cannonY + Math.sin(aimAngle) * 300);
+        ctx.lineTo(cannonX + Math.cos(aimAngle) * 320, cannonY + Math.sin(aimAngle) * 320);
         ctx.stroke();
         ctx.setLineDash([]);
       }
 
-      // Draw Flying Bubble
       if (flyingBubble) {
         drawBubble(flyingBubble.x, flyingBubble.y, flyingBubble.color);
       }
 
-      // Draw Cannon Base & Loaded Bubble
-      ctx.fillStyle = '#334155';
+      // Cannon Base & Turret
+      ctx.fillStyle = '#1e293b';
       ctx.beginPath();
       ctx.arc(cannonX, cannonY + 30, 48, Math.PI, 0);
       ctx.fill();
@@ -341,16 +342,18 @@
     }
 
     function drawBubble(x, y, color) {
+      ctx.save();
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(x, y, BUBBLE_RADIUS - 1, 0, Math.PI * 2);
       ctx.fill();
 
-      // Bubble highlight shine
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+      // Gloss specular highlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
       ctx.beginPath();
       ctx.arc(x - BUBBLE_RADIUS / 3, y - BUBBLE_RADIUS / 3, BUBBLE_RADIUS / 3, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
 
     function loop(now) {
@@ -364,6 +367,9 @@
     window.addEventListener('DOMContentLoaded', () => {
       if (typeof MotuPlay !== 'undefined') {
         MotuPlay.init({ gameId: 'bubble-pop' }).then(() => MotuPlay.gameReady());
+      }
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.init({ gameId: 'bubble-pop' });
       }
       requestAnimationFrame(loop);
     });

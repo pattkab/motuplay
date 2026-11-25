@@ -2,69 +2,58 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Arrow Escape: Maze Puzzle — MotuPlay Arcade</title>
   <meta name="motuplay:game-id" content="arrow-escape">
+  <link rel="stylesheet" href="/sdk/motuplay-shell.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: system-ui, sans-serif; color: #FFF; }
-    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
-    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 1/1; background: #1E293B; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); touch-action: manipulation; }
-    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #080614; font-family: 'Outfit', system-ui, sans-serif; color: #fff; }
+    #canvas-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; background: #04030a; touch-action: manipulation; }
+    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 1/1; background: #160f2e; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); touch-action: manipulation; }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; max-width: 600px; margin: auto; }
     .interactive { pointer-events: auto; }
-    .overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 30; }
+    .overlay { position: absolute; inset: 0; background: rgba(8, 6, 20, 0.92); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; z-index: 30; }
     .hidden { display: none !important; }
-    h1 { font-size: 32px; font-weight: 900; color: #A855F7; text-transform: uppercase; }
-    .btn { background: #9333EA; color: white; border: none; padding: 14px 32px; font-size: 18px; font-weight: 800; border-radius: 28px; cursor: pointer; box-shadow: 0 4px 15px rgba(147,51,234,0.4); }
-    .btn:active { transform: scale(0.95); }
-    .hud { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 16px; font-weight: 800; font-size: 15px; border: 1px solid rgba(255,255,255,0.1); }
-    .btn-reset { background: #334155; border: 1px solid #475569; color: white; padding: 10px 20px; font-size: 14px; font-weight: bold; border-radius: 20px; cursor: pointer; }
+    h1 { font-family: 'Orbitron', system-ui, sans-serif; font-size: 32px; font-weight: 900; color: #c084fc; text-transform: uppercase; letter-spacing: 1px; }
+    p { font-size: 14px; color: #94a3b8; max-width: 360px; line-height: 1.4; }
+    .btn { background: linear-gradient(135deg, #a855f7, #9333ea); color: white; border: none; padding: 14px 34px; font-size: 17px; font-weight: 800; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 20px rgba(168,85,247,0.4); text-transform: uppercase; letter-spacing: 0.05em; transition: transform 0.1s; }
+    .btn:active { transform: scale(0.96); }
+    .hud { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; safe-area-inset-top: 14px; }
+    .pill { background: rgba(22, 15, 46, 0.9); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .pill b { color: #c084fc; }
+    .btn-reset { background: rgba(51, 65, 85, 0.85); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 6px 16px; font-size: 13px; font-weight: 800; border-radius: 999px; cursor: pointer; }
   </style>
-  <link rel="stylesheet" href="/sdk/motuplay-arcade-ui.css">
 </head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="600" height="600"></canvas>
     <div class="ui-layer">
       <div class="hud interactive">
-        <div class="badge">🧩 LEVEL: <span id="hud-level">1</span></div>
-        <div class="badge">🏹 LEFT: <span id="hud-remaining">0</span></div>
-        <button class="btn-reset interactive" id="btn-restart">🔄 Reset</button>
+        <div class="pill">Stage: <b id="hud-level">1</b></div>
+        <div class="pill">Remaining: <b id="hud-remaining">0</b></div>
+        <button class="btn-reset" id="btn-restart">Reset</button>
       </div>
     </div>
 
     <div id="start-overlay" class="overlay interactive">
       <h1>Arrow Escape</h1>
-      <p style="color:#94A3B8; max-width:360px;">Tap arrows to fly them off the screen! An arrow can only escape if no other arrow blocks its forward path.</p>
-      <button class="btn" id="btn-start">PLAY NOW</button>
+      <p>Tap arrows to fly them off the board! An arrow can only escape if its forward path is completely unobstructed.</p>
+      <button class="btn" id="btn-start">Start Stage</button>
     </div>
 
     <div id="win-overlay" class="overlay interactive hidden">
-      <h1 style="color:#C084FC;">STAGE CLEARED!</h1>
-      <p id="win-desc">All arrows escaped cleanly!</p>
-      <button class="btn" id="btn-next">NEXT STAGE ▶</button>
+      <h1 style="color:#c084fc;">Stage Cleared</h1>
+      <p id="win-desc">All arrows escaped cleanly.</p>
+      <button class="btn" id="btn-next">Next Stage</button>
     </div>
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-audio.js"></script>
+  <script src="/sdk/motuplay-shell.js"></script>
   <script src="/sdk/motuplay-fx.js"></script>
   <script>
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-    function beep(f, t='sine', d=0.1) {
-      if(!audioCtx) audioCtx = new AudioCtx();
-      try {
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
-        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(); o.stop(audioCtx.currentTime + d);
-      }catch(e){}
-    }
-
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
@@ -75,20 +64,19 @@
     let cellSize = 100;
     let offset = 100;
 
-    // Levels definitions with grid dimensions and arrow orientations (0: Up, 1: Right, 2: Down, 3: Left)
     const LEVELS = [
       {
         size: 3,
         arrows: [
-          { r: 0, c: 0, dir: 3 }, // Left -> free
-          { r: 0, c: 1, dir: 0 }, // Up -> free
-          { r: 0, c: 2, dir: 1 }, // Right -> free
-          { r: 1, c: 0, dir: 2 }, // Down -> free
-          { r: 1, c: 1, dir: 0 }, // Up (blocked by 0,1 initially)
-          { r: 1, c: 2, dir: 1 }, // Right -> free
-          { r: 2, c: 0, dir: 3 }, // Left -> free
-          { r: 2, c: 1, dir: 2 }, // Down -> free
-          { r: 2, c: 2, dir: 2 }  // Down -> free
+          { r: 0, c: 0, dir: 3 },
+          { r: 0, c: 1, dir: 0 },
+          { r: 0, c: 2, dir: 1 },
+          { r: 1, c: 0, dir: 2 },
+          { r: 1, c: 1, dir: 0 },
+          { r: 1, c: 2, dir: 1 },
+          { r: 2, c: 0, dir: 3 },
+          { r: 2, c: 1, dir: 2 },
+          { r: 2, c: 2, dir: 2 }
         ]
       },
       {
@@ -123,7 +111,7 @@
         id: i,
         r: a.r,
         c: a.c,
-        dir: a.dir, // 0: Up, 1: Right, 2: Down, 3: Left
+        dir: a.dir,
         animating: false,
         animX: 0,
         animY: 0,
@@ -134,9 +122,18 @@
       document.getElementById('hud-remaining').innerText = arrows.length;
       document.getElementById('win-overlay').classList.add('hidden');
       state = 'playing';
+
+      if (window.MotuAudio) {
+        MotuAudio.ensureContext();
+        MotuAudio.startBGM('puzzle');
+      }
+
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.showTutorial('arrows', 'Tap unblocked arrows to fly them off screen', 4000);
+      }
+
       if (window.MPFX) {
-        MPFX.setAmbient(16, { color: '#c084fc', type: 'spark', alpha: 0.22 });
-        MPFX.setSpeedLines(0);
+        MPFX.setAmbient(16, { color: '#c084fc', type: 'spark', alpha: 0.2 });
       }
       draw();
     }
@@ -151,12 +148,12 @@
       c += dc;
       while (r >= 0 && r < gridSize && c >= 0 && c < gridSize) {
         if (arrows.some(a => !a.escaped && a.r === r && a.c === c)) {
-          return false; // Path blocked!
+          return false;
         }
         r += dr;
         c += dc;
       }
-      return true; // Path clear!
+      return true;
     }
 
     function tryTap(x, y) {
@@ -169,26 +166,25 @@
 
       if (canEscape(target)) {
         target.animating = true;
-        beep(580 + (arrows.filter(a => a.escaped).length * 40), 'triangle', 0.15);
+        if (window.MotuAudio) MotuAudio.playPop();
+
         if (window.MPFX) {
           const tx = offset + target.c * cellSize + cellSize / 2;
           const ty = offset + target.r * cellSize + cellSize / 2;
-          MPFX.burst(tx, ty, { count: 16, colors: ['#c084fc', '#a855f7', '#e9d5ff', '#ffffff'], speed: [50, 220], size: [2, 5], life: [0.25, 0.7] });
-          MPFX.ring(tx, ty, '#c084fc', { r0: 8, r1: 54, life: 0.45, width: 3 });
+          MPFX.burst(tx, ty, { count: 14, colors: ['#c084fc', '#a855f7', '#ffffff'], speed: [50, 200] });
         }
 
-        // Fly off screen animation
         const dr = target.dir === 0 ? -1 : (target.dir === 2 ? 1 : 0);
         const dc = target.dir === 1 ? 1 : (target.dir === 3 ? -1 : 0);
 
         let dist = 0;
         const animInterval = setInterval(() => {
-          dist += 25;
+          dist += 28;
           target.animX = dc * dist;
           target.animY = dr * dist;
           draw();
 
-          if (dist > 500) {
+          if (dist > 520) {
             clearInterval(animInterval);
             target.escaped = true;
             target.animating = false;
@@ -196,19 +192,15 @@
             document.getElementById('hud-remaining').innerText = remaining;
 
             if (remaining === 0) {
-              // Level victory!
               state = 'win';
-              beep(523, 'sine', 0.1);
-              setTimeout(() => beep(659, 'sine', 0.1), 100);
-              setTimeout(() => beep(784, 'sine', 0.2), 200);
-              setTimeout(() => beep(1046, 'sine', 0.25), 300);
+              if (window.MotuAudio) MotuAudio.playScore();
               document.getElementById('win-overlay').classList.remove('hidden');
+
               if (window.MPFX) {
-                MPFX.confetti(80);
-                MPFX.flash('#a855f7', 0.22, 0.5);
-                MPFX.floatText(300, 250, 'STAGE CLEAR!', { color: '#e9d5ff', size: 34 });
-                MPFX.burst(300, 300, { count: 40, colors: ['#a855f7', '#c084fc', '#e9d5ff', '#ffffff'], speed: [100, 420], size: [2, 6], life: [0.5, 1.2] });
+                MPFX.confetti(60);
+                MPFX.floatText(300, 250, 'STAGE CLEAR!', { color: '#e9d5ff', size: 32 });
               }
+
               if (typeof MotuPlay !== 'undefined') {
                 MotuPlay.submitScore(500 * (currentLevel + 1));
               }
@@ -217,19 +209,11 @@
           }
         }, 16);
       } else {
-        // Blocked thud animation
-        beep(140, 'sawtooth', 0.15);
-        if (window.MPFX) {
-          const tx = offset + target.c * cellSize + cellSize / 2;
-          const ty = offset + target.r * cellSize + cellSize / 2;
-          MPFX.shake(7, 0.25);
-          MPFX.flash('#ef4444', 0.10, 0.22);
-          MPFX.burst(tx, ty, { count: 10, colors: ['#ef4444', '#f87171', '#fca5a5'], speed: [30, 130], size: [1.5, 3.5], life: [0.2, 0.5] });
-        }
+        if (window.MotuAudio) MotuAudio.playClick();
         let shake = 0;
         const shakeInterval = setInterval(() => {
           shake++;
-          target.animX = (shake % 2 === 0 ? 6 : -6);
+          target.animX = (shake % 2 === 0 ? 5 : -5);
           draw();
           if (shake > 6) {
             clearInterval(shakeInterval);
@@ -263,177 +247,71 @@
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Deep-space board backdrop
-      const bg = ctx.createRadialGradient(300, 260, 40, 300, 300, 460);
-      bg.addColorStop(0, '#241447');
-      bg.addColorStop(0.5, '#160f2e');
-      bg.addColorStop(1, '#080614');
-      ctx.fillStyle = bg;
+      ctx.fillStyle = '#160f2e';
       ctx.fillRect(0, 0, 600, 600);
 
-      // Nebula wash
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const nebula = ctx.createRadialGradient(420, 140, 20, 420, 140, 300);
-      nebula.addColorStop(0, 'rgba(168,85,247,0.14)');
-      nebula.addColorStop(1, 'rgba(168,85,247,0)');
-      ctx.fillStyle = nebula;
-      ctx.fillRect(0, 0, 600, 600);
-      const nebula2 = ctx.createRadialGradient(160, 470, 20, 160, 470, 280);
-      nebula2.addColorStop(0, 'rgba(59,130,246,0.10)');
-      nebula2.addColorStop(1, 'rgba(59,130,246,0)');
-      ctx.fillStyle = nebula2;
-      ctx.fillRect(0, 0, 600, 600);
-      ctx.restore();
-
-      // Twinkling stars
-      ctx.save();
-      for (let i = 0; i < 48; i++) {
-        const sx = (i * 137 + 29) % 600;
-        const sy = (i * 89 + 53) % 600;
-        const tw = 0.35 + 0.65 * Math.abs(Math.sin(Date.now() / 900 + i));
-        ctx.fillStyle = `rgba(226,232,240,${0.16 * tw})`;
-        ctx.fillRect(sx, sy, 1.6, 1.6);
-      }
-      ctx.restore();
-
-      // Board frame
       const bx = offset - 12;
       const by = offset - 12;
       const bs = gridSize * cellSize + 24;
-      ctx.save();
-      ctx.shadowColor = 'rgba(168,85,247,0.45)';
-      ctx.shadowBlur = 30;
-      MPFX.roundRect(ctx, bx, by, bs, bs, 20);
-      ctx.fillStyle = 'rgba(30,20,58,0.92)';
+      ctx.fillStyle = 'rgba(30, 20, 58, 0.9)';
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bs, bs, 18);
       ctx.fill();
-      ctx.restore();
-      ctx.strokeStyle = 'rgba(192,132,252,0.35)';
-      ctx.lineWidth = 2;
-      MPFX.roundRect(ctx, bx + 1, by + 1, bs - 2, bs - 2, 19);
-      ctx.stroke();
 
       // Grid cells
       for (let r = 0; r < gridSize; r++) {
         for (let c = 0; c < gridSize; c++) {
           const x = offset + c * cellSize;
           const y = offset + r * cellSize;
-          const inset = 5;
-          const cellGrad = ctx.createLinearGradient(x, y, x, y + cellSize);
-          cellGrad.addColorStop(0, 'rgba(76,29,149,0.30)');
-          cellGrad.addColorStop(1, 'rgba(24,16,46,0.55)');
-          MPFX.roundRect(ctx, x + inset, y + inset, cellSize - inset * 2, cellSize - inset * 2, 12);
-          ctx.fillStyle = cellGrad;
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(148,163,184,0.12)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-
-          // Corner ticks
-          ctx.strokeStyle = 'rgba(192,132,252,0.20)';
-          ctx.lineWidth = 2;
-          const t = 10;
+          ctx.fillStyle = 'rgba(76, 29, 149, 0.25)';
           ctx.beginPath();
-          ctx.moveTo(x + inset + 8, y + inset + t);
-          ctx.lineTo(x + inset + 8, y + inset + 8);
-          ctx.lineTo(x + inset + t, y + inset + 8);
-          ctx.moveTo(x + cellSize - inset - t, y + cellSize - inset - 8);
-          ctx.lineTo(x + cellSize - inset - 8, y + cellSize - inset - 8);
-          ctx.lineTo(x + cellSize - inset - 8, y + cellSize - inset - t);
-          ctx.stroke();
+          ctx.roundRect(x + 4, y + 4, cellSize - 8, cellSize - 8, 10);
+          ctx.fill();
         }
       }
 
-      // Draw Arrows
+      // Arrows
       for (const a of arrows) {
         if (a.escaped) continue;
 
         const cx = offset + a.c * cellSize + cellSize / 2 + a.animX;
         const cy = offset + a.r * cellSize + cellSize / 2 + a.animY;
         const size = cellSize * 0.34;
-        const tile = size * 1.18;
+        const tile = size * 1.15;
 
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(a.dir * Math.PI / 2);
 
-        // Motion trail
-        if (a.animating) {
-          ctx.save();
-          ctx.globalAlpha = 0.22;
-          ctx.fillStyle = '#c084fc';
-          for (let i = 1; i <= 3; i++) {
-            MPFX.roundRect(ctx, -tile + i * 6, -tile + i * 6, tile * 2, tile * 2, 12);
-            ctx.fill();
-          }
-          ctx.restore();
-        }
-
-        // Tile glow + body
-        ctx.save();
-        ctx.shadowColor = 'rgba(192,132,252,0.85)';
-        ctx.shadowBlur = 18;
-        const tileGrad = ctx.createLinearGradient(-tile, -tile, tile, tile);
-        tileGrad.addColorStop(0, '#c084fc');
-        tileGrad.addColorStop(0.45, '#9333ea');
-        tileGrad.addColorStop(1, '#6b21a8');
-        MPFX.roundRect(ctx, -tile, -tile, tile * 2, tile * 2, 14);
-        ctx.fillStyle = tileGrad;
-        ctx.fill();
-        ctx.restore();
-
-        // Tile bevel + gloss
-        ctx.strokeStyle = 'rgba(255,255,255,0.42)';
-        ctx.lineWidth = 1.5;
-        MPFX.roundRect(ctx, -tile + 1, -tile + 1, tile * 2 - 2, tile * 2 - 2, 13);
-        ctx.stroke();
-        const gloss = ctx.createLinearGradient(0, -tile, 0, tile);
-        gloss.addColorStop(0, 'rgba(255,255,255,0.32)');
-        gloss.addColorStop(0.5, 'rgba(255,255,255,0.02)');
-        gloss.addColorStop(1, 'rgba(0,0,0,0.18)');
-        MPFX.roundRect(ctx, -tile + 3, -tile + 3, tile * 2 - 6, tile * 2 - 6, 11);
-        ctx.fillStyle = gloss;
+        // Tile base
+        ctx.fillStyle = '#9333ea';
+        ctx.beginPath();
+        ctx.roundRect(-tile, -tile, tile * 2, tile * 2, 12);
         ctx.fill();
 
-        // White arrow glyph with depth
-        ctx.save();
-        ctx.shadowColor = 'rgba(255,255,255,0.65)';
-        ctx.shadowBlur = 8;
+        // White arrow symbol
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.moveTo(0, -size * 0.85);
-        ctx.lineTo(size * 0.72, 0.02);
-        ctx.lineTo(size * 0.30, 0.02);
-        ctx.lineTo(size * 0.30, size * 0.82);
-        ctx.lineTo(-size * 0.30, size * 0.82);
-        ctx.lineTo(-size * 0.30, 0.02);
-        ctx.lineTo(-size * 0.72, 0.02);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-
-        // Inner arrow shading
-        ctx.fillStyle = 'rgba(147,51,234,0.22)';
-        ctx.beginPath();
-        ctx.moveTo(0, -size * 0.5);
-        ctx.lineTo(size * 0.42, 0.02);
-        ctx.lineTo(size * 0.12, 0.02);
-        ctx.lineTo(size * 0.12, size * 0.6);
-        ctx.lineTo(-size * 0.12, size * 0.6);
-        ctx.lineTo(-size * 0.12, 0.02);
-        ctx.lineTo(-size * 0.42, 0.02);
+        ctx.moveTo(0, -size * 0.8);
+        ctx.lineTo(size * 0.7, 0);
+        ctx.lineTo(size * 0.28, 0);
+        ctx.lineTo(size * 0.28, size * 0.78);
+        ctx.lineTo(-size * 0.28, size * 0.78);
+        ctx.lineTo(-size * 0.28, 0);
+        ctx.lineTo(-size * 0.7, 0);
         ctx.closePath();
         ctx.fill();
 
         ctx.restore();
       }
-
-      MPFX.vignette(ctx, 600, 600, 0.45);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
       if (typeof MotuPlay !== 'undefined') {
         MotuPlay.init({ gameId: 'arrow-escape' }).then(() => MotuPlay.gameReady());
+      }
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.init({ gameId: 'arrow-escape' });
       }
       draw();
     });

@@ -2,30 +2,32 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boda Rush: City Rider — MotuPlay Arcade</title>
   <meta name="motuplay:game-id" content="boda-rush">
+  <link rel="stylesheet" href="/sdk/motuplay-shell.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #0B1020; font-family: 'Segoe UI', system-ui, sans-serif; color: #FFF; }
-    #canvas-container { width: 100%; height: 100%; position: relative; display: flex; align-items: center; justify-content: center; background: #080C18; }
-    canvas { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 9/16; background: #1a202c; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
-    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #080c18; font-family: 'Outfit', system-ui, sans-serif; color: #fff; }
+    #canvas-container { width: 100%; height: 100%; position: relative; display: flex; align-items: center; justify-content: center; background: #050811; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; max-width: 540px; max-height: 960px; aspect-ratio: 9/16; background: #0f172a; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.8); }
+    .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; max-width: 540px; margin: auto; }
     .interactive { pointer-events: auto; }
-    .overlay { position: absolute; inset: 0; background: rgba(11, 16, 32, 0.88); backdrop-filter: blur(6px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px; text-align: center; z-index: 20; }
+    .overlay { position: absolute; inset: 0; background: rgba(8, 12, 24, 0.90); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; z-index: 20; }
     .hidden { display: none !important; }
-    h1 { font-size: 32px; font-weight: 900; color: #FFD700; text-shadow: 0 4px 12px rgba(255,215,0,0.4); text-transform: uppercase; }
-    p { font-size: 14px; color: #94A3B8; max-width: 320px; line-height: 1.4; }
-    .btn { background: linear-gradient(135deg, #10B981, #059669); color: white; border: none; padding: 14px 32px; font-size: 18px; font-weight: 800; border-radius: 30px; cursor: pointer; box-shadow: 0 6px 20px rgba(16,185,129,0.4); transition: transform 0.1s; }
-    .btn:active { transform: scale(0.95); }
-    .btn-secondary { background: #1E293B; border: 1px solid #334155; padding: 10px 20px; font-size: 14px; border-radius: 20px; box-shadow: none; }
-    .hud { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; z-index: 10; }
-    .pill { background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255,255,255,0.1); padding: 6px 14px; border-radius: 20px; font-weight: bold; font-size: 14px; display: flex; align-items: center; gap: 6px; }
-    .controls { padding: 16px; display: flex; justify-content: space-between; align-items: flex-end; z-index: 10; }
-    .ctrl-btn { width: 68px; height: 68px; border-radius: 50%; background: rgba(30, 41, 59, 0.85); border: 2px solid rgba(255,255,255,0.2); color: white; font-size: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    .ctrl-btn:active { background: rgba(59, 130, 246, 0.8); border-color: #3B82F6; }
+    h1 { font-family: 'Orbitron', system-ui, sans-serif; font-size: 32px; font-weight: 900; color: #38bdf8; text-transform: uppercase; letter-spacing: 1px; }
+    p { font-size: 14px; color: #94a3b8; max-width: 320px; line-height: 1.4; }
+    .btn { background: linear-gradient(135deg, #00f5ff, #0284c7); color: #041016; border: none; padding: 14px 34px; font-size: 17px; font-weight: 800; border-radius: 999px; cursor: pointer; box-shadow: 0 6px 20px rgba(0,245,255,0.35); text-transform: uppercase; letter-spacing: 0.05em; transition: transform 0.1s; }
+    .btn:active { transform: scale(0.96); }
+    .btn-secondary { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); padding: 10px 20px; font-size: 14px; font-weight: 700; border-radius: 999px; color: #fff; cursor: pointer; }
+    .hud { padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; z-index: 10; safe-area-inset-top: 14px; }
+    .pill { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .pill b { color: #38bdf8; }
+    .controls { padding: 20px 18px; display: flex; justify-content: space-between; align-items: flex-end; z-index: 10; safe-area-inset-bottom: 20px; }
+    .ctrl-group { display: flex; gap: 12px; }
+    .ctrl-btn { width: 68px; height: 68px; border-radius: 50%; background: rgba(15, 23, 42, 0.85); border: 2px solid rgba(255,255,255,0.25); color: white; font-size: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
+    .ctrl-btn:active { background: rgba(56, 189, 248, 0.4); border-color: #38bdf8; transform: scale(0.94); }
   </style>
-  <link rel="stylesheet" href="/sdk/motuplay-arcade-ui.css">
 </head>
 <body>
   <div id="canvas-container">
@@ -33,18 +35,18 @@
 
     <div class="ui-layer">
       <div class="hud interactive">
-        <div class="pill">🛵 <span id="hud-score">0</span> pts</div>
-        <div class="pill">📦 <span id="hud-deliveries">0</span>/5</div>
-        <div class="pill">⏱️ <span id="hud-timer">60</span>s</div>
+        <div class="pill">Score: <b id="hud-score">0</b></div>
+        <div class="pill">Delivered: <b id="hud-deliveries">0</b>/5</div>
+        <div class="pill">Time: <b id="hud-timer">60</b>s</div>
       </div>
       <div class="controls interactive">
-        <div style="display:flex; gap:12px;">
-          <button class="ctrl-btn" id="btn-left">◀</button>
-          <button class="ctrl-btn" id="btn-right">▶</button>
+        <div class="ctrl-group">
+          <button class="ctrl-btn" id="btn-left" aria-label="Steer Left">◀</button>
+          <button class="ctrl-btn" id="btn-right" aria-label="Steer Right">▶</button>
         </div>
-        <div style="display:flex; gap:12px;">
-          <button class="ctrl-btn" id="btn-horn" style="font-size:20px;">📢</button>
-          <button class="ctrl-btn" id="btn-boost" style="background:#F59E0B; border-color:#FDE68A;">⚡</button>
+        <div class="ctrl-group">
+          <button class="ctrl-btn" id="btn-horn" style="font-size:16px; font-weight:800;" aria-label="Honk Horn">HORN</button>
+          <button class="ctrl-btn" id="btn-boost" style="background:#f59e0b; border-color:#fde68a; color:#041016; font-size:16px; font-weight:900;" aria-label="Turbo Boost">BOOST</button>
         </div>
       </div>
     </div>
@@ -52,147 +54,176 @@
     <!-- Start Overlay -->
     <div id="start-overlay" class="overlay interactive">
       <h1>Boda Rush</h1>
-      <p>Deliver packages across the bustling city! Weave through traffic, pick up cargo, and reach the delivery zone before time runs out.</p>
-      <div style="font-size: 13px; color: #38BDF8; margin: 4px 0;">Use ◀ / ▶ Keys or On-Screen Arrows. Space for Boost!</div>
-      <button class="btn" id="btn-start">START DELIVERIES</button>
+      <p>Deliver express parcels across Kampala! Weave safely through commuter minibuses and deliver on schedule.</p>
+      <button class="btn" id="btn-start">Start Shift</button>
     </div>
 
     <!-- Game Over Overlay -->
     <div id="game-over-overlay" class="overlay interactive hidden">
-      <h1 id="game-over-title">Shift Complete!</h1>
-      <p id="game-over-desc">You delivered 0 packages and earned 0 points.</p>
-      <div class="pill" style="font-size: 18px; color: #FFD700;">Best: <span id="best-score">0</span></div>
-      <button class="btn" id="btn-restart">PLAY AGAIN</button>
+      <h1 id="game-over-title">Shift Complete</h1>
+      <p id="game-over-desc">You completed deliveries and earned points.</p>
+      <div class="pill" style="font-size: 16px;">Best Score: <b id="best-score">0</b></div>
+      <button class="btn" id="btn-restart">Play Again</button>
     </div>
   </div>
 
   <script src="/sdk/motuplay-sdk.js"></script>
+  <script src="/sdk/motuplay-audio.js"></script>
+  <script src="/sdk/motuplay-shell.js"></script>
   <script src="/sdk/motuplay-fx.js"></script>
   <script>
-    // Web Audio Synthesizer
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-    function playBeep(freq, type = 'sine', duration = 0.15) {
-      if (!audioCtx) audioCtx = new AudioCtx();
-      try {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch(e){}
-    }
-
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
-    // Game state
     let state = 'menu';
     let score = 0;
     let deliveries = 0;
+    let targetDeliveries = 5;
     let timeLeft = 60;
-    let speed = 7;
+    let speed = 8;
+    let maxSpeed = 16;
     let roadOffset = 0;
-    let playerLane = 1; // 0, 1, 2
-    let targetX = 225;
+    let playerLane = 1; // 0: left, 1: center, 2: right
     let playerX = 225;
+    let targetX = 225;
+    let playerLean = 0; // -1 to 1 for realistic cornering
     let isBoosting = false;
     let boostFuel = 100;
+    let engineSound = null;
     let traffic = [];
     let items = [];
+    let potholes = [];
+    let scenery = [];
     let lastTime = performance.now();
     let bestScore = parseInt(localStorage.getItem('motuplay_boda_best') || '0', 10);
 
-    const lanePositions = [110, 225, 340];
+    const lanePositions = [115, 225, 335];
+
+    // Initialize scenery objects (Kampala roadside shops, palms, kiosks)
+    function initScenery() {
+      scenery = [];
+      for (let i = 0; i < 8; i++) {
+        scenery.push({
+          y: i * 110,
+          side: i % 2 === 0 ? 'left' : 'right',
+          type: i % 3 === 0 ? 'duka' : (i % 3 === 1 ? 'palm' : 'billboard'),
+          color: ['#0284c7', '#ea580c', '#16a34a', '#d97706'][i % 4]
+        });
+      }
+    }
 
     function spawnTraffic() {
       const lane = Math.floor(Math.random() * 3);
       const types = [
-        { name: 'matatu', color: '#EAB308', width: 60, height: 110, speed: 3 },
-        { name: 'car', color: '#3B82F6', width: 50, height: 90, speed: 4 },
-        { name: 'truck', color: '#EF4444', width: 64, height: 130, speed: 2.5 }
+        { name: 'matatu', color: '#fef08a', stripe: '#0284c7', width: 62, height: 115, speed: 4.5 },
+        { name: 'car', color: '#38bdf8', stripe: '#0f172a', width: 52, height: 92, speed: 5.5 },
+        { name: 'truck', color: '#ea580c', stripe: '#94a3b8', width: 66, height: 135, speed: 3.5 }
       ];
       const type = types[Math.floor(Math.random() * types.length)];
       traffic.push({
         lane,
         x: lanePositions[lane],
-        y: -150,
+        y: -140,
         ...type
       });
     }
 
-    function spawnItem() {
+    function spawnItemOrPothole() {
       const lane = Math.floor(Math.random() * 3);
-      const isPackage = Math.random() < 0.4;
-      items.push({
-        lane,
-        x: lanePositions[lane],
-        y: -50,
-        type: isPackage ? 'package' : 'coin',
-        radius: 16
-      });
+      if (Math.random() < 0.3) {
+        // Pothole hazard
+        potholes.push({
+          lane,
+          x: lanePositions[lane],
+          y: -50,
+          w: 42,
+          h: 22
+        });
+      } else {
+        // Delivery Parcel or Coin
+        const isPackage = Math.random() < 0.45;
+        items.push({
+          lane,
+          x: lanePositions[lane],
+          y: -50,
+          type: isPackage ? 'package' : 'coin'
+        });
+      }
     }
 
     function initGame() {
       score = 0;
       deliveries = 0;
       timeLeft = 60;
-      speed = 7;
+      speed = 8;
       playerLane = 1;
       playerX = lanePositions[1];
       targetX = playerX;
+      playerLean = 0;
       traffic = [];
       items = [];
+      potholes = [];
+      initScenery();
       state = 'playing';
+
       document.getElementById('start-overlay').classList.add('hidden');
       document.getElementById('game-over-overlay').classList.add('hidden');
-      if (window.MPFX) {
-        MPFX.setAmbient(14, { color: '#fbbf24', type: 'firefly', alpha: 0.28 });
-        MPFX.setSpeedLines(7, { mode: 'vertical', color: '#fde68a', alpha: 0.16 });
+      document.getElementById('hud-score').innerText = score;
+      document.getElementById('hud-deliveries').innerText = `${deliveries}/${targetDeliveries}`;
+      document.getElementById('hud-timer').innerText = timeLeft;
+
+      if (window.MotuAudio) {
+        MotuAudio.ensureContext();
+        MotuAudio.startBGM('driving');
+        if (!engineSound) engineSound = MotuAudio.createEngine(85);
       }
+
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.showTutorial('steer', '← → Steer between traffic', 4000);
+      }
+
       if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
     }
 
     function gameOver(reason) {
       state = 'gameover';
-      if (window.MPFX) MPFX.setSpeedLines(0);
+      if (engineSound) engineSound.stop();
+      if (window.MotuAudio) MotuAudio.stopBGM();
+
       if (score > bestScore) {
         bestScore = score;
         localStorage.setItem('motuplay_boda_best', bestScore);
       }
       document.getElementById('best-score').innerText = bestScore;
-      document.getElementById('game-over-title').innerText = reason === 'crash' ? 'Crash!' : 'Shift Completed!';
-      document.getElementById('game-over-desc').innerText = `You completed ${deliveries} deliveries and scored ${score} pts.`;
+      document.getElementById('game-over-title').innerText = reason === 'crash' ? 'Accident!' : (deliveries >= targetDeliveries ? 'Deliveries Complete!' : 'Shift Complete');
+      document.getElementById('game-over-desc').innerText = `Completed ${deliveries} deliveries with ${score} points.`;
       document.getElementById('game-over-overlay').classList.remove('hidden');
+
       if (typeof MotuPlay !== 'undefined') {
         MotuPlay.submitScore(score);
-        MotuPlay.gameOver({ score, deliveries });
+        MotuPlay.gameOver({ score, deliveries, success: deliveries >= targetDeliveries });
       }
     }
 
-    // Input handlers
     function moveLeft() {
       if (playerLane > 0) {
         playerLane--;
         targetX = lanePositions[playerLane];
-        playBeep(320, 'sine', 0.08);
+        playerLean = -0.35;
+        if (window.MotuAudio) MotuAudio.playClick();
       }
     }
     function moveRight() {
       if (playerLane < 2) {
         playerLane++;
         targetX = lanePositions[playerLane];
-        playBeep(380, 'sine', 0.08);
+        playerLean = 0.35;
+        if (window.MotuAudio) MotuAudio.playClick();
       }
     }
     function honk() {
-      playBeep(440, 'sawtooth', 0.2);
-      playBeep(554, 'sawtooth', 0.2);
+      if (window.MotuAudio) MotuAudio.playHorn();
+      if (window.MPFX) MPFX.floatText(playerX, 600, 'PEEP!', { color: '#f59e0b', size: 16 });
     }
 
     window.addEventListener('keydown', (e) => {
@@ -210,18 +241,12 @@
     document.getElementById('btn-right').addEventListener('click', moveRight);
     document.getElementById('btn-horn').addEventListener('click', honk);
     const boostBtn = document.getElementById('btn-boost');
-    boostBtn.addEventListener('mousedown', () => isBoosting = true);
-    boostBtn.addEventListener('mouseup', () => isBoosting = false);
-    boostBtn.addEventListener('touchstart', (e) => { e.preventDefault(); isBoosting = true; });
-    boostBtn.addEventListener('touchend', (e) => { e.preventDefault(); isBoosting = false; });
+    boostBtn.addEventListener('pointerdown', () => isBoosting = true);
+    window.addEventListener('pointerup', () => isBoosting = false);
 
-    document.getElementById('btn-start').addEventListener('click', () => {
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-      initGame();
-    });
+    document.getElementById('btn-start').addEventListener('click', initGame);
     document.getElementById('btn-restart').addEventListener('click', initGame);
 
-    // Main Game Loop
     let lastTrafficSpawn = 0;
     let lastItemSpawn = 0;
     let timerAccumulator = 0;
@@ -229,64 +254,73 @@
     function update(dt) {
       if (state !== 'playing') return;
 
-      // Timer countdown
+      // Countdown
       timerAccumulator += dt;
       if (timerAccumulator >= 1) {
         timeLeft--;
         timerAccumulator = 0;
         document.getElementById('hud-timer').innerText = timeLeft;
         if (timeLeft <= 0) {
-          gameOver('time');
+          gameOver(deliveries >= targetDeliveries ? 'success' : 'timeout');
           return;
         }
       }
 
-      // Speed & Boost
-      const currentSpeed = isBoosting ? speed * 1.5 : speed;
+      // Speed & Audio
+      const currentSpeed = isBoosting ? speed * 1.55 : speed;
       roadOffset = (roadOffset + currentSpeed * 60 * dt) % 60;
 
-      if (window.MPFX) {
-        MPFX.setSpeedLines(isBoosting ? 26 : 7, { mode: 'vertical', color: '#fde68a', alpha: isBoosting ? 0.55 : 0.16 });
-        if (isBoosting && Math.random() < 0.65) {
-          MPFX.burst(playerX + (Math.random() - 0.5) * 8, 690, {
-            count: 2, colors: ['#fbbf24', '#fb923c', '#fef3c7'],
-            speed: [20, 90], size: [1.5, 3.5], life: [0.2, 0.45], gravity: 60, angle: Math.PI / 2, spread: 0.8
-          });
-        }
+      if (engineSound) {
+        engineSound.update(currentSpeed / maxSpeed, isBoosting);
       }
 
-      // Smooth lane transition
-      playerX += (targetX - playerX) * 15 * dt;
+      // Smooth steering & natural motorcycle leaning
+      playerX += (targetX - playerX) * 12 * dt;
+      playerLean += (0 - playerLean) * 6 * dt;
 
-      // Spawn traffic
+      // Scenery scroll
+      scenery.forEach(s => {
+        s.y += currentSpeed * 50 * dt;
+        if (s.y > 850) s.y -= 880;
+      });
+
+      // Spawning
       lastTrafficSpawn += dt;
-      if (lastTrafficSpawn > (isBoosting ? 1.0 : 1.6)) {
+      if (lastTrafficSpawn > (isBoosting ? 0.9 : 1.5)) {
         spawnTraffic();
         lastTrafficSpawn = 0;
       }
 
-      // Spawn items
       lastItemSpawn += dt;
       if (lastItemSpawn > 1.2) {
-        spawnItem();
+        spawnItemOrPothole();
         lastItemSpawn = 0;
       }
 
-      // Update traffic
+      // Potholes
+      for (let i = potholes.length - 1; i >= 0; i--) {
+        const p = potholes[i];
+        p.y += currentSpeed * 60 * dt;
+        if (Math.abs(playerX - p.x) < 24 && Math.abs(660 - p.y) < 20) {
+          if (window.MotuAudio) MotuAudio.playImpact(0.8);
+          if (window.MPFX) MPFX.shake(8, 0.25);
+          score = Math.max(0, score - 15);
+          potholes.splice(i, 1);
+          continue;
+        }
+        if (p.y > 850) potholes.splice(i, 1);
+      }
+
+      // Traffic
       for (let i = traffic.length - 1; i >= 0; i--) {
         const v = traffic[i];
         v.y += (currentSpeed - v.speed) * 60 * dt;
 
-        // Collision with player
-        const pY = 650;
-        if (Math.abs(playerX - v.x) < (v.width / 2 + 20) && Math.abs(pY - v.y) < (v.height / 2 + 35)) {
-          playBeep(120, 'sawtooth', 0.3);
-          if (window.MPFX) {
-            MPFX.shake(18, 0.55);
-            MPFX.flash('#ef4444', 0.42, 0.4);
-            MPFX.burst(playerX, pY, { count: 28, colors: ['#ef4444', '#f97316', '#fde047', '#ffffff'], speed: [80, 380], size: [2, 6], life: [0.3, 0.9] });
-            MPFX.setSpeedLines(0);
-          }
+        // Collision check
+        const pY = 660;
+        if (Math.abs(playerX - v.x) < (v.width / 2 + 18) && Math.abs(pY - v.y) < (v.height / 2 + 32)) {
+          if (window.MotuAudio) MotuAudio.playImpact(1.4);
+          if (window.MPFX) MPFX.shake(18, 0.5);
           gameOver('crash');
           return;
         }
@@ -294,31 +328,30 @@
         if (v.y > 850) traffic.splice(i, 1);
       }
 
-      // Update items
+      // Items
       for (let i = items.length - 1; i >= 0; i--) {
         const it = items[i];
         it.y += currentSpeed * 60 * dt;
 
-        // Collect item
-        if (Math.abs(playerX - it.x) < 32 && Math.abs(650 - it.y) < 36) {
+        if (Math.abs(playerX - it.x) < 30 && Math.abs(660 - it.y) < 32) {
           if (it.type === 'package') {
             deliveries++;
             score += 150;
-            timeLeft += 5; // bonus time!
-            playBeep(659, 'triangle', 0.2);
-            document.getElementById('hud-deliveries').innerText = deliveries;
+            timeLeft += 6;
+            if (window.MotuAudio) MotuAudio.playFanfare();
             if (window.MPFX) {
-              MPFX.burst(it.x, it.y, { count: 20, colors: ['#fbbf24', '#fef08a', '#ffffff'], speed: [50, 240], size: [2, 5], life: [0.3, 0.8] });
-              MPFX.ring(it.x, it.y, '#fde047', { r0: 8, r1: 54, life: 0.55, width: 3 });
-              MPFX.floatText(it.x, it.y - 18, '+150', { color: '#fde047', size: 24 });
+              MPFX.floatText(playerX, 620, '+1 Delivery!', { color: '#38bdf8', size: 18 });
+              MPFX.confetti(20);
+            }
+            document.getElementById('hud-deliveries').innerText = `${deliveries}/${targetDeliveries}`;
+
+            if (deliveries >= targetDeliveries) {
+              gameOver('success');
+              return;
             }
           } else {
             score += 25;
-            playBeep(880, 'sine', 0.1);
-            if (window.MPFX) {
-              MPFX.burst(it.x, it.y, { count: 10, colors: ['#facc15', '#fef9c3'], speed: [30, 160], size: [1.5, 3.5], life: [0.2, 0.55] });
-              MPFX.floatText(it.x, it.y - 14, '+25', { color: '#facc15', size: 18 });
-            }
+            if (window.MotuAudio) MotuAudio.playCoin();
           }
           document.getElementById('hud-score').innerText = score;
           items.splice(i, 1);
@@ -328,398 +361,185 @@
         if (it.y > 850) items.splice(i, 1);
       }
 
-      // Passive score for riding
-      score += Math.floor(currentSpeed * dt);
+      score += Math.floor(currentSpeed * dt * 2);
       document.getElementById('hud-score').innerText = score;
-    }
-
-    // ---- Visual helpers -------------------------------------------------
-    function shade(hex, amt) {
-      const n = parseInt(hex.replace('#', ''), 16);
-      const r = Math.max(0, Math.min(255, (n >> 16) + amt));
-      const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt));
-      const b = Math.max(0, Math.min(255, (n & 255) + amt));
-      return `rgb(${r},${g},${b})`;
-    }
-
-    function drawCitySide(x, w) {
-      const y = (performance.now() * 0.045) % 96;
-      const grad = ctx.createLinearGradient(x, 0, x + w, 0);
-      grad.addColorStop(0, '#060a14');
-      grad.addColorStop(0.55, '#0d1526');
-      grad.addColorStop(1, '#131d33');
-      ctx.fillStyle = grad;
-      ctx.fillRect(x, 0, w, 800);
-
-      for (let i = -1; i < 11; i++) {
-        const by = i * 96 + y - 96;
-        const bh = 62 + ((i * 37) % 26);
-        ctx.fillStyle = i % 2 ? 'rgba(23,32,54,0.96)' : 'rgba(17,25,44,0.96)';
-        MPFX.roundRect(ctx, x + 3, by, w - 6, bh, 5);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        // lit windows
-        for (let wy = by + 10; wy < by + bh - 8; wy += 14) {
-          for (let wx = x + 10; wx < x + w - 10; wx += 13) {
-            const lit = ((i * 13 + wy + wx) | 0) % 7;
-            if (lit < 3) {
-              ctx.fillStyle = lit === 0 ? 'rgba(251,191,36,0.75)' : 'rgba(96,165,250,0.45)';
-              ctx.fillRect(wx, wy, 5, 6);
-            }
-          }
-        }
-      }
-    }
-
-    function drawStreetLamp(x, flip) {
-      const y = (performance.now() * 0.06) % 260;
-      for (let i = -1; i < 5; i++) {
-        const ly = i * 260 + y - 260;
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const g = ctx.createRadialGradient(x, ly, 0, x, ly, 52);
-        g.addColorStop(0, 'rgba(253,224,71,0.28)');
-        g.addColorStop(1, 'rgba(253,224,71,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x, ly, 52, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(x - 1.5, ly, 3, 26);
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(x + (flip ? -3 : 3), ly, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    function drawPackage(it) {
-      ctx.save();
-      ctx.shadowColor = 'rgba(251,191,36,0.85)';
-      ctx.shadowBlur = 18;
-      const g = ctx.createLinearGradient(it.x - 14, it.y - 14, it.x + 14, it.y + 14);
-      g.addColorStop(0, '#fbbf24');
-      g.addColorStop(1, '#b45309');
-      ctx.fillStyle = g;
-      MPFX.roundRect(ctx, it.x - 14, it.y - 14, 28, 28, 5);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.fillRect(it.x - 4, it.y - 14, 8, 28);
-      ctx.fillRect(it.x - 14, it.y - 4, 28, 8);
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      ctx.fillRect(it.x - 12, it.y - 12, 24, 4);
-      ctx.restore();
-    }
-
-    function drawCoin(it) {
-      const t = performance.now() / 320;
-      const sx = Math.abs(Math.cos(t)) * 0.75 + 0.25;
-      ctx.save();
-      ctx.translate(it.x, it.y);
-      ctx.scale(sx, 1);
-      ctx.shadowColor = 'rgba(250,204,21,0.9)';
-      ctx.shadowBlur = 18;
-      const g = ctx.createRadialGradient(-4, -5, 1, 0, 0, 14);
-      g.addColorStop(0, '#fef9c3');
-      g.addColorStop(0.45, '#facc15');
-      g.addColorStop(1, '#b45309');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(0, 0, 13, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, 10, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = '#78350f';
-      ctx.font = '900 14px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('$', 0, 1);
-      ctx.restore();
-    }
-
-    function drawTrafficVehicle(v) {
-      const left = v.x - v.width / 2;
-      const top = v.y - v.height / 2;
-      ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,0.4)';
-      ctx.beginPath();
-      ctx.ellipse(v.x + 4, v.y + v.height / 2 - 2, v.width * 0.52, 9, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      const body = ctx.createLinearGradient(left, top, left + v.width, top);
-      body.addColorStop(0, shade(v.color, -55));
-      body.addColorStop(0.42, shade(v.color, 26));
-      body.addColorStop(1, shade(v.color, -70));
-      ctx.fillStyle = body;
-      MPFX.roundRect(ctx, left, top, v.width, v.height, v.name === 'truck' ? 6 : 9);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      // Roof / cargo
-      if (v.name === 'truck') {
-        ctx.fillStyle = 'rgba(255,255,255,0.13)';
-        MPFX.roundRect(ctx, left + 6, top + 10, v.width - 12, v.height * 0.58, 4);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,0.16)';
-        for (let yy = top + 18; yy < top + v.height * 0.62; yy += 9) {
-          ctx.beginPath();
-          ctx.moveTo(left + 7, yy);
-          ctx.lineTo(left + v.width - 7, yy);
-          ctx.stroke();
-        }
-      } else {
-        ctx.fillStyle = 'rgba(255,255,255,0.12)';
-        MPFX.roundRect(ctx, left + 5, top + 8, v.width - 10, v.height * 0.62, 6);
-        ctx.fill();
-      }
-
-      // Glass
-      const glass = ctx.createLinearGradient(left, top, left, top + v.height);
-      glass.addColorStop(0, 'rgba(30,64,175,0.95)');
-      glass.addColorStop(1, 'rgba(7,12,24,0.96)');
-      ctx.fillStyle = glass;
-      MPFX.roundRect(ctx, left + 7, top + 9, v.width - 14, 17, 4);
-      ctx.fill();
-      MPFX.roundRect(ctx, left + 7, top + v.height - 26, v.width - 14, 14, 4);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.18)';
-      ctx.fillRect(left + 9, top + 11, v.width - 18, 3);
-
-      // Wheels
-      ctx.fillStyle = '#0b0f18';
-      ctx.fillRect(left - 2, top + 16, 5, 18);
-      ctx.fillRect(left + v.width - 3, top + 16, 5, 18);
-      ctx.fillRect(left - 2, top + v.height - 34, 5, 18);
-      ctx.fillRect(left + v.width - 3, top + v.height - 34, 5, 18);
-
-      // Lights
-      ctx.save();
-      ctx.shadowColor = '#fef08a';
-      ctx.shadowBlur = 14;
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(left + 6, top + v.height - 5, 11, 4);
-      ctx.fillRect(left + v.width - 17, top + v.height - 5, 11, 4);
-      ctx.shadowColor = '#ef4444';
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(left + 6, top + 1, 10, 3);
-      ctx.fillRect(left + v.width - 16, top + 1, 10, 3);
-      ctx.restore();
-      ctx.restore();
-    }
-
-    function drawPlayerBike() {
-      const pY = 650;
-      ctx.save();
-
-      // Ground shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.beginPath();
-      ctx.ellipse(playerX + 3, pY + 34, 30, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Headlight cone
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const beam = ctx.createLinearGradient(0, pY - 10, 0, pY - 160);
-      beam.addColorStop(0, 'rgba(253,224,71,0.32)');
-      beam.addColorStop(1, 'rgba(253,224,71,0)');
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(playerX - 8, pY - 16);
-      ctx.lineTo(playerX + 8, pY - 16);
-      ctx.lineTo(playerX + 54, pY - 160);
-      ctx.lineTo(playerX - 54, pY - 160);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-
-      // Wheels
-      ctx.fillStyle = '#0b0f18';
-      MPFX.roundRect(ctx, playerX - 7, pY - 40, 14, 20, 6);
-      ctx.fill();
-      MPFX.roundRect(ctx, playerX - 7, pY + 18, 14, 22, 6);
-      ctx.fill();
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(playerX - 4, pY - 33, 8, 5);
-      ctx.fillRect(playerX - 4, pY + 25, 8, 5);
-
-      // Body
-      const body = ctx.createLinearGradient(playerX - 10, 0, playerX + 10, 0);
-      body.addColorStop(0, '#991b1b');
-      body.addColorStop(0.45, '#f87171');
-      body.addColorStop(1, '#7f1d1d');
-      ctx.fillStyle = body;
-      MPFX.roundRect(ctx, playerX - 9, pY - 26, 18, 52, 8);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.24)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      // Handlebars
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(playerX - 22, pY - 10);
-      ctx.quadraticCurveTo(playerX, pY - 17, playerX + 22, pY - 10);
-      ctx.stroke();
-
-      // Rider torso
-      const jacket = ctx.createLinearGradient(playerX - 13, pY - 8, playerX + 13, pY + 16);
-      jacket.addColorStop(0, '#16a34a');
-      jacket.addColorStop(1, '#065f46');
-      ctx.fillStyle = jacket;
-      MPFX.roundRect(ctx, playerX - 12, pY - 9, 24, 30, 10);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.18)';
-      ctx.fillRect(playerX - 8, pY - 4, 16, 3);
-
-      // Helmet
-      const helmet = ctx.createRadialGradient(playerX - 4, pY - 5, 1, playerX, pY, 14);
-      helmet.addColorStop(0, '#86efac');
-      helmet.addColorStop(0.5, '#22c55e');
-      helmet.addColorStop(1, '#14532d');
-      ctx.fillStyle = helmet;
-      ctx.beginPath();
-      ctx.arc(playerX, pY, 14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.fillStyle = '#0f172a';
-      MPFX.roundRect(ctx, playerX - 10, pY - 7, 20, 6, 3);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.fillRect(playerX - 7, pY - 6, 8, 2);
-
-      // Delivery box
-      const box = ctx.createLinearGradient(playerX - 16, pY + 12, playerX + 16, pY + 34);
-      box.addColorStop(0, '#fbbf24');
-      box.addColorStop(1, '#b45309');
-      ctx.fillStyle = box;
-      MPFX.roundRect(ctx, playerX - 16, pY + 12, 32, 23, 5);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.fillStyle = '#fff7ed';
-      ctx.font = '900 7.5px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('EXPRESS', playerX, pY + 24);
-
-      // Tail light
-      ctx.save();
-      ctx.shadowColor = '#ef4444';
-      ctx.shadowBlur = 16;
-      ctx.fillStyle = '#ef4444';
-      MPFX.roundRect(ctx, playerX - 6, pY + 38, 12, 4, 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Boost flame
-      if (isBoosting) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const flame = ctx.createLinearGradient(0, pY + 38, 0, pY + 76);
-        flame.addColorStop(0, 'rgba(255,255,255,0.95)');
-        flame.addColorStop(0.35, 'rgba(251,146,60,0.9)');
-        flame.addColorStop(1, 'rgba(239,68,68,0)');
-        ctx.fillStyle = flame;
-        ctx.beginPath();
-        ctx.moveTo(playerX - 6, pY + 38);
-        ctx.lineTo(playerX + 6, pY + 38);
-        ctx.lineTo(playerX + (Math.random() - 0.5) * 8, pY + 60 + Math.random() * 16);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.restore();
     }
 
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Night city base
-      const sky = ctx.createLinearGradient(0, 0, 0, 800);
-      sky.addColorStop(0, '#070b16');
-      sky.addColorStop(0.45, '#101a31');
-      sky.addColorStop(1, '#0a0f1e');
-      ctx.fillStyle = sky;
+      // Kampala Urban Sidewalks & Road
+      ctx.fillStyle = '#b45309'; // Red Laterite soil shoulder
       ctx.fillRect(0, 0, 450, 800);
 
-      drawCitySide(0, 40);
-      drawCitySide(410, 40);
-      drawStreetLamp(30, false);
-      drawStreetLamp(420, true);
+      // Asphalt Road
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(50, 0, 350, 800);
 
-      // Asphalt
-      const road = ctx.createLinearGradient(40, 0, 410, 0);
-      road.addColorStop(0, '#161d2c');
-      road.addColorStop(0.5, '#242d40');
-      road.addColorStop(1, '#161d2c');
-      ctx.fillStyle = road;
-      ctx.fillRect(40, 0, 370, 800);
+      // Kerb edges
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(45, 0, 5, 800);
+      ctx.fillRect(400, 0, 5, 800);
 
-      // Subtle asphalt grain
-      ctx.save();
-      ctx.globalAlpha = 0.05;
-      ctx.fillStyle = '#ffffff';
-      for (let i = 0; i < 90; i++) {
-        const gx = 48 + ((i * 73) % 354);
-        const gy = ((i * 137 + performance.now() * 0.02) % 800);
-        ctx.fillRect(gx, gy, 2, 4);
-      }
-      ctx.restore();
-
-      // Curbs with scrolling red/white blocks
-      const curbScroll = (roadOffset * 1.4) % 40;
-      for (let i = -1; i < 21; i++) {
-        const y = i * 40 + curbScroll;
-        ctx.fillStyle = i % 2 ? '#f8fafc' : '#ef4444';
-        ctx.fillRect(30, y, 10, 40);
-        ctx.fillStyle = i % 2 ? '#ef4444' : '#f8fafc';
-        ctx.fillRect(410, y, 10, 40);
-      }
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.fillRect(40, 0, 2, 800);
-      ctx.fillRect(408, 0, 2, 800);
-
-      // Lane dividers with glow
-      ctx.save();
-      ctx.strokeStyle = 'rgba(253,224,71,0.9)';
-      ctx.lineWidth = 4;
-      ctx.setLineDash([30, 30]);
+      // Lane dividers (dashed lines)
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([28, 24]);
       ctx.lineDashOffset = -roadOffset;
-      ctx.shadowColor = 'rgba(253,224,71,0.5)';
-      ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.moveTo(167, 0); ctx.lineTo(167, 800);
       ctx.moveTo(283, 0); ctx.lineTo(283, 800);
       ctx.stroke();
-      ctx.restore();
       ctx.setLineDash([]);
 
-      // Items
-      for (const it of items) {
-        if (it.type === 'package') drawPackage(it);
-        else drawCoin(it);
+      // Roadside Scenery (shops & palm trees)
+      scenery.forEach(s => {
+        const sx = s.side === 'left' ? 16 : 416;
+        if (s.type === 'palm') {
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(sx - 3, s.y, 6, 32);
+          ctx.fillStyle = '#15803d';
+          ctx.beginPath();
+          ctx.arc(sx, s.y, 14, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Roadside Duka / Kiosk
+          ctx.fillStyle = s.color;
+          ctx.fillRect(s.side === 'left' ? 6 : 410, s.y, 34, 30);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(s.side === 'left' ? 10 : 414, s.y + 6, 12, 10);
+        }
+      });
+
+      // Draw Potholes
+      potholes.forEach(p => {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.w / 2, p.h / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+
+      // Draw items (packages & coins)
+      items.forEach(it => {
+        if (it.type === 'package') {
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(it.x - 14, it.y - 14, 28, 28);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(it.x - 3, it.y - 14, 6, 28);
+          ctx.fillRect(it.x - 14, it.y - 3, 28, 6);
+        } else {
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(it.x, it.y, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      });
+
+      // Draw traffic vehicles
+      traffic.forEach(v => {
+        ctx.save();
+        ctx.translate(v.x, v.y);
+
+        // Vehicle Chassis
+        ctx.fillStyle = v.color;
+        ctx.beginPath();
+        ctx.roundRect(-v.width / 2, -v.height / 2, v.width, v.height, 8);
+        ctx.fill();
+
+        // Kampala Matatu Blue Checkered Band
+        if (v.name === 'matatu') {
+          ctx.fillStyle = v.stripe;
+          ctx.fillRect(-v.width / 2, -10, v.width, 14);
+        }
+
+        // Windshields
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-v.width / 2 + 5, -v.height / 2 + 8, v.width - 10, 16);
+        ctx.fillRect(-v.width / 2 + 5, v.height / 2 - 22, v.width - 10, 14);
+
+        // Glowing Brake / Tail Lights
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-v.width / 2 + 4, v.height / 2 - 4, 10, 4);
+        ctx.fillRect(v.width / 2 - 14, v.height / 2 - 4, 10, 4);
+
+        ctx.restore();
+      });
+
+      // Draw Player Boda-Boda (Realistic Leaning Motorcycle & Rider)
+      const pY = 660;
+      ctx.save();
+      ctx.translate(playerX, pY);
+      ctx.rotate(playerLean);
+
+      // Motorcycle Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 16, 36, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rear Wheel
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-4, 14, 8, 22);
+
+      // Front Wheel
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-4, -34, 8, 22);
+
+      // Red/Black Bajaj Boxer Motorcycle Frame
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(-7, -18, 14, 38);
+
+      // Chrome Exhaust Pipe
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(6, 4, 4, 22);
+
+      // Chrome Handlebars & Mirrors
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-22, -16, 44, 4);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-24, -20, 6, 5);
+      ctx.fillRect(18, -20, 6, 5);
+
+      // Rider Torso (Yellow Reflector Safety Jacket)
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-12, -8, 24, 20);
+      ctx.fillStyle = '#0284c7'; // Reflector stripe
+      ctx.fillRect(-4, -8, 8, 20);
+
+      // Rider Helmet
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.arc(0, -10, 13, 0, Math.PI * 2);
+      ctx.fill();
+      // Visor
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-9, -15, 18, 6);
+
+      // Cargo Delivery Box on Rack
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(-14, 14, 28, 20);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 8px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('EXPRESS', 0, 27);
+
+      // Turbo Boost Flame
+      if (isBoosting) {
+        ctx.fillStyle = '#00f5ff';
+        ctx.beginPath();
+        ctx.moveTo(-5, 34);
+        ctx.lineTo(5, 34);
+        ctx.lineTo(0, 48 + Math.random() * 8);
+        ctx.fill();
       }
 
-      // Traffic
-      for (const v of traffic) drawTrafficVehicle(v);
-
-      // Player
-      drawPlayerBike();
+      ctx.restore();
     }
 
     function loop(now) {
@@ -732,14 +552,12 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       if (typeof MotuPlay !== 'undefined') {
-        MotuPlay.init({
-          gameId: 'boda-rush',
-          onPause: () => { if (state === 'playing') state = 'paused'; },
-          onResume: () => { if (state === 'paused') state = 'playing'; }
-        }).then(() => {
-          MotuPlay.gameReady();
-        });
+        MotuPlay.init({ gameId: 'boda-rush' }).then(() => MotuPlay.gameReady());
       }
+      if (typeof MotuShell !== 'undefined') {
+        MotuShell.init({ gameId: 'boda-rush' });
+      }
+      initScenery();
       requestAnimationFrame(loop);
     });
   </script>

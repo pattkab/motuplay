@@ -26,6 +26,10 @@ local.properties
 *.opendb
 *.VC.db
 
+# Medella screening app
+medella/node_modules/
+medella/dist/
+
 # OS Generated
 .DS_Store
 .DS_Store?

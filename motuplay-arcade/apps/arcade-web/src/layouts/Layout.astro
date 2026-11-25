@@ -8,6 +8,7 @@ interface Props {
   canonical?: string;
   type?: string;
   structuredData?: any;
+  noindex?: boolean;
 }
 
 const {
@@ -16,7 +17,8 @@ const {
   image = "/images/og-image.webp",
   canonical = Astro.url.href,
   type = "website",
-  structuredData
+  structuredData,
+  noindex = false
 } = Astro.props;
 ---
 
@@ -32,6 +34,7 @@ const {
     <meta name="generator" content={Astro.generator} />
     <title>{title} — MotuPlay</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonical} />
     <meta name="theme-color" content="#05020c" />
     <meta property="og:type" content={type} />
