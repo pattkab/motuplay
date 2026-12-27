@@ -5,17 +5,24 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: motuplay-production
   cancel-in-progress: false
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_ACCOUNT_ID: ea36e79a1b9521fafd3bb6512b5fcff8
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -27,36 +34,35 @@ jobs:
         working-directory: motuplay-arcade/apps/arcade-web
         run: npm ci && npm run build
 
-      - name: Cloudflare session
-        id: cf
+      - name: Check deployment configuration
         env:
-          CLOUDFLARE_REFRESH_TOKEN: ${{ secrets.CLOUDFLARE_REFRESH_TOKEN }}
-          GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          set -euo pipefail
-          response=$(curl -sS https://dash.cloudflare.com/oauth2/token \
-            -H 'Content-Type: application/x-www-form-urlencoded' \
-            --data-urlencode "grant_type=refresh_token" \
-            --data-urlencode "refresh_token=${CLOUDFLARE_REFRESH_TOKEN}" \
-            --data-urlencode "client_id=54d11594-84e4-41aa-b438-e81b8fa78ee7")
-          access=$(jq -r '.access_token // empty' <<<"$response")
-          new_refresh=$(jq -r '.refresh_token // empty' <<<"$response")
-          if [ -z "$access" ]; then
-            echo "Cloudflare session refresh failed"
-            jq -r '.error // empty, .error_description // empty' <<<"$response"
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Set the CLOUDFLARE_API_TOKEN Actions secret for MotuPlay."
             exit 1
           fi
-          echo "::add-mask::$access"
-          if [ -n "$new_refresh" ] && [ "$new_refresh" != "$CLOUDFLARE_REFRESH_TOKEN" ]; then
-            echo "::add-mask::$new_refresh"
-            gh secret set CLOUDFLARE_REFRESH_TOKEN --repo pattkab/motuplay --body "$new_refresh"
-          fi
-          echo "token=$access" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$GITHUB_SHA" > motuplay-arcade/apps/arcade-web/dist/release.txt
 
-      - name: Publish
+      - name: Deploy MotuPlay to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
-          apiToken: ${{ steps.cf.outputs.token }}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: motuplay-arcade/apps/arcade-web
-          command: pages deploy dist --project-name motuplay
+          command: pages deploy dist --project-name motuplay --branch main --commit-hash ${{ github.sha }}
+
+      - name: Verify live release
+        run: |
+          set -eu
+          for attempt in {1..18}; do
+            live=$(curl -fsSL --max-time 10 "https://motuplay.com/release.txt?sha=$GITHUB_SHA&attempt=$attempt" || true)
+            if [ "$live" = "$GITHUB_SHA" ]; then
+              curl -fsSL --max-time 20 https://motuplay.com/ -o "$RUNNER_TEMP/motuplay.html"
+              grep -q 'data-slug=' "$RUNNER_TEMP/motuplay.html"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Could not verify the deployed commit on motuplay.com."
+          exit 1
