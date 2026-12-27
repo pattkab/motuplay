@@ -8,7 +8,7 @@ const first=['capital-flight','seed-duel','star-patrol','honey-shift','boda-rush
 const rank=(s:string)=>first.includes(s)?first.indexOf(s):99;
 const games=[...GAME_REGISTRY].sort((a,b)=>rank(a.slug)-rank(b.slug));
 ---
-<Layout title="Free Online Games • Racing, Sports & Puzzles" description="Play free online games in your browser. Race through Kampala, run across the savannah or challenge a friend to Seed Duel. Keyboard and touch controls, no download." structuredData={{'@context':'https://schema.org','@type':'ItemList',name:'Free online games',itemListElement:games.map((g,i)=>({'@type':'ListItem',position:i+1,url:'https://motuplay.com/games/'+g.slug+'/',name:g.title}))}}>
+<Layout title="Free Online Games • Racing, Sports & Puzzles" description="Play free online games in your browser. Race through Kampala, run across the savannah or challenge a friend to Seed Duel. No download required." structuredData={{'@context':'https://schema.org','@type':'ItemList',name:'Free online games',itemListElement:games.map((g,i)=>({'@type':'ListItem',position:i+1,url:'https://motuplay.com/games/'+g.slug+'/',name:g.title}))}}>
 <Navbar/>
 <main id="content" class="floor">
 <section class="spot">
@@ -17,7 +17,7 @@ const games=[...GAME_REGISTRY].sort((a,b)=>rank(a.slug)-rank(b.slug));
     <strong>★ &nbsp; FEATURED RIDE</strong>
     <h1>Tiny Wheels<br/><em>City Rush</em></h1>
     <p>Pick up passengers, collect coins and unlock your next ride.</p>
-    <a href="/games/tiny-wheels">▶ &nbsp; Play now</a>
+    <a href="/games/tiny-wheels/">▶ &nbsp; Play now</a>
   </div>
 </section>
 <div class="tools">

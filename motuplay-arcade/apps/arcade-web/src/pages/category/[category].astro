@@ -1,4 +1,5 @@
 ---
+import { categoryNotes,playbook } from '../../lib/playbook';
 import Layout from '../../layouts/Layout.astro';
 import Navbar from '../../components/Navbar.astro';
 import Footer from '../../components/Footer.astro';
@@ -47,6 +48,16 @@ const countLabel = `${games.length} games`;
     ) : (
       <p class="empty">None yet</p>
     )}
+    <section class="explore">
+      <h2>{categoryNotes[category][0]}</h2>
+      <p>{categoryNotes[category][1]}</p>
+      {games.map(game=><article>
+        <h3><a href={`/games/${game.slug}/`}>{game.title}</a></h3>
+        <p>{playbook[game.slug][1]}</p>
+        <p>{playbook[game.slug][2]}</p>
+        <p><b>Keyboard</b> {playbook[game.slug][0]}</p>
+      </article>)}
+    </section>
   </main>
 
   <Footer />

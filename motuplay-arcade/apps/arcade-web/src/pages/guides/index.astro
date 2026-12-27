@@ -5,14 +5,14 @@ import Footer from '../../components/Footer.astro';
 import { GAME_REGISTRY } from '@motuplay/game-sdk';
 ---
 
-<Layout title="Guides">
+<Layout title="Game Guides and Keyboard Controls" description="Learn how to play MotuPlay games with keyboard shortcuts, tips for your first round and challenges for returning players.">
   <Navbar />
 
   <main id="content" class="wrap">
     <h1 class="page-title">Guides</h1>
     <ul class="guide-list">
       {GAME_REGISTRY.map((game) => {
-        const href = game.slug === 'tiny-wheels' ? '/guides/tiny-wheels' : `/games/${game.slug}#controls`;
+        const href = game.slug === 'tiny-wheels' ? '/guides/tiny-wheels/' : `/games/${game.slug}/#controls`;
         const label = game.slug === 'tiny-wheels' ? 'Guide' : 'Controls';
         return (
           <li>
@@ -24,7 +24,7 @@ import { GAME_REGISTRY } from '@motuplay/game-sdk';
         );
       })}
     </ul>
-  </main>
+  <section class="explore"><h2>How to use these guides</h2><p>Choose a title to jump to its instructions. The keyboard strip above each game lists the keys for that activity. To begin from the keyboard, press Enter once the game has loaded. If you have just used another control, click inside the game to restore focus.</p><p>For a shared game, try Seed Duel. On a small screen, turn the phone sideways for wide scenes such as Safari Rush. Portrait mode works particularly well for Fruit Merge and Word Safari.</p></section></main>
 
   <Footer />
 </Layout>

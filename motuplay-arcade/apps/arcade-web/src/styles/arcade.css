@@ -981,3 +981,5 @@ body .topbar-row{gap:8px}
 .explore p{margin-top:12px}
 body .stage-frame:fullscreen{height:100vh;max-height:none;width:100vw}
 @media(max-width:650px){.keybar{font-size:12px;padding:7px 12px}.stage-bar h1{line-height:1.12}}
+
+.explore h3{font-size:1.12rem;color:white;font-weight:750;margin-top:1.2em}

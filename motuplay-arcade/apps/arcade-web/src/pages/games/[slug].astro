@@ -1,5 +1,5 @@
 ---
-import { playbook } from '../../lib/playbook';
+import { playbook, challenges } from '../../lib/playbook';
 import Layout from '../../layouts/Layout.astro';
 import Navbar from '../../components/Navbar.astro';
 import Footer from '../../components/Footer.astro';
@@ -34,14 +34,14 @@ const structuredData = {
 };
 ---
 
-<Layout title={game.title+' • Play Free Online'} description={summary} image={game.coverImage} structuredData={structuredData}>
+<Layout title={game.title.split(':')[0]+' • Play Free Online'} description={summary} image={game.coverImage} structuredData={structuredData}>
   <Navbar activeCategory={game.category} />
 
   <main id="content" class="floor">
     <nav class="crumb" aria-label="Breadcrumb">
       <a href="/">Home</a>
       <span aria-hidden="true">/</span>
-      <a href={`/category/${game.category}`} class="capitalize">{game.category}</a>
+      <a href={`/category/${game.category}/`} class="capitalize">{game.category}</a>
       <span aria-hidden="true">/</span>
       <span>{game.title}</span>
     </nav>
@@ -71,6 +71,8 @@ const structuredData = {
       <h2>How to play {game.title.split(':')[0]}</h2>
       <p>{summary}</p>
       <p><b>Try this first</b> {strategy}</p>
+      <h3>Challenge for your next round</h3>
+      <p>{challenges[game.slug]}</p>
       <p>Press <kbd>F</kbd> for fullscreen or use the player controls. On a phone, turn sideways for a wider view of the road or playing field.</p>
     </section>
     {related.length > 0 && (

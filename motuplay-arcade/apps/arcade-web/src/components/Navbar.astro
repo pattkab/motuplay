@@ -41,7 +41,7 @@ const categories = [
   <nav class="cats" aria-label="Categories">
     {categories.map((cat) => {
       const isActive = activeCategory === cat.slug && (cat.slug !== '' || Astro.url.pathname === '/');
-      const href = cat.slug ? `/category/${cat.slug}` : '/';
+      const href = cat.slug ? `/category/${cat.slug}/` : '/';
       return (
         <a href={href} class:list={['cat', { 'is-on': isActive }]} aria-current={isActive ? 'page' : undefined}>
           {cat.name}
