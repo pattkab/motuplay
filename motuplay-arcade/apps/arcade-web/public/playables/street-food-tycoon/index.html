@@ -23,7 +23,8 @@
     .pill { background: rgba(28, 25, 23, 0.9); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
     .pill b { color: #f59e0b; }
   </style>
-<style>:root{--cover:url(/images/games/street-food-tycoon-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
+<style>:root{--cover:url(/images/games/street-food-tycoon-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="480" height="720"></canvas>
@@ -334,6 +335,7 @@
         ctx.strokeStyle='#ffed64';ctx.lineWidth=4;ctx.strokeRect(s.x-3,s.y-3,s.w+6,s.h+6);
       }
       // Cooking Stations
+      if(Studio.begin(canvas)){Studio.kitchen(stations,performance.now());Studio.end()}
       for (const s of stations) {
         ctx.fillStyle = '#1c1917';
         ctx.beginPath();
@@ -397,4 +399,5 @@
     });
   </script>
 </body>
-<script src="/world/keys.js"></script></html>
+<script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

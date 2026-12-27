@@ -24,7 +24,8 @@
     .pill b { color: #c084fc; }
     .btn-reset { background: rgba(51, 65, 85, 0.85); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 6px 16px; font-size: 13px; font-weight: 800; border-radius: 999px; cursor: pointer; }
   </style>
-<style>:root{--cover:url(/images/games/arrow-escape-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
+<style>:root{--cover:url(/images/games/arrow-escape-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="600" height="600"></canvas>
@@ -227,6 +228,7 @@
     document.getElementById('btn-next').addEventListener('click', () => loadLevel(currentLevel + 1));
 
     function draw() {
+      const depth=Studio.begin(canvas);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = '#160f2e';
@@ -260,6 +262,7 @@
         const cy = offset + a.r * cellSize + cellSize / 2 + a.animY;
         const size = cellSize * 0.34;
         const tile = size * 1.15;
+      if(depth){Studio.arrows3(a,cx,cy,cellSize,typeof MPKeys!=="undefined"&&MPKeys.active&&MPKeys.x===a.c&&MPKeys.y===a.r);continue}
 
         ctx.save();
         ctx.translate(cx, cy);
@@ -288,6 +291,7 @@
 
         ctx.restore();
       }
+      if(depth)Studio.end();
       if(typeof MPKeys!=='undefined')MPKeys.mark(ctx);
     }
 
@@ -302,4 +306,5 @@
     });
   </script>
 </body>
-<script src="/world/keys.js"></script></html>
+<script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

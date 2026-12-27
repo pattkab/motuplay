@@ -10,7 +10,7 @@ interface Props {
 const { game, badge } = Astro.props;
 const look = lookFor(game.slug);
 const find = `${game.title} ${game.category} ${game.tags.join(' ')} ${game.tagline}`.toLowerCase();
-const thumbSrc = `/images/games/${game.slug}-thumb.webp`;
+const thumbSrc = game.slug === "tiny-wheels" ? "/images/games/tiny-wheels-cover.webp" : `/images/games/${game.slug}-thumb.webp`;
 ---
 
 <a

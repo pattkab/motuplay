@@ -26,17 +26,35 @@ const MPScene=(()=>{
  function track(ctx,name,offset,y,h,size){
    for(let x=-(offset%size);x<ctx.canvas.width;x+=size)paint(ctx,name,x,y,size+1,h)
  }
+ // Feather the outer foliage so a cropped atlas edge never travels across the sky.
+ let crown
+ function tree(c,x,y,w,h){
+   const source=load('acacia')
+   if(!source.naturalWidth)return
+   if(!crown){
+     crown=document.createElement('canvas')
+     crown.width=source.naturalWidth;crown.height=source.naturalHeight
+     const brush=crown.getContext('2d')
+     brush.drawImage(source,0,0)
+     brush.globalCompositeOperation='destination-in'
+     const fade=brush.createLinearGradient(0,0,crown.width,0)
+     fade.addColorStop(0,'transparent');fade.addColorStop(.105,'black')
+     fade.addColorStop(.88,'black');fade.addColorStop(1,'transparent')
+     brush.fillStyle=fade;brush.fillRect(0,0,crown.width,crown.height)
+   }
+   c.drawImage(crown,x,y,w,h)
+ }
  function safari(c,travel,p,ground,obs,items){
    paint(c,'savanna',0,-70,960,550)
    for(let i=0;i<6;i++){
-     const x=((i*312-travel*.28)%1872+1872)%1872-360
-     const w=170+(i%3)*92
-     paint(c,'acacia',x,414-w*.76,w,w*.76)
+     const x=((i*312+Math.cos(i*71)*80-travel*.28)%1872+1872)%1872-360
+     const w=126+(i%3)*76
+     tree(c,x,414-w*.76,w,w*.76)
    }
    track(c,'sand',travel,404,140,400)
    for(let i=0;i<11;i++){
      const x=((i*137-travel)%1507+1507)%1507-190
-     paint(c,'grass',x,349+(i%2)*21,145,72)
+     paint(c,'grass',x,349+Math.cos(i*45)*9,118+Math.sin(i*8)*35,72)
    }
    const grad=c.createLinearGradient(0,405,0,540)
    grad.addColorStop(0,'#60330bbc');grad.addColorStop(.34,'#ffdd9938');grad.addColorStop(1,'#3b2005a6')
@@ -52,6 +70,7 @@ const MPScene=(()=>{
        paint(c,rh?'rhino':'rock',o.x-o.width*.61,ground-o.height,o.width*1.22,o.height)
      }
    }
+   if(!p)return
    shadow(c,p.x,ground,31,6)
    if(p.isSliding)paint(c,'slide',p.x-49,p.y-39,99,40)
    else{

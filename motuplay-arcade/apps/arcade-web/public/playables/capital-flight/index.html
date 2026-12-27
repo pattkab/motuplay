@@ -6,7 +6,8 @@ button:hover,button:focus-visible{outline:2px solid #8dfdf3}
 .gold{background:#ffcf55;color:#211236}
 header,footer{display:flex;align-items:center;gap:9px;justify-content:center}
 </style>
-<style>:root{--cover:url(/images/games/capital-flight-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script><script src="/sdk/motuplay-sdk.js"></script>
+<style>:root{--cover:url(/images/games/capital-flight-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script><script src="/sdk/motuplay-sdk.js"></script>
 <script>
 const sdk=window.MotuPlay;
 sdk?.init({gameId:'capital-flight'}).then(()=>sdk.gameReady());
@@ -66,4 +67,7 @@ function show(){
 }
 $('next').onclick=()=>{if(answered){index++;show()}};
 $('practice').onclick=()=>start(false);$('daily').onclick=()=>start(true);start(true);
-</script><script src="/world/keys.js"></script></html>
+</script><script src="/world/flight.js"></script>
+      <script src="/sdk/motuplay-audio.js"></script>
+      <script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

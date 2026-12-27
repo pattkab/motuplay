@@ -23,7 +23,8 @@
     .pill { background: rgba(12, 32, 45, 0.9); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
     .pill b { color: #38bdf8; }
   </style>
-<style>:root{--cover:url(/images/games/bubble-pop-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
+<style>:root{--cover:url(/images/games/bubble-pop-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="480" height="720"></canvas>
@@ -286,7 +287,9 @@
     document.getElementById('btn-start').addEventListener('click', initGame);
     document.getElementById('btn-restart').addEventListener('click', initGame);
 
-    function draw() {
+    let depth=false;
+      function draw() {
+      depth=Studio.begin(canvas);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = '#0c202d';
@@ -339,9 +342,11 @@
       if (!flyingBubble && state === 'playing') {
         drawBubble(cannonX, cannonY, currentBubbleColor);
       }
+      if(depth)Studio.end();
     }
 
     function drawBubble(x, y, color) {
+      if(depth){Studio.marbles(x,y,BUBBLE_RADIUS,color);return}
       ctx.save();
       const grad=ctx.createRadialGradient(x-6,y-7,1,x,y,BUBBLE_RADIUS);
       grad.addColorStop(0,'white');grad.addColorStop(.28,color);grad.addColorStop(.75,color);grad.addColorStop(1,'#132139');ctx.fillStyle=grad;
@@ -376,4 +381,5 @@
     });
   </script>
 </body>
-<script src="/world/keys.js"></script></html>
+<script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

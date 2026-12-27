@@ -25,7 +25,8 @@
     .action-bar { padding: 14px; display: flex; justify-content: center; }
     .sub-btn { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 8px 18px; font-size: 13px; font-weight: 800; border-radius: 999px; cursor: pointer; }
   </style>
-<style>:root{--cover:url(/images/games/traffic-tangle-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
+<style>:root{--cover:url(/images/games/traffic-tangle-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="600" height="600"></canvas>
@@ -247,6 +248,7 @@
     document.getElementById('btn-next').addEventListener('click', () => loadLevel(currentLevel + 1));
 
     function draw() {
+      const depth=Studio.begin(canvas);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = '#111c30';
@@ -297,6 +299,7 @@
         const vw = (v.dir === 'h' ? v.len * CELL : CELL) - 10;
         const vh = (v.dir === 'v' ? v.len * CELL : CELL) - 10;
         const r = 10;
+      if(depth){Studio.lot(v,vx,vy,vw,vh,typeof MPKeys!=="undefined"&&MPKeys.active&&vehicles[MPKeys.i%vehicles.length]===v);continue}
         ctx.save();
         ctx.translate(vx+vw/2,vy+vh/2);
         if(v.dir==='h')ctx.rotate(Math.PI/2);
@@ -329,6 +332,7 @@
         ctx.fill();
       }
 
+      if(depth)Studio.end();
       // Selection ring
       if (selectedVehicle) {
         const sv = selectedVehicle;
@@ -356,4 +360,5 @@
     });
   </script>
 </body>
-<script src="/world/keys.js"></script></html>
+<script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

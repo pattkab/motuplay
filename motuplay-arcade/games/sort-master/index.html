@@ -25,7 +25,8 @@
     .btn-group { display: flex; gap: 8px; }
     .btn-action { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 6px 16px; font-size: 13px; font-weight: 800; border-radius: 999px; cursor: pointer; }
   </style>
-<style>:root{--cover:url(/images/games/sort-master-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
+<style>:root{--cover:url(/images/games/sort-master-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="800" height="500"></canvas>
@@ -238,6 +239,7 @@
     document.getElementById('btn-next').addEventListener('click', () => loadLevel(currentLevel + 1));
 
     function draw() {
+      const depth=Studio.begin(canvas);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = '#0d1526';
@@ -261,7 +263,8 @@
         const ty = baseTy - (selectedTube === i ? 24 : 0);
         const tube = tubes[i];
 
-        // Glass back
+        if(depth){Studio.vial(tx+30,ty,tube.map(c=>COLOR_MAP[c]),selectedTube===i);continue}
+      // Glass back
         ctx.fillStyle = 'rgba(148, 197, 222, 0.08)';
         ctx.beginPath();
         ctx.roundRect(tx + 3, ty, tubeW - 6, tubeH, [0, 0, 30, 30]);
@@ -306,6 +309,7 @@
         ctx.roundRect(tx - 4, ty - 6, tubeW + 8, 6, 2);
         ctx.fill();
       }
+      if(depth)Studio.end();
       if(typeof MPKeys!=='undefined')MPKeys.mark(ctx);
     }
 
@@ -320,4 +324,5 @@
     });
   </script>
 </body>
-<script src="/world/keys.js"></script></html>
+<script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

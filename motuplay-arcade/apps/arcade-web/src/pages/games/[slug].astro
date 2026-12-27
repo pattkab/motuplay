@@ -73,7 +73,7 @@ const structuredData = {
       <p><b>Try this first</b> {strategy}</p>
       <h3>Challenge for your next round</h3>
       <p>{challenges[game.slug]}</p>
-      <p>Press <kbd>F</kbd> for fullscreen or use the player controls. On a phone, turn sideways for a wider view of the road or playing field.</p>
+      <p>Use the player controls for fullscreen. {game.slug === 'word-safari' ? 'Use the speaker button to mute the soundtrack while you spell.' : <>Press <kbd>F</kbd> for fullscreen and <kbd>M</kbd> to toggle sound.</>} On a phone, turn sideways for a wider view of the road or playing field.</p>
     </section>
     {related.length > 0 && (
       <section class="block">

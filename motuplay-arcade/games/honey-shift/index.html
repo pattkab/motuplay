@@ -6,7 +6,8 @@ button:hover,button:focus-visible{outline:2px solid #8dfdf3}
 .gold{background:#ffcf55;color:#211236}
 header,footer{display:flex;align-items:center;gap:9px;justify-content:center}
 </style>
-<style>:root{--cover:url(/images/games/honey-shift-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script><script src="/sdk/motuplay-sdk.js"></script>
+<style>:root{--cover:url(/images/games/honey-shift-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script><script src="/sdk/motuplay-sdk.js"></script>
 <script>
 const sdk=window.MotuPlay;
 sdk?.init({gameId:'honey-shift'}).then(()=>sdk.gameReady());
@@ -58,4 +59,7 @@ document.querySelector('#undo').onclick=()=>{if(moves.length&&!won){flip(moves.p
 document.querySelector('#reset').onclick=start;
 document.querySelector('#next').onclick=()=>{level++;start()};
 start();
-</script><script src="/world/keys.js"></script></html>
+</script>
+      <script>Studio.board?.(board,true);</script><script src="/sdk/motuplay-audio.js"></script>
+      <script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

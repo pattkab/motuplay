@@ -76,7 +76,8 @@
     .stat-label { font-size: 11px; color: #A7F3D0; text-transform: uppercase; letter-spacing: 0.5px; }
     .stat-value { font-size: 20px; font-weight: 800; color: #FFF; margin-top: 4px; }
   </style>
-<style>:root{--cover:url(/images/games/word-safari-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
+<style>:root{--cover:url(/images/games/word-safari-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="480" height="720"></canvas>
@@ -189,7 +190,7 @@
       loadLevel(0);
       document.getElementById('start-overlay').classList.add('hidden');
       if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
-      if (typeof MotuAudio !== 'undefined') MotuAudio.init();
+      if (typeof MotuAudio !== 'undefined') MotuAudio.startBGM("puzzle");
     }
 
     function loadLevel(lvl) {
@@ -364,6 +365,7 @@
     document.getElementById('btn-hint').addEventListener('click', giveHint);
 
     function draw() {
+      const depth=Studio.begin(canvas);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       MPScene.backdrop(ctx,'forest',.38);
@@ -493,6 +495,7 @@
       for (let i = 0; i < dialLetterNodes.length; i++) {
         const node = dialLetterNodes[i];
         const isSelected = selectedNodes.includes(i);
+      if(depth){Studio.token(node.x,node.y,node.r,node.letter,isSelected,typeof MPKeys!=="undefined"&&MPKeys.active&&MPKeys.i%dialLetterNodes.length===i);continue}
 
         // Token shadow
         ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
@@ -528,8 +531,10 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(node.letter, node.x, node.y + 1);
       }
+      if(depth)Studio.end();
       if(typeof MPKeys!=='undefined')MPKeys.mark(ctx);
     }
   </script>
 </body>
-<script src="/world/keys.js"></script></html>
+<script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

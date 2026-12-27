@@ -19,3 +19,15 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid #b8ff5a;outline-
 #canvas-container:has(canvas[width="960"]){background:linear-gradient(#031125dd,#080d20f2),var(--cover) center/cover!important}
 #canvas-container #gameCanvas[width="960"]{height:min(65vw,100vh)}
 }
+
+/* Reserve space for the in-game settings strip and keep touch targets clear. */
+@media(min-width:761px){
+  #canvas-container .ui-layer>.hud,#hud-screen .top-bar,#menu-screen .top-bar{padding-right:202px!important;gap:8px;flex-wrap:wrap}
+}
+@media(max-width:760px){
+  #canvas-container .ui-layer>.hud{padding-top:46px!important;gap:4px;flex-wrap:wrap}
+  #hud-screen .top-bar,#menu-screen .top-bar{margin-top:40px}
+}
+@media(prefers-reduced-motion:reduce){
+  #canvas-container *{transition:none!important;animation-duration:.001ms!important}
+}

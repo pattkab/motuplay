@@ -23,7 +23,8 @@
     .pill { background: rgba(21, 18, 38, 0.9); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
     .pill b { color: #f59e0b; }
   </style>
-<style>:root{--cover:url(/images/games/block-mania-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
+<style>:root{--cover:url(/images/games/block-mania-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="500" height="750"></canvas>
@@ -317,7 +318,9 @@
     document.getElementById('btn-start').addEventListener('click', initGame);
     document.getElementById('btn-restart').addEventListener('click', initGame);
 
-    function drawBlock(x, y, size, color, ghost) {
+    let depth=false;
+      function drawBlock(x, y, size, color, ghost) {
+      if(depth&&!ghost){Studio.block(x,y,size,color);return}
       const inset = Math.max(1.5, size * 0.06);
       const r = Math.max(4, size * 0.18);
       const bx = x + inset;
@@ -350,6 +353,7 @@
     }
 
     function draw() {
+      depth=Studio.begin(canvas);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = '#151226';
@@ -414,6 +418,7 @@
       if (draggedPiece) {
         drawPiece(draggedPiece.shape, dragPos.x - 40, dragPos.y - 40, draggedPiece.color, CELL);
       }
+      if(depth)Studio.end();
     }
 
     function drawPiece(shape, x, y, color, size) {
@@ -435,4 +440,5 @@
     });
   </script>
 </body>
-<script src="/world/keys.js"></script></html>
+<script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

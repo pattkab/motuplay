@@ -6,7 +6,8 @@ button:hover,button:focus-visible{outline:2px solid #8dfdf3}
 .gold{background:#ffcf55;color:#211236}
 header,footer{display:flex;align-items:center;gap:9px;justify-content:center}
 </style>
-<style>:root{--cover:url(/images/games/seed-duel-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script><script src="/sdk/motuplay-sdk.js"></script>
+<style>:root{--cover:url(/images/games/seed-duel-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script><script src="/sdk/motuplay-sdk.js"></script>
 <script>
 const sdk=window.MotuPlay;
 sdk?.init({gameId:'seed-duel'}).then(()=>sdk.gameReady());
@@ -63,7 +64,7 @@ function render(note){
  $('north').textContent='← '+labels[1]+' • '+pots[13];
  $('south').textContent=labels[0]+' • '+pots[6]+' →';
  $('notice').textContent=finished?(pots[6]===pots[13]?'Draw!':labels[Number(pots[13]>pots[6])]+' won!')+' Choose a mode to replay.':note+(solo&&!side?'Your turn':labels[side]+' to play');
- $('pits').replaceChildren();
+ $('pits').querySelectorAll('button').forEach(b=>b.remove());
  for(const i of [12,11,10,9,8,7,0,1,2,3,4,5]){
  const b=document.createElement('button');b.textContent=pots[i];
  b.setAttribute('aria-label',labels[Math.floor(i/7)]+' bowl '+(i%7+1)+', '+pots[i]+' seeds');
@@ -78,4 +79,7 @@ function render(note){
  }
 }
 $('solo').onclick=()=>reset(true);$('pair').onclick=()=>reset(false);reset(true);
-</script><script src="/world/keys.js"></script></html>
+      Studio.board?.($('pits'),false);
+</script><script src="/sdk/motuplay-audio.js"></script>
+      <script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

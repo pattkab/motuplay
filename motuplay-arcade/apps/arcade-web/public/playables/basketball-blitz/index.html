@@ -61,7 +61,8 @@
     .stat-label { font-size: 12px; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.5px; }
     .stat-value { font-size: 22px; font-weight: 800; color: #F8FAFC; margin-top: 4px; }
   </style>
-<style>:root{--cover:url(/images/games/basketball-blitz-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
+<style>:root{--cover:url(/images/games/basketball-blitz-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="960" height="560"></canvas>
@@ -178,7 +179,7 @@
       updateHUD();
 
       if (typeof MotuPlay !== 'undefined') MotuPlay.gameStart();
-      if (typeof MotuAudio !== 'undefined') MotuAudio.init();
+      if (typeof MotuAudio !== 'undefined') MotuAudio.startBGM("sports");
     }
 
     function resetBall() {
@@ -411,6 +412,7 @@
     }
 
     function draw() {
+      const depth=Studio.begin(canvas);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       MPScene.paint(ctx,'court',0,0,960,560);
@@ -459,6 +461,7 @@
       ctx.lineWidth = 3;
       ctx.strokeRect(backboard.x + 2, rimY - 45, 6, 45);
 
+      if(!depth){
       // 4. White Mesh Net with Physics Ripple
       ctx.strokeStyle = '#F8FAFC';
       ctx.lineWidth = 2;
@@ -491,6 +494,7 @@
       ctx.lineTo(rimRight, rimY);
       ctx.stroke();
 
+      }else Studio.basket(hoop,netPoints);
       // Rim spring box mounting bracket
       ctx.fillStyle = '#C2410C';
       ctx.fillRect(rimRight, rimY - 4, 10, 8);
@@ -527,6 +531,7 @@
         }
       }
 
+      if(depth){Studio.sports(ball,false);Studio.end();return}
       // 7. Shaded 3D Basketball with Realistic Seams & Spin
       ctx.save();
       ctx.translate(ball.x, ball.y);
@@ -557,4 +562,5 @@
     }
   </script>
 </body>
-<script src="/world/keys.js"></script></html>
+<script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

@@ -26,7 +26,8 @@
     .t-btn { width: 72px; height: 72px; border-radius: 50%; background: rgba(28, 25, 23, 0.85); border: 2px solid rgba(255,255,255,0.25); color: white; font-size: 24px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
     .t-btn:active { background: rgba(245, 158, 11, 0.4); border-color: #f59e0b; transform: scale(0.94); }
   </style>
-<style>:root{--cover:url(/images/games/safari-rush-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
+<style>:root{--cover:url(/images/games/safari-rush-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="960" height="540"></canvas>
@@ -126,9 +127,8 @@
     function jump() {
       if (player.jumpCount < 2) {
         player.vy = -610;
-        player.jumpCount++;
+        player.jumpCount++;window.MotuAudio?.playJump();
         player.isSliding = false;
-        if (window.MotuAudio) MotuAudio.playPop();
       }
     }
 
@@ -271,6 +271,10 @@
     for(const id of ['savanna','acacia','log','rock','grass','slide','rhino','sand','coin',...Array.from({length:8},(_,i)=>'run'+i)])MPScene.load(id)
     function draw(){
       ctx.clearRect(0,0,960,540);
+      if(Studio.begin(canvas)){
+        MPScene.safari(ctx,scrollX,null,GROUND_Y,[],[]);
+        Studio.safari(scrollX,player,GROUND_Y,obstacles,items);Studio.end();return
+      }
       MPScene.safari(ctx,scrollX,player,GROUND_Y,obstacles,items);
     }
     function loop(now) {
@@ -292,4 +296,5 @@
     });
   </script>
 </body>
-<script src="/world/keys.js"></script></html>
+<script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

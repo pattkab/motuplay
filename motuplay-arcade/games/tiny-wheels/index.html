@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Tiny Wheels: City Rush</title>
+  <link rel="icon" href="/favicon.svg">
   <meta name="motuplay:game-id" content="tiny-wheels">
   <link rel="stylesheet" href="/sdk/motuplay-shell.css">
   <style>
@@ -64,8 +65,19 @@
     .modal-backdrop { position: absolute; inset: 0; background: rgba(5,8,16,0.85); display: flex; align-items: center; justify-content: center; z-index: 50; backdrop-filter: blur(6px); }
     .modal-card { background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; width: 88%; max-width: 360px; padding: 24px; color: #fff; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.8); display: flex; flex-direction: column; gap: 14px; }
     .modal-title { font-family: 'Orbitron', system-ui, sans-serif; font-size: 22px; font-weight: 900; color: #fbbf24; text-transform: uppercase; }
+    #garage-screen{background:linear-gradient(#06132888,transparent 23%,transparent 54%,#061328a1 75%)!important;overflow:auto}
+    #garage-screen>.top-bar{padding-right:196px}
+    #garage-screen>div:nth-child(2){margin-top:auto;padding-bottom:10px!important;text-shadow:0 2px 5px #000}
+    #garage-veh-desc{color:white!important}
+    #garage-veh-name{background:#07162bdb;padding:4px 14px;border-radius:16px}
+    @media(max-width:650px){#garage-screen>.top-bar{padding:48px 12px 0}}
+    @media(max-height:480px){
+      #garage-screen>div:last-child{padding:5px 12px!important;gap:3px!important}
+      #garage-screen>div:nth-child(2){padding-bottom:0!important}
+      #garage-veh-desc{display:none}
+    }
   </style>
-<style>:root{--cover:url(/images/games/tiny-wheels-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
+<style>:root{--cover:url(/images/games/tiny-wheels-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script></head>
 <body>
   <div id="canvas-container"></div>
 
@@ -83,8 +95,8 @@
     </div>
 
     <div class="mode-select-box">
-      <div id="tab-bus" class="mode-tab active" onclick="selectGameMode('SchoolBus')">School Bus</div>
-      <div id="tab-dash" class="mode-tab" onclick="selectGameMode('EndlessDash')">Endless Dash</div>
+      <div id="tab-bus" class="mode-tab" onclick="selectGameMode('SchoolBus')">School Bus</div>
+      <div id="tab-dash" class="mode-tab active" onclick="selectGameMode('EndlessDash')">Endless Dash</div>
       <div id="tab-race" class="mode-tab" onclick="selectGameMode('MiniRacing')">Circuit Race</div>
     </div>
 
@@ -133,10 +145,10 @@
     <div style="text-align: center; padding: 0 16px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <button class="btn-secondary" style="padding:8px 16px;" onclick="prevGarageVehicle()">◀</button>
-        <div id="garage-veh-name" style="font-family:'Orbitron', sans-serif; font-size:20px; font-weight:800; color:#fbbf24;">Sunny School Bus</div>
+        <div id="garage-veh-name" style="font-family:'Orbitron', sans-serif; font-size:20px; font-weight:800; color:#fbbf24;">Sunburst GT</div>
         <button class="btn-secondary" style="padding:8px 16px;" onclick="nextGarageVehicle()">▶</button>
       </div>
-      <div id="garage-veh-desc" style="font-size: 13px; color: #94a3b8;">Reliable & cheerful school bus. Safe stops!</div>
+      <div id="garage-veh-desc" style="font-size: 13px; color: #94a3b8;">Twin navy stripes, gold rims and four rally lamps.</div>
     </div>
 
     <div style="background: rgba(15,23,42,0.95); border-top: 1px solid rgba(255,255,255,0.15); border-radius: 20px 20px 0 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;">
@@ -178,7 +190,8 @@
   <script src="/sdk/motuplay-audio.js"></script>
   <script src="/sdk/motuplay-shell.js"></script>
   <script src="/sdk/motuplay-fx.js"></script>
-  <script src="three.min.js"></script><script src="/world/roads.js"></script>
+  <script src="three.min.js"></script><script src="/world/studio.js"></script>
+      <script src="/world/roads.js?rev=3"></script><script src="/world/rally.js"></script>
 
   <script>
     /* =====================================================================
@@ -186,6 +199,7 @@
        ===================================================================== */
 
     const VEHICLES = [
+      { id: 'Sunburst', name: 'Sunburst GT', desc: 'Twin navy stripes, gold rims and four rally lamps.', color: 0xffab05, cost: 0, unlocked: true, speed: 8, accel: 8, hand: 8, health: 4 },
       { id: 'SchoolBus', name: 'Sunny School Bus', desc: 'Reliable & cheerful school bus. Safe stops!', color: 0xF5B400, cost: 0, unlocked: true, speed: 6, accel: 6, hand: 5.5, health: 4 },
       { id: 'SportsCar', name: 'Turbo GT', desc: 'Ultra-fast wedge racer with spoiler!', color: 0xffb400, cost: 400, unlocked: false, speed: 9, accel: 8.5, hand: 7.5, health: 2 },
       { id: 'PoliceCar', name: 'Cruiser 99', desc: 'Police cruiser with flashing beacons.', color: 0x1E3888, cost: 600, unlocked: false, speed: 7.5, accel: 7.5, hand: 7, health: 3 },
@@ -196,8 +210,8 @@
     let PlayerData = {
       coins: 100,
       stars: 0,
-      currentVehicle: 'SchoolBus',
-      unlocked: ['SchoolBus'],
+      currentVehicle: 'Sunburst',
+      unlocked: ['Sunburst','SchoolBus'],
       upgrades: {},
       endlessHigh: 0
     };
@@ -207,6 +221,9 @@
         const saved = MotuPlay.loadProgress('save_data');
         if (saved) PlayerData = Object.assign(PlayerData, saved);
       }
+      // Both starters are free, including for players with a pre-rally save.
+      PlayerData.unlocked = [...new Set(['Sunburst','SchoolBus',...PlayerData.unlocked])];
+      if(PlayerData.currentVehicle==='SchoolBus')PlayerData.currentVehicle='Sunburst';
       VEHICLES.forEach(v => {
         if (PlayerData.unlocked.includes(v.id)) v.unlocked = true;
       });
@@ -240,7 +257,7 @@
     const laneWidth = 2.6;
 
     let gameState = 'Menu'; // Menu, Garage, Playing, Paused, GameOver, Victory
-    let selectedMode = 'SchoolBus';
+    let selectedMode = 'EndlessDash';
     let garageIndex = 0;
     let cameraMode = 'chase'; // 'chase' or 'driver'
 
@@ -354,7 +371,7 @@
       shape.computeVertexNormals();bodyShapes.set(key,shape);return shape
     }
     function buildVehicleModel(type) {
-      const group = new THREE.Group();
+      const group = type==='Sunburst' ? CityRally() : new THREE.Group();
       const vehData = VEHICLES.find(v => v.id === type) || VEHICLES[0];
       const bodyMat = new THREE.MeshStandardMaterial({ color: vehData.color, roughness: 0.35, metalness: 0.25 });
       const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x174875, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.87 });
@@ -419,7 +436,7 @@
           box(.22,.13,.09,glowRed,.68*side,1.83,-2.29);
           box(.12,.32,.16,rubberMat,1.08*side,1.56,1.76);
         }
-      } else {
+      } else if(type!=='Sunburst') {
         const fire=type==='FireTruck', big=type==='MonsterTruck', cop=type==='PoliceCar';
         const y=big ? .88 : fire ? .65 : .49;
         const blue=new THREE.MeshStandardMaterial({color:0x117aff,emissive:0x154dff});
@@ -485,6 +502,7 @@
 
     function createWheelMesh(diameter, width = 0.28) {
       const g = new THREE.Group();
+      g.name='rollingWheel';g.userData.radius=diameter/2;
       const tire = new THREE.Mesh(
         new THREE.CylinderGeometry(diameter / 2, diameter / 2, width, 18),
         new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.95 })
@@ -688,6 +706,7 @@
         if (!engineSound) engineSound = MotuAudio.createEngine(65);
       }
 
+      setCameraView('chase');
       // Clear run objects
       roadSegments.forEach(s => scene.remove(s)); roadSegments.length = 0;
       activeObstacles.forEach(o => scene.remove(o)); activeObstacles.length = 0;
@@ -698,11 +717,13 @@
       if (garageVehicleGroup) scene.remove(garageVehicleGroup);
       if (playerVehicleGroup) scene.remove(playerVehicleGroup);
 
-      const vData = VEHICLES.find(v => v.id === PlayerData.currentVehicle) || VEHICLES[0];
+      const choice=selectedMode==='SchoolBus'?'SchoolBus':PlayerData.currentVehicle;
+      const vData = VEHICLES.find(v => v.id === choice) || VEHICLES[0];
+      document.getElementById('hud-obj-title').textContent=vData.name;
       const upgrades = PlayerData.upgrades[vData.id] || { speed: 0, accel: 0, hand: 0 };
       maxSpeed = (vData.speed + upgrades.speed * 0.5) * 2.8;
 
-      playerVehicleGroup = buildVehicleModel(PlayerData.currentVehicle);
+      playerVehicleGroup = buildVehicleModel(vData.id);
       playerVehicleGroup.position.set(0, 0, 0);
       scene.add(playerVehicleGroup);
 
@@ -750,7 +771,8 @@
     }
 
     // --- MAIN TICK / ANIMATION LOOP ---
-    let lastTime = performance.now();
+    const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+      let lastTime = performance.now();
     function animate() {
       requestAnimationFrame(animate);
       const now = performance.now();
@@ -892,8 +914,8 @@
         } else {
           const portrait=camera.aspect<1;
           camera.position.x = playerVehicleGroup.position.x * (portrait?.83:.45);
-          camera.position.y = portrait?4.6:3.85;
-          camera.position.z = portrait?-11.2:-8.5;
+          camera.position.y = portrait?4.45:3.24;
+          camera.position.z = portrait?-10.3:-7.65;
           camera.lookAt(playerVehicleGroup.position.x * (portrait?.65:.35), 1, 5);
         }
 
@@ -904,11 +926,18 @@
           shakeIntensity = Math.max(0, shakeIntensity - dt * 1.5);
         }
       } else if (gameState === 'Garage' && garageVehicleGroup) {
-        garageVehicleGroup.rotation.y += dt * 0.8;
+        if(!reduceMotion.matches)garageVehicleGroup.rotation.y += dt * 0.42;
       }
 
       if(playerVehicleGroup){
-        const panel=playerVehicleGroup.getObjectByName('BusDetail');
+        if(gameState==='Playing'){
+          for(const w of playerVehicleGroup.children)if(w.name==='rollingWheel')w.rotation.x+=currentSpeed*dt/w.userData.radius;
+          const fov=(cameraMode==="driver"?65:55)+Math.min(8,currentSpeed*.16);
+          if(!reduceMotion.matches&&Math.abs(camera.fov-fov)>.04){
+            camera.fov+=(fov-camera.fov)*(1-Math.exp(-dt*4));camera.updateProjectionMatrix();
+          }
+        }
+      const panel=playerVehicleGroup.getObjectByName('BusDetail');
         if(panel)panel.visible=cameraMode==='chase';
       }
       renderer.render(scene, camera);
@@ -976,6 +1005,10 @@
 
     function openGarage() {
       gameState = 'Garage';
+      scene.add(garageVehicleGroup);
+      garageIndex=Math.max(0,VEHICLES.findIndex(v=>v.id===(selectedMode==='SchoolBus'?'SchoolBus':PlayerData.currentVehicle)));
+      garageVehicleGroup.rotation.y=Math.PI+.56;
+      if(playerVehicleGroup)scene.remove(playerVehicleGroup);
       document.getElementById('menu-screen').classList.add('hidden');
       document.getElementById('garage-screen').classList.remove('hidden');
       refreshGarageVehicle();
@@ -999,7 +1032,7 @@
       if (!v.unlocked) {
         btn.innerText = `UNLOCK • 🪙 ${v.cost}`;
         btn.style.background = '#f59e0b';
-      } else if (PlayerData.currentVehicle === v.id) {
+      } else if ((selectedMode==='SchoolBus'?'SchoolBus':PlayerData.currentVehicle) === v.id) {
         btn.innerText = 'EQUIPPED';
         btn.style.background = '#10b981';
       } else {
@@ -1012,8 +1045,21 @@
       }
       const model = buildVehicleModel(v.id);
       garageVehicleGroup.add(model);
-      camera.position.set(0, 2.5, -5.5);
-      camera.lookAt(0, 0.8, 0);
+      // Keep the car grounded against the skyline. Only the garage uses the platform.
+      if(!refreshGarageVehicle.platform){
+        const stage=new THREE.Group();
+        const floor=new THREE.Mesh(new THREE.CylinderGeometry(3,3.08,.24,80),new THREE.MeshStandardMaterial({color:0x243149,roughness:.65}));
+        floor.position.y=-.123;floor.receiveShadow=true;stage.add(floor);
+        for(const radius of [2.86,2.95]){
+          const band=new THREE.Mesh(new THREE.TorusGeometry(radius,.014,6,80),new THREE.MeshBasicMaterial({color:0x86e9ff}));
+          band.rotation.x=Math.PI/2;stage.add(band);
+        }
+        refreshGarageVehicle.platform=stage;
+      }
+      garageVehicleGroup.add(refreshGarageVehicle.platform);
+      camera.fov=49;camera.updateProjectionMatrix();
+      camera.position.set(0,2.2,-Math.max(7.25,5.2/camera.aspect));
+      camera.lookAt(0,camera.aspect<1?-0.55:-.35,0);
     }
 
     function nextGarageVehicle() {
@@ -1028,6 +1074,8 @@
 
     function handleGarageAction() {
       const v = VEHICLES[garageIndex];
+      if(v.id==='SchoolBus'){selectGameMode('SchoolBus');refreshGarageVehicle();return}
+      if((v.unlocked || PlayerData.coins>=v.cost)&&selectedMode==='SchoolBus')selectGameMode('EndlessDash');
       if (!v.unlocked) {
         if (PlayerData.coins >= v.cost) {
           PlayerData.coins -= v.cost;
@@ -1081,4 +1129,5 @@
     });
   </script>
 </body>
-<script src="/world/keys.js"></script></html>
+<script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

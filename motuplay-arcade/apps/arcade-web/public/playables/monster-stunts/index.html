@@ -26,7 +26,8 @@
     .t-btn { width: 72px; height: 72px; border-radius: 50%; background: rgba(15, 23, 42, 0.85); border: 2px solid rgba(255,255,255,0.25); color: white; font-size: 24px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
     .t-btn:active { background: rgba(132, 204, 22, 0.4); border-color: #84cc16; transform: scale(0.94); }
   </style>
-<style>:root{--cover:url(/images/games/monster-stunts-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
+<style>:root{--cover:url(/images/games/monster-stunts-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="960" height="540"></canvas>
@@ -430,6 +431,7 @@
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       drawArena();
+      if(Studio.begin(canvas)){Studio.stunts(truck,wheelSpin,worldOffset,obstacles);Studio.end();return}
 
       for (const obs of obstacles) {
         const screenX = obs.x - worldOffset;
@@ -460,4 +462,5 @@
     });
   </script>
 </body>
-<script src="/world/keys.js"></script></html>
+<script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

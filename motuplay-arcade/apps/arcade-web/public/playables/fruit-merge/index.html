@@ -23,7 +23,8 @@
     .pill { background: rgba(26, 15, 34, 0.9); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
     .pill b { color: #10b981; }
   </style>
-<style>:root{--cover:url(/images/games/fruit-merge-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
+<style>:root{--cover:url(/images/games/fruit-merge-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="450" height="700"></canvas>
@@ -300,6 +301,7 @@
     }
 
     function draw() {
+      const depth=Studio.begin(canvas);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = '#1a0f22';
@@ -343,7 +345,8 @@
         ctx.beginPath();
         ctx.arc(dropX, 60, curFruit.r, 0, Math.PI * 2);
         ctx.fill();
-        drawFruitDetails(currentDropTier, dropX, 60, curFruit.r);
+        if(depth) Studio.fruit(currentDropTier,dropX,60,curFruit.r,curFruit.color);else
+      drawFruitDetails(currentDropTier, dropX, 60, curFruit.r);
       }
 
       // In-jar fruits
@@ -353,8 +356,10 @@
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx.fill();
-        drawFruitDetails(f.tier, f.x, f.y, f.r);
+        if(depth) Studio.fruit(f.tier,f.x,f.y,f.r,def.color);else
+      drawFruitDetails(f.tier, f.x, f.y, f.r);
       }
+      if(depth)Studio.end();
     }
 
     function loop(now) {
@@ -376,4 +381,5 @@
     });
   </script>
 </body>
-<script src="/world/keys.js"></script></html>
+<script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>

@@ -24,7 +24,8 @@
     .pill b { color: #facc15; }
     #hud-status { font-size: 16px; font-weight: 900; color: #fff; letter-spacing: 0.5px; }
   </style>
-<style>:root{--cover:url(/images/games/penalty-kings-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
+<style>:root{--cover:url(/images/games/penalty-kings-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css?rev=3"><script src="/world/scene.js?rev=3"></script>
+      <script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/studio.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="960" height="540"></canvas>
@@ -331,7 +332,7 @@
       ctx.rotate(ball.rotation);
       const br = ball.r * ball.scale;
 
-      MPScene.paint(ctx,'football',-br,-br,2*br,2*br);
+      if(Studio.begin(canvas)){Studio.goal(GOAL,netRipple);Studio.sports(ball,true);Studio.end()}else MPScene.paint(ctx,'football',-br,-br,2*br,2*br);
       ctx.restore();
     }
 
@@ -354,4 +355,5 @@
     });
   </script>
 </body>
-<script src="/world/keys.js"></script></html>
+<script src="/world/score.js"></script>
+      <script src="/world/keys.js"></script></html>
