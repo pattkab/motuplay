@@ -23,7 +23,7 @@
     .pill { background: rgba(21, 18, 38, 0.9); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
     .pill b { color: #f59e0b; }
   </style>
-</head>
+<style>:root{--cover:url(/images/games/block-mania-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="500" height="750"></canvas>
@@ -353,10 +353,10 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = '#151226';
-      ctx.fillRect(0, 0, 500, 750);
+      ctx.fillRect(0, 0, 500, 750);MPScene.backdrop(ctx,'walnut',.38);
 
       // Grid Container Board
-      ctx.fillStyle = '#1e1b38';
+      ctx.fillStyle = '#44291ee0';
       ctx.beginPath();
       ctx.roundRect(OFFSET_X - 10, OFFSET_Y - 10, GRID * CELL + 20, GRID * CELL + 20, 16);
       ctx.fill();
@@ -435,4 +435,4 @@
     });
   </script>
 </body>
-</html>
+<script src="/world/keys.js"></script></html>

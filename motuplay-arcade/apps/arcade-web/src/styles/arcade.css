@@ -972,3 +972,12 @@ body .topbar-row{gap:8px}
 
 #total{color:#a6b9d7;font-size:.65em;vertical-align:middle;letter-spacing:0}
 @media(max-width:520px){body .topbar-row{min-height:0}body .stage-bar h1{font-size:1.2rem}body .stage-actions{gap:5px}body .ghost{padding:8px;font-size:13px}}
+
+.keybar{margin:0;padding:9px 16px;background:#10162a;color:#e1e7fc;font-size:14px}
+.keybar b{color:var(--lime);margin-right:12px}
+.explore{max-width:78ch;margin:32px 0 40px;color:#c9d3ed;line-height:1.7}
+.explore h2{font-weight:850;font-size:1.45rem;color:white}
+.explore a,.explore b{color:var(--cyan)}
+.explore p{margin-top:12px}
+body .stage-frame:fullscreen{height:100vh;max-height:none;width:100vw}
+@media(max-width:650px){.keybar{font-size:12px;padding:7px 12px}.stage-bar h1{line-height:1.12}}

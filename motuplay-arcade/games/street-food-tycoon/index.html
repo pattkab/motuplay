@@ -23,7 +23,7 @@
     .pill { background: rgba(28, 25, 23, 0.9); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
     .pill b { color: #f59e0b; }
   </style>
-</head>
+<style>:root{--cover:url(/images/games/street-food-tycoon-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="480" height="720"></canvas>
@@ -115,7 +115,7 @@
       const orderTypes = ['rolex', 'skewer', 'juice'];
       const order = orderTypes[Math.floor(Math.random() * orderTypes.length)];
       const customerSlot = [80, 240, 400];
-      const slotX = customerSlot[customers.length];
+      const slotX=customerSlot.find(x=>!customers.some(c=>c.x===x));
 
       customers.push({
         x: slotX,
@@ -258,6 +258,7 @@
     document.getElementById('btn-restart').addEventListener('click', initGame);
 
     function drawFoodIcon(type, x, y) {
+      if(type!=='juice'&&MPScene.paint(ctx,type==='skewer'?'beef':'rolex',x-19,y-16,38,32))return;
       ctx.save();
       ctx.translate(x, y);
       if (type === 'rolex') {
@@ -302,27 +303,17 @@
 
       // Kampala Night Street Stall Atmosphere
       ctx.fillStyle = '#0c0a09';
-      ctx.fillRect(0, 0, 480, 720);
+      ctx.fillRect(0, 0, 480, 720);MPScene.backdrop(ctx,'food',.22);
 
       // Charcoal Sigiri Glow & Timber Stall Counter
       ctx.fillStyle = '#451a03';
-      ctx.fillRect(0, 320, 480, 400);
+      ctx.fillRect(0,320,480,400);MPScene.paint(ctx,'walnut',0,320,480,400);
       ctx.fillStyle = '#78350f';
       ctx.fillRect(0, 320, 480, 24);
 
       // Customers
       for (const c of customers) {
-        ctx.fillStyle = c.avatarColor;
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, 28, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#0c0a09';
-        ctx.beginPath();
-        ctx.arc(c.x - 8, c.y - 4, 3, 0, Math.PI * 2);
-        ctx.arc(c.x + 8, c.y - 4, 3, 0, Math.PI * 2);
-        ctx.fill();
-
+        MPScene.paint(ctx,c.x===240?'man':'chef',c.x-72,153,145,168);
         // Speech Bubble
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
@@ -338,6 +329,10 @@
         ctx.fillRect(c.x - 26, c.y + 36, 52 * pRatio, 6);
       }
 
+      if(typeof MPKeys!=='undefined'){
+        const s=stations[MPKeys.i%stations.length];
+        ctx.strokeStyle='#ffed64';ctx.lineWidth=4;ctx.strokeRect(s.x-3,s.y-3,s.w+6,s.h+6);
+      }
       // Cooking Stations
       for (const s of stations) {
         ctx.fillStyle = '#1c1917';
@@ -384,7 +379,7 @@
     }
 
     function loop(now) {
-      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      const dt = window.MotuShell?.isPaused ? 0 : Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
       update(dt);
       draw();
@@ -402,4 +397,4 @@
     });
   </script>
 </body>
-</html>
+<script src="/world/keys.js"></script></html>

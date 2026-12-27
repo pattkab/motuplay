@@ -23,7 +23,7 @@
     .pill { background: rgba(12, 32, 45, 0.9); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
     .pill b { color: #38bdf8; }
   </style>
-</head>
+<style>:root{--cover:url(/images/games/bubble-pop-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="480" height="720"></canvas>
@@ -290,7 +290,7 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = '#0c202d';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, canvas.width, canvas.height);MPScene.backdrop(ctx,'pond',.38);
 
       // Danger line
       ctx.strokeStyle = 'rgba(239, 68, 68, 0.6)';
@@ -343,7 +343,8 @@
 
     function drawBubble(x, y, color) {
       ctx.save();
-      ctx.fillStyle = color;
+      const grad=ctx.createRadialGradient(x-6,y-7,1,x,y,BUBBLE_RADIUS);
+      grad.addColorStop(0,'white');grad.addColorStop(.28,color);grad.addColorStop(.75,color);grad.addColorStop(1,'#132139');ctx.fillStyle=grad;
       ctx.beginPath();
       ctx.arc(x, y, BUBBLE_RADIUS - 1, 0, Math.PI * 2);
       ctx.fill();
@@ -357,7 +358,7 @@
     }
 
     function loop(now) {
-      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      const dt = window.MotuShell?.isPaused ? 0 : Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
       updatePhysics(dt);
       draw();
@@ -375,4 +376,4 @@
     });
   </script>
 </body>
-</html>
+<script src="/world/keys.js"></script></html>

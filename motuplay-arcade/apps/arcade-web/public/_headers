@@ -7,5 +7,12 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /playables/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=0, must-revalidate
   X-Frame-Options: SAMEORIGIN
+  X-Robots-Tag: noindex
+
+/world/*
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/admin/*
+  X-Robots-Tag: noindex

@@ -28,7 +28,7 @@
     .ctrl-btn { width: 68px; height: 68px; border-radius: 50%; background: rgba(15, 23, 42, 0.85); border: 2px solid rgba(255,255,255,0.25); color: white; font-size: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
     .ctrl-btn:active { background: rgba(56, 189, 248, 0.4); border-color: #38bdf8; transform: scale(0.94); }
   </style>
-</head>
+<style>:root{--cover:url(/images/games/boda-rush-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script><script src="/playables/tiny-wheels/three.min.js"></script><script src="/world/roads.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="450" height="800"></canvas>
@@ -548,11 +548,22 @@
       ctx.restore();
     }
 
+    const raceView=window.RoadWorld?.racer(canvas,true);
+    function renderDrive(dt){
+      if(!raceView)return false;
+      const pack=[];
+      function put(kind,x,z){pack.push({kind,x,z})}
+      const lane=x=>(225-x)*3.2/110;
+      for(const v of traffic)put(v.name==='matatu'?'taxi':v.width>55?'jeep':'red',lane(v.x),(660-v.y)*.061);
+      for(const it of items)put(it.type,lane(it.x),(660-it.y)*.061);
+      for(const p of potholes)put('rock',lane(p.x),(660-p.y)*.061);
+      return raceView(state==='playing'?dt:0,speed*(isBoosting?3.2:2.1),lane(playerX),pack,isBoosting,playerLean);
+    }
     function loop(now) {
-      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      const dt = window.MotuShell?.isPaused ? 0 : Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
       update(dt);
-      draw();
+      if(!renderDrive(dt))draw();
       requestAnimationFrame(loop);
     }
 
@@ -568,4 +579,4 @@
     });
   </script>
 </body>
-</html>
+<script src="/world/keys.js"></script></html>

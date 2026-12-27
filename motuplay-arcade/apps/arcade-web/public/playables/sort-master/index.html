@@ -25,7 +25,7 @@
     .btn-group { display: flex; gap: 8px; }
     .btn-action { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 6px 16px; font-size: 13px; font-weight: 800; border-radius: 999px; cursor: pointer; }
   </style>
-</head>
+<style>:root{--cover:url(/images/games/sort-master-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="800" height="500"></canvas>
@@ -229,7 +229,7 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = '#0d1526';
-      ctx.fillRect(0, 0, 800, 500);
+      ctx.fillRect(0, 0, 800, 500);MPScene.backdrop(ctx,'lab',.38);
 
       // Lab counter shelf
       const shelfY = 372;
@@ -269,6 +269,9 @@
           ctx.fillStyle = color;
           ctx.fillRect(tx + 2, sy, tubeW - 4, segmentH + 1);
 
+          const surface=ctx.createLinearGradient(tx,0,tx+tubeW,0);
+          surface.addColorStop(0,'#00112eaa');surface.addColorStop(.22,'#ffffff55');surface.addColorStop(.35,'#ffffff00');surface.addColorStop(.82,'#00204244');surface.addColorStop(1,'#fff7');
+          ctx.fillStyle=surface;ctx.fillRect(tx,sy,tubeW,segmentH);
           // Meniscus line
           ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
           ctx.fillRect(tx + 4, sy, tubeW - 8, 2);
@@ -291,6 +294,7 @@
         ctx.roundRect(tx - 4, ty - 6, tubeW + 8, 6, 2);
         ctx.fill();
       }
+      if(typeof MPKeys!=='undefined')MPKeys.mark(ctx);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -304,4 +308,4 @@
     });
   </script>
 </body>
-</html>
+<script src="/world/keys.js"></script></html>

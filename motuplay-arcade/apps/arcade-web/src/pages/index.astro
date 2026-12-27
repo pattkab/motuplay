@@ -8,7 +8,7 @@ const first=['capital-flight','seed-duel','star-patrol','honey-shift','boda-rush
 const rank=(s:string)=>first.includes(s)?first.indexOf(s):99;
 const games=[...GAME_REGISTRY].sort((a,b)=>rank(a.slug)-rank(b.slug));
 ---
-<Layout title="Free arcade games">
+<Layout title="Free Online Games • Racing, Sports & Puzzles" description="Play free online games in your browser. Race through Kampala, run across the savannah or challenge a friend to Seed Duel. Keyboard and touch controls, no download." structuredData={{'@context':'https://schema.org','@type':'ItemList',name:'Free online games',itemListElement:games.map((g,i)=>({'@type':'ListItem',position:i+1,url:'https://motuplay.com/games/'+g.slug+'/',name:g.title}))}}>
 <Navbar/>
 <main id="content" class="floor">
 <section class="spot">
@@ -21,7 +21,7 @@ const games=[...GAME_REGISTRY].sort((a,b)=>rank(a.slug)-rank(b.slug));
   </div>
 </section>
 <div class="tools">
-<h2>Game library <small id="total" aria-live="polite">{games.length}</small></h2>
+<h2>Free online games <small id="total" aria-live="polite">{games.length}</small></h2>
 <div role="group" aria-label="Filter games">
 <button data-mode="all" aria-pressed="true">All games</button>
 <button data-mode="recent" aria-pressed="false">Recent</button>
@@ -33,6 +33,11 @@ const games=[...GAME_REGISTRY].sort((a,b)=>rank(a.slug)-rank(b.slug));
 {games.map(game=><GameCard game={game} badge={game.slug==='capital-flight'?'Daily':game.slug==='seed-duel'?'2 players':rank(game.slug)<4?'New':undefined}/>)}
 </div>
 <p id="nothing" role="status" hidden></p>
+<section class="explore">
+<h2>Choose your next game</h2>
+<p>For a quick race, weave through the city on a motorcycle in <a href="/games/boda-rush/">Boda Rush</a> or try the four lanes of <a href="/games/highway-rush/">Highway Rush</a>. Prefer a slower challenge? Play <a href="/games/seed-duel/">Seed Duel</a> with a friend on one screen, or practise African capitals with <a href="/games/capital-flight/">Capital Flight</a>.</p>
+<p>Open a game and press Enter to start, or use the on-screen controls. Save favourites on this device to find them again without an account.</p>
+</section>
 </main>
 <Footer/>
 <script>

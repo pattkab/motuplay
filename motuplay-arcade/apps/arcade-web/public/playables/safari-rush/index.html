@@ -26,14 +26,14 @@
     .t-btn { width: 72px; height: 72px; border-radius: 50%; background: rgba(28, 25, 23, 0.85); border: 2px solid rgba(255,255,255,0.25); color: white; font-size: 24px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
     .t-btn:active { background: rgba(245, 158, 11, 0.4); border-color: #f59e0b; transform: scale(0.94); }
   </style>
-</head>
+<style>:root{--cover:url(/images/games/safari-rush-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="960" height="540"></canvas>
     <div class="ui-layer">
       <div class="hud interactive">
         <div class="pill">Distance: <b id="hud-score">0</b> m</div>
-        <div class="pill">Golden Leaves: <b id="hud-leaves">0</b></div>
+        <div class="pill">Gold coins: <b id="hud-leaves">0</b></div>
         <div class="pill">Best: <b id="hud-best">0</b> m</div>
       </div>
       <div class="touch-btns interactive">
@@ -65,7 +65,7 @@
     const ctx = canvas.getContext('2d');
 
     let state = 'menu';
-    let distance = 0;
+    let distance = 0, meters=0;
     let leaves = 0;
     let bestDist = parseInt(localStorage.getItem('motuplay_safari_best') || '0', 10);
     document.getElementById('hud-best').innerText = bestDist;
@@ -91,7 +91,7 @@
     let lastTime = performance.now();
 
     function initGame() {
-      distance = 0;
+      distance = meters = lastObsSpawn = lastItemSpawn = scrollX = 0;
       leaves = 0;
       speed = 9;
       player.y = GROUND_Y;
@@ -125,7 +125,7 @@
 
     function jump() {
       if (player.jumpCount < 2) {
-        player.vy = -540;
+        player.vy = -610;
         player.jumpCount++;
         player.isSliding = false;
         if (window.MotuAudio) MotuAudio.playPop();
@@ -154,11 +154,11 @@
     function spawnObstacle() {
       const type = Math.random() < 0.4 ? 'rhino' : (Math.random() < 0.6 ? 'boulder' : 'branch');
       if (type === 'rhino') {
-        obstacles.push({ type, x: 1020, y: GROUND_Y - 32, width: 72, height: 44, speed: 13, color: '#64748b' });
+        obstacles.push({ type, x: 1020, y: GROUND_Y, width: 85, height: 61, speed: speed+2, color: '#64748b' });
       } else if (type === 'boulder') {
-        obstacles.push({ type, x: 1020, y: GROUND_Y - 26, width: 46, height: 40, speed: speed, color: '#78716c' });
+        obstacles.push({ type, x: 1020, y: GROUND_Y, width: 50, height: 47, speed: speed, color: '#78716c' });
       } else {
-        obstacles.push({ type, x: 1020, y: GROUND_Y - 74, width: 52, height: 28, speed: speed, color: '#78350f' });
+        obstacles.push({ type, x: 1020, y: GROUND_Y - 49, width: 76, height: 44, speed: speed, color: '#78350f' });
       }
     }
 
@@ -173,13 +173,13 @@
     function update(dt) {
       if (state !== 'playing') return;
 
-      distance += Math.floor(speed * 4 * dt);
+      meters+=speed*4*dt; distance=Math.floor(meters);
       document.getElementById('hud-score').innerText = distance;
 
       scrollX += speed * 40 * dt;
       speed = Math.min(19, speed + dt * 0.05);
 
-      const currentH = player.isSliding ? 30 : 60;
+      const currentH = player.isSliding ? 36 : 85;
       if (player.isSliding) {
         player.slideTimer -= dt;
         if (player.slideTimer <= 0) player.isSliding = false;
@@ -230,7 +230,7 @@
               document.getElementById('hud-best').innerText = bestDist;
             }
             document.getElementById('best-display').innerText = bestDist;
-            document.getElementById('game-over-desc').innerText = `You sprinted ${distance} meters and collected ${leaves} golden leaves.`;
+            document.getElementById('game-over-desc').innerText = `You sprinted ${distance} meters and collected ${leaves} gold coins.`;
             document.getElementById('game-over-overlay').classList.remove('hidden');
 
             if (window.MPFX) {
@@ -268,151 +268,13 @@
       }
     }
 
-    function drawSavannahBackdrop() {
-      const sky = ctx.createLinearGradient(0, 0, 0, 440);
-      sky.addColorStop(0, '#4c1d95');
-      sky.addColorStop(0.28, '#9a3412');
-      sky.addColorStop(0.55, '#ea580c');
-      sky.addColorStop(0.8, '#f59e0b');
-      sky.addColorStop(1, '#fde68a');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, 960, 440);
-
-      // Sun
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.arc(700, 240, 54, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Distant mountains
-      ctx.fillStyle = 'rgba(69,26,3,0.85)';
-      ctx.beginPath();
-      ctx.moveTo(0, 400);
-      ctx.lineTo(140, 310); ctx.lineTo(260, 390);
-      ctx.lineTo(400, 330); ctx.lineTo(540, 400);
-      ctx.lineTo(660, 345); ctx.lineTo(800, 405);
-      ctx.lineTo(960, 390); ctx.lineTo(960, 440); ctx.lineTo(0, 440);
-      ctx.fill();
-
-      // Acacia silhouettes
-      const tree = (x, scale) => {
-        ctx.fillStyle = '#451a03';
-        ctx.fillRect(x - 3 * scale, 340, 6 * scale, 100);
-        ctx.beginPath();
-        ctx.ellipse(x, 338, 58 * scale, 15 * scale, 0, 0, Math.PI * 2);
-        ctx.fill();
-      };
-      tree(120, 0.9);
-      tree(360, 0.55);
-      tree(840, 0.7);
+    for(const id of ['savanna','acacia','log','rock','grass','slide','rhino','sand','coin',...Array.from({length:8},(_,i)=>'run'+i)])MPScene.load(id)
+    function draw(){
+      ctx.clearRect(0,0,960,540);
+      MPScene.safari(ctx,scrollX,player,GROUND_Y,obstacles,items);
     }
-
-    function drawSavannahGround() {
-      const ground = ctx.createLinearGradient(0, 440, 0, 540);
-      ground.addColorStop(0, '#a16207');
-      ground.addColorStop(0.3, '#854d0e');
-      ground.addColorStop(1, '#422006');
-      ctx.fillStyle = ground;
-      ctx.fillRect(0, 440, 960, 100);
-      ctx.fillStyle = '#eab308';
-      ctx.fillRect(0, 440, 960, 3);
-    }
-
-    function drawLeaf(it) {
-      ctx.save();
-      ctx.translate(it.x, it.y);
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 14, 8, Math.PI / 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function drawRhino(o) {
-      const x = o.x;
-      const y = o.y;
-      ctx.save();
-      ctx.fillStyle = '#64748b';
-      ctx.beginPath();
-      ctx.ellipse(x, y - 24, 36, 20, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // horn
-      ctx.fillStyle = '#e2e8f0';
-      ctx.beginPath();
-      ctx.moveTo(x - 42, y - 34); ctx.lineTo(x - 56, y - 50); ctx.lineTo(x - 38, y - 26);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function drawBoulder(o) {
-      const r = o.height / 2;
-      ctx.save();
-      ctx.fillStyle = '#78716c';
-      ctx.beginPath();
-      ctx.arc(o.x, o.y - r, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function drawBranch(o) {
-      ctx.save();
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(o.x - o.width / 2, o.y - o.height, o.width, o.height);
-      ctx.fillStyle = '#16a34a';
-      ctx.beginPath();
-      ctx.ellipse(o.x, o.y - o.height - 4, 28, 18, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function drawZebra() {
-      const sliding = player.isSliding;
-      const h = sliding ? 30 : 58;
-      const w = sliding ? 66 : 46;
-      const cx = player.x;
-      const feet = player.y;
-      const bodyY = feet - h * 0.62;
-
-      ctx.save();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.roundRect(cx - w / 2, bodyY - h / 2, w, h, sliding ? 12 : 16);
-      ctx.fill();
-
-      // Black stripes
-      ctx.fillStyle = '#0f172a';
-      for (let i = 0; i < 4; i++) {
-        const sx = cx - w / 2 + 7 + i * (w / 4.4);
-        ctx.fillRect(sx, bodyY - h / 2 + 4, 5, h - 8);
-      }
-
-      // Head
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.ellipse(cx + w * 0.5, bodyY - h * 0.35, 14, 11, -0.18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawSavannahBackdrop();
-      drawSavannahGround();
-
-      for (const it of items) drawLeaf(it);
-
-      for (const o of obstacles) {
-        if (o.type === 'rhino') drawRhino(o);
-        else if (o.type === 'boulder') drawBoulder(o);
-        else drawBranch(o);
-      }
-
-      drawZebra();
-    }
-
     function loop(now) {
-      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      const dt = window.MotuShell?.isPaused ? 0 : Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
       update(dt);
       draw();
@@ -430,4 +292,4 @@
     });
   </script>
 </body>
-</html>
+<script src="/world/keys.js"></script></html>

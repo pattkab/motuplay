@@ -76,7 +76,7 @@
     .stat-label { font-size: 11px; color: #A7F3D0; text-transform: uppercase; letter-spacing: 0.5px; }
     .stat-value { font-size: 20px; font-weight: 800; color: #FFF; margin-top: 4px; }
   </style>
-</head>
+<style>:root{--cover:url(/images/games/word-safari-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="480" height="720"></canvas>
@@ -366,22 +366,7 @@
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // 1. Lush Savannah Canopy Background
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      bgGrad.addColorStop(0, '#04241C');
-      bgGrad.addColorStop(0.5, '#063B2E');
-      bgGrad.addColorStop(1, '#021812');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Subtle tropical leaf silhouettes
-      ctx.fillStyle = 'rgba(6, 78, 59, 0.25)';
-      ctx.beginPath();
-      ctx.ellipse(30, 80, 70, 35, Math.PI / 4, 0, Math.PI * 2);
-      ctx.ellipse(450, 100, 80, 40, -Math.PI / 3, 0, Math.PI * 2);
-      ctx.ellipse(20, 680, 90, 45, -Math.PI / 5, 0, Math.PI * 2);
-      ctx.fill();
-
+      MPScene.backdrop(ctx,'forest',.38);
       // 2. Crossword Word Slots at Top
       const def = LEVELS[currentLevel];
       const startY = 70;
@@ -543,7 +528,8 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(node.letter, node.x, node.y + 1);
       }
+      if(typeof MPKeys!=='undefined')MPKeys.mark(ctx);
     }
   </script>
 </body>
-</html>
+<script src="/world/keys.js"></script></html>

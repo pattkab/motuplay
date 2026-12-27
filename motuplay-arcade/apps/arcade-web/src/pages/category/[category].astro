@@ -32,11 +32,11 @@ const name = names[category] || category;
 const countLabel = `${games.length} games`;
 ---
 
-<Layout title={name} description={`${name} games on MotuPlay.`}>
+<Layout title={`Free Online ${name} Games`} description={`Play ${name.toLowerCase()} games in your browser. Try ${games.slice(0,3).map(g=>g.title).join(', ')} with keyboard or touch controls.`}>
   <Navbar activeCategory={category} />
 
   <main id="content" class="floor">
-    <h1 class="page-title">{name} <span class="count" aria-label={countLabel}>{games.length}</span></h1>
+    <h1 class="page-title">{name} games <span class="count" aria-label={countLabel}>{games.length}</span></h1>
 
     {games.length > 0 ? (
       <div class="shelf-grid">

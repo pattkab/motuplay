@@ -1,0 +1,21 @@
+#canvas-container{background:linear-gradient(#071024bb,#050a19e8),var(--cover) center/cover!important}
+#start-overlay,#menu-screen{background:linear-gradient(90deg,#070a19ec,#070b2070),var(--cover) center/cover!important;backdrop-filter:none;isolation:isolate;overflow:auto;text-shadow:0 2px 6px #000}
+#start-overlay :is(h1,h2,.title),#menu-screen .game-title{font-family:system-ui,sans-serif;color:white;font-weight:1000;font-style:italic;font-size:clamp(24px,6vmin,56px);line-height:1.03;letter-spacing:-.04em}
+#start-overlay p{font:600 clamp(13px,2.6vmin,17px)/1.45 system-ui;max-width:min(88%,42ch);color:#fff}
+#btn-start,#menu-screen .btn-main{color:#142029;background:#ceff6d;border-radius:16px;padding:13px 26px;box-shadow:0 4px #739b27;text-shadow:none;font:bold 17px system-ui;letter-spacing:0}
+#btn-start:after{content:"  ↵"}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid #b8ff5a;outline-offset:3px}
+@media(max-height:460px){#start-overlay,#menu-screen{gap:7px;padding:8px;justify-content:safe center}.logo-container{margin:0!important}#start-overlay p{margin:0}}
+#mp-fx-canvas{position:absolute!important;pointer-events:none!important;background:transparent!important;box-shadow:none!important;max-width:none;max-height:none;z-index:2}
+#canvas-container .ui-layer{z-index:5}
+#canvas-container #gameCanvas{flex-shrink:0;max-width:100%;max-height:100%}
+#canvas-container #gameCanvas[width="960"]{width:min(100vw,177.78vh);height:min(56.25vw,100vh)}
+#canvas-container #gameCanvas[width="600"]{width:min(100vw,100vh);height:min(100vw,100vh)}
+#canvas-container #gameCanvas[width="800"]{width:min(100vw,160vh);height:min(62.5vw,100vh)}
+#canvas-container #gameCanvas:is([width="480"],[width="450"],[width="500"]){width:min(100vw,66.66vh);height:min(150vw,100vh)}
+@media(max-width:600px){.hud{padding-top:48px!important;gap:3px;flex-wrap:wrap}.pill{font-size:11px!important;padding:5px 6px!important}}
+@media(orientation:portrait){
+#hud-screen .top-bar,#menu-screen .top-bar{margin-top:34px}
+#canvas-container:has(canvas[width="960"]){background:linear-gradient(#031125dd,#080d20f2),var(--cover) center/cover!important}
+#canvas-container #gameCanvas[width="960"]{height:min(65vw,100vh)}
+}

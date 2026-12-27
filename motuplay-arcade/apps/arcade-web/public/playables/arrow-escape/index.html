@@ -24,7 +24,7 @@
     .pill b { color: #c084fc; }
     .btn-reset { background: rgba(51, 65, 85, 0.85); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 6px 16px; font-size: 13px; font-weight: 800; border-radius: 999px; cursor: pointer; }
   </style>
-</head>
+<style>:root{--cover:url(/images/games/arrow-escape-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="600" height="600"></canvas>
@@ -248,12 +248,12 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = '#160f2e';
-      ctx.fillRect(0, 0, 600, 600);
+      ctx.fillRect(0, 0, 600, 600);MPScene.backdrop(ctx,'temple',.38);
 
       const bx = offset - 12;
       const by = offset - 12;
       const bs = gridSize * cellSize + 24;
-      ctx.fillStyle = 'rgba(30, 20, 58, 0.9)';
+      ctx.fillStyle = 'rgba(15, 32, 35, 0.74)';
       ctx.beginPath();
       ctx.roundRect(bx, by, bs, bs, 18);
       ctx.fill();
@@ -263,7 +263,7 @@
         for (let c = 0; c < gridSize; c++) {
           const x = offset + c * cellSize;
           const y = offset + r * cellSize;
-          ctx.fillStyle = 'rgba(76, 29, 149, 0.25)';
+          ctx.fillStyle = 'rgba(174, 145, 82, 0.28)';
           ctx.beginPath();
           ctx.roundRect(x + 4, y + 4, cellSize - 8, cellSize - 8, 10);
           ctx.fill();
@@ -284,7 +284,9 @@
         ctx.rotate(a.dir * Math.PI / 2);
 
         // Tile base
-        ctx.fillStyle = '#9333ea';
+        const edge=ctx.createLinearGradient(-tile,-tile,tile,tile);
+        edge.addColorStop(0,'#7ef4e2');edge.addColorStop(.2,'#1c9b93');edge.addColorStop(1,'#084044');
+        ctx.fillStyle=edge;ctx.shadowColor='#020813bb';ctx.shadowOffsetY=5;ctx.shadowBlur=5;
         ctx.beginPath();
         ctx.roundRect(-tile, -tile, tile * 2, tile * 2, 12);
         ctx.fill();
@@ -304,6 +306,7 @@
 
         ctx.restore();
       }
+      if(typeof MPKeys!=='undefined')MPKeys.mark(ctx);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -317,4 +320,4 @@
     });
   </script>
 </body>
-</html>
+<script src="/world/keys.js"></script></html>

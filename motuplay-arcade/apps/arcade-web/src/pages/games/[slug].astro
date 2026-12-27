@@ -1,4 +1,5 @@
 ---
+import { playbook } from '../../lib/playbook';
 import Layout from '../../layouts/Layout.astro';
 import Navbar from '../../components/Navbar.astro';
 import Footer from '../../components/Footer.astro';
@@ -13,15 +14,18 @@ export function getStaticPaths() {
 }
 
 const { game } = Astro.props;
+const [shortcut,summary,strategy]=playbook[game.slug];
 const related = GAME_REGISTRY.filter((g) => g.category === game.category && g.slug !== game.slug).slice(0, 4);
 
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "VideoGame",
   "name": game.title,
-  "description": game.fullDescription,
+  "description": summary,
+  "image":new URL(game.coverImage,'https://motuplay.com').href,
+  "isAccessibleForFree":true,
   "genre": [game.category, ...game.tags],
-  "url": `https://motuplay.com/games/${game.slug}`,
+  "url": `https://motuplay.com/games/${game.slug}/`,
   "playMode": game.slug === "seed-duel" ? ["SinglePlayer","MultiPlayer"] : "SinglePlayer",
   "applicationCategory": "Game",
   "operatingSystem": "Web Browser",
@@ -30,7 +34,7 @@ const structuredData = {
 };
 ---
 
-<Layout title={game.title} description={game.shortDescription} structuredData={structuredData}>
+<Layout title={game.title+' • Play Free Online'} description={summary} image={game.coverImage} structuredData={structuredData}>
   <Navbar activeCategory={game.category} />
 
   <main id="content" class="floor">
@@ -51,6 +55,7 @@ const structuredData = {
           <button id="reload-btn" class="ghost" type="button">Restart</button>
         </div>
       </div>
+      <p class="keybar"><b>Keyboard</b> {shortcut}</p>
       <div id="game-frame-container" class="stage-frame">
         <iframe
           id="game-iframe"
@@ -62,39 +67,12 @@ const structuredData = {
       </div>
     </section>
 
-    <p class="lede">{game.shortDescription}</p>
-    {game.features.length > 0 && <details class="fold"><summary>Game features</summary><ul>{game.features.map((item) => <li>{item}</li>)}</ul></details>}
-
-    <section class="block" id="controls">
-      <h2>Controls</h2>
-      <div class="controls">
-        {game.controls.map((c) => (
-          <div class="control">
-            <div>
-              <small>{c.device}</small>
-              <b>{c.action}</b>
-            </div>
-            <div class="keys">
-              {c.keys.map((k) => (
-                <kbd>{k}</kbd>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+    <section class="explore" id="controls">
+      <h2>How to play {game.title.split(':')[0]}</h2>
+      <p>{summary}</p>
+      <p><b>Try this first</b> {strategy}</p>
+      <p>Press <kbd>F</kbd> for fullscreen or use the player controls. On a phone, turn sideways for a wider view of the road or playing field.</p>
     </section>
-
-    {game.tips.length > 0 && (
-      <details class="fold" id="tips">
-        <summary>Tips</summary>
-        <ol>
-          {game.tips.map((tip) => (
-            <li>{tip}</li>
-          ))}
-        </ol>
-      </details>
-    )}
-
     {related.length > 0 && (
       <section class="block">
         <h2>More</h2>
@@ -119,6 +97,12 @@ const structuredData = {
     } catch {saveGame.hidden=true}
     const container = document.getElementById('game-frame-container');
     const iframe = document.getElementById('game-iframe');
+    document.addEventListener('keydown',event=>{
+      if(event.key!=='Enter'||event.target!==document.body||event.repeat)return;
+      event.preventDefault();
+      iframe.focus();
+      iframe.contentWindow?.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+    });
     const fullscreenBtn = document.getElementById('fullscreen-btn');
     const reloadBtn = document.getElementById('reload-btn');
 
@@ -135,7 +119,7 @@ const structuredData = {
 
     if (reloadBtn && iframe) {
       reloadBtn.addEventListener('click', () => {
-        iframe.src = iframe.src;
+        iframe.src = iframe.src;iframe.focus();
       });
     }
 

@@ -23,7 +23,7 @@
     .pill { background: rgba(26, 15, 34, 0.9); border: 1px solid rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
     .pill b { color: #10b981; }
   </style>
-</head>
+<style>:root{--cover:url(/images/games/fruit-merge-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="450" height="700"></canvas>
@@ -259,6 +259,7 @@
     document.getElementById('btn-restart').addEventListener('click', initGame);
 
     function drawFruitDetails(tier, x, y, r) {
+      if(MPScene.paint(ctx,FRUIT_TIERS[tier].name.toLowerCase(),x-r,y-r,2*r,2*r))return;
       ctx.save();
       ctx.translate(x, y);
 
@@ -302,7 +303,7 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = '#1a0f22';
-      ctx.fillRect(0, 0, 450, 700);
+      ctx.fillRect(0, 0, 450, 700);MPScene.backdrop(ctx,'orchard',.38);
 
       const jarW = JAR.right - JAR.left;
       const jarH = JAR.bottom - 80;
@@ -338,7 +339,7 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        ctx.fillStyle = curFruit.color;
+        ctx.fillStyle = '#38190a55';
         ctx.beginPath();
         ctx.arc(dropX, 60, curFruit.r, 0, Math.PI * 2);
         ctx.fill();
@@ -348,7 +349,7 @@
       // In-jar fruits
       for (const f of fruits) {
         const def = FRUIT_TIERS[f.tier];
-        ctx.fillStyle = def.color;
+        ctx.fillStyle = '#38190a55';
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx.fill();
@@ -357,7 +358,7 @@
     }
 
     function loop(now) {
-      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      const dt = window.MotuShell?.isPaused ? 0 : Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
       updatePhysics(dt);
       draw();
@@ -375,4 +376,4 @@
     });
   </script>
 </body>
-</html>
+<script src="/world/keys.js"></script></html>

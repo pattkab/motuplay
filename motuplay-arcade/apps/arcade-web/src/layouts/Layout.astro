@@ -14,8 +14,8 @@ interface Props {
 const {
   title,
   description = "Play free browser games on MotuPlay. No download. No account.",
-  image = "/images/og-image.webp",
-  canonical = Astro.url.href,
+  image = "/images/games/tiny-wheels-cover.webp",
+  canonical = new URL(Astro.url.pathname, "https://motuplay.com").href,
   type = "website",
   structuredData,
   noindex = false
@@ -26,6 +26,7 @@ const {
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
+    <meta name="google-adsense-account" content="ca-pub-9402272089735179" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -41,12 +42,12 @@ const {
     <meta property="og:url" content={canonical} />
     <meta property="og:title" content={`${title} — MotuPlay`} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={image} />
+    <meta property="og:image" content={new URL(image,'https://motuplay.com').href} />
     <meta property="og:site_name" content="MotuPlay" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={`${title} — MotuPlay`} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={image} />
+    <meta name="twitter:image" content={new URL(image,'https://motuplay.com').href} />
     {structuredData && (
       <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
     )}

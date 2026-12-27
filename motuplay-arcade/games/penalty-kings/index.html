@@ -24,7 +24,7 @@
     .pill b { color: #facc15; }
     #hud-status { font-size: 16px; font-weight: 900; color: #fff; letter-spacing: 0.5px; }
   </style>
-</head>
+<style>:root{--cover:url(/images/games/penalty-kings-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
 <body>
   <div id="canvas-container">
     <canvas id="gameCanvas" width="960" height="540"></canvas>
@@ -106,14 +106,14 @@
     }
 
     function shoot(targetX, targetY, curveFactor) {
-      if (ball.inFlight || state !== 'playing') return;
+      if (ball.inFlight || ball.resolved || state !== 'playing') return;
       ball.inFlight = true;
       ball.curve = curveFactor * 120;
 
       const dx = targetX - ball.x;
       const dy = targetY - ball.y;
       ball.vx = dx * 2.3;
-      ball.vy = dy * 2.3;
+      ball.vy = dy * 2.3; ball.goalY=targetY;
 
       if (window.MotuAudio) MotuAudio.playImpact(1.1);
 
@@ -139,7 +139,7 @@
     }
 
     function onPointerDown(e) {
-      if (ball.inFlight || state !== 'playing') return;
+      if (ball.inFlight || ball.resolved || state !== 'playing') return;
       const pt = getCoords(e);
       if (Math.hypot(pt.x - ball.x, pt.y - ball.y) < 65) {
         dragPoints = [pt];
@@ -184,6 +184,7 @@
     document.getElementById('btn-restart').addEventListener('click', initGame);
 
     function resolveShot() {
+      ball.resolved=true;
       const inGoalX = ball.x >= GOAL.x && ball.x <= GOAL.x + GOAL.w;
       const inGoalY = ball.y >= GOAL.y && ball.y <= GOAL.y + GOAL.h;
       const keeperDist = Math.hypot(ball.x - keeper.x, ball.y - keeper.y);
@@ -253,7 +254,7 @@
         ball.scale = Math.max(0.52, ball.scale - 0.75 * dt);
         ball.rotation += 10 * dt;
 
-        if (ball.y <= GOAL.y + GOAL.h * 0.6) {
+        if (ball.y <= ball.goalY) {
           ball.inFlight = false;
           resolveShot();
         }
@@ -274,34 +275,7 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       // Pitch Grass
-      ctx.fillStyle = '#15803d';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Pitch stripes
-      ctx.fillStyle = '#166534';
-      for (let i = 0; i < canvas.height; i += 70) {
-        ctx.fillRect(0, i, canvas.width, 35);
-      }
-
-      // Stadium Stands & Cheering Crowd
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, 960, 110);
-      for (let i = 0; i < 90; i++) {
-        ctx.fillStyle = i % 4 === 0 ? '#38bdf8' : (i % 3 === 0 ? '#e11d48' : '#facc15');
-        ctx.beginPath();
-        ctx.arc(i * 11, 80 + Math.sin(performance.now() * 0.005 + i) * 3, 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Stadium Floodlights
-      for (const lx of [80, 880]) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
-        ctx.beginPath();
-        ctx.moveTo(lx, 20); ctx.lineTo(lx - 120, 540); ctx.lineTo(lx + 120, 540);
-        ctx.fill();
-      }
-
-      // Penalty Area Lines
+      MPScene.paint(ctx,'pitch',0,0,960,540);
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 4;
       ctx.strokeRect(200, 270, 560, 270);
@@ -330,32 +304,14 @@
       ctx.lineWidth = 8;
       ctx.strokeRect(GOAL.x, GOAL.y, GOAL.w, GOAL.h);
 
-      // Goalkeeper
-      ctx.save();
-      ctx.translate(keeper.x, keeper.y);
-      ctx.rotate(keeper.angle);
-
-      // Goalkeeper Body (Jersey)
-      ctx.fillStyle = '#eab308';
-      ctx.beginPath();
-      ctx.roundRect(-24, -40, 48, 54, 8);
-      ctx.fill();
-
-      // Goalkeeper Head
-      ctx.fillStyle = '#f87171';
-      ctx.beginPath();
-      ctx.arc(0, -52, 16, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Keeper Gloves
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(-30, -22, 11, 0, Math.PI * 2);
-      ctx.arc(30, -22, 11, 0, Math.PI * 2);
-      ctx.fill();
+      const diving=keeper.diving&&Math.abs(keeper.x-480)>35;
+      MPScene.shadow(ctx,keeper.x,326,65,9);
+      ctx.save();ctx.translate(keeper.x,keeper.y);
+      if(diving&&keeper.x>480)ctx.scale(-1,1);
+      if(diving)MPScene.paint(ctx,'dive',-100,-62,200,85);
+      else MPScene.paint(ctx,'keeper',-68,-87,136,147);
       ctx.restore();
-
-      // Trajectory Swipe Line
+      if(!ball.inFlight&&typeof MPKeys!=='undefined')MPKeys.cursor(ctx,MPKeys.x,MPKeys.y,14);
       if (dragPoints.length > 1) {
         ctx.strokeStyle = 'rgba(250, 204, 21, 0.7)';
         ctx.lineWidth = 4;
@@ -375,21 +331,12 @@
       ctx.rotate(ball.rotation);
       const br = ball.r * ball.scale;
 
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(0, 0, br, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Pentagon Patches
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(0, 0, br * 0.42, 0, Math.PI * 2);
-      ctx.fill();
+      MPScene.paint(ctx,'football',-br,-br,2*br,2*br);
       ctx.restore();
     }
 
     function loop(now) {
-      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      const dt = window.MotuShell?.isPaused ? 0 : Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
       update(dt);
       draw();
@@ -407,4 +354,4 @@
     });
   </script>
 </body>
-</html>
+<script src="/world/keys.js"></script></html>

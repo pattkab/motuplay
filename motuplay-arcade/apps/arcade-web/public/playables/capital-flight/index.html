@@ -6,7 +6,7 @@ button:hover,button:focus-visible{outline:2px solid #8dfdf3}
 .gold{background:#ffcf55;color:#211236}
 header,footer{display:flex;align-items:center;gap:9px;justify-content:center}
 </style>
-<script src="/sdk/motuplay-sdk.js"></script>
+<style>:root{--cover:url(/images/games/capital-flight-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script><script src="/sdk/motuplay-sdk.js"></script>
 <script>
 const sdk=window.MotuPlay;
 sdk?.init({gameId:'capital-flight'}).then(()=>sdk.gameReady());
@@ -23,7 +23,7 @@ h1{font-size:1.4em;margin:0;color:#61eddf}h2{margin:.6em 0;font-size:1.45em}
 p{margin:.8em 0}#result{color:#ffdc8c}
 </style>
 <main><h1>Capital Flight</h1><p id="progress"></p><h2 id="country"></h2>
-<div id="options"></div><p id="result" role="status"></p><footer><button id="next" class="gold" hidden>Next stop →</button><button id="practice" hidden>Practice</button><button id="daily" hidden>Daily route</button></footer></main>
+<div id="itinerary" aria-hidden="true"></div><div id="options"></div><p id="result" role="status"></p><footer><button id="next" class="gold" hidden>Next stop →</button><button id="practice" hidden>Practice</button><button id="daily" hidden>Daily route</button></footer></main>
 <script>
 const places='Uganda:Kampala|Kenya:Nairobi|Rwanda:Kigali|Tanzania:Dodoma|Burundi:Gitega|Ethiopia:Addis Ababa|Somalia:Mogadishu|South Sudan:Juba|Egypt:Cairo|Morocco:Rabat|Nigeria:Abuja|Ghana:Accra|Cameroon:Yaoundé|Senegal:Dakar|Zambia:Lusaka|Zimbabwe:Harare|Botswana:Gaborone|Malawi:Lilongwe|Madagascar:Antananarivo|Namibia:Windhoek|Algeria:Algiers|Tunisia:Tunis|Angola:Luanda|Mozambique:Maputo|Mali:Bamako|Sierra Leone:Freetown|Liberia:Monrovia|Gabon:Libreville|Togo:Lomé|Mauritius:Port Louis|Lesotho:Maseru|Chad:N’Djamena'.split('|').map(x=>x.split(':'));
 const $=id=>document.getElementById(id),today=Math.floor(Date.now()/86400000);
@@ -38,6 +38,8 @@ function start(isDaily){
  route=shuffle(places).slice(0,10);sdk?.gameStart();show()
 }
 function show(){
+ $('itinerary').textContent=Array.from({length:10},(_,i)=>i<index?'●':i===index?'✈':'○').join(' ');
+ $('itinerary').style.color='#ffcf55';
  $('next').hidden=true;$('options').replaceChildren();$('result').textContent='';
  $('progress').textContent=(daily?'Daily route':'Practice')+' • '+Math.min(10,index+1)+'/10 • Score '+score;
  $('practice').hidden=index<10;$('daily').hidden=index<10;
@@ -64,4 +66,4 @@ function show(){
 }
 $('next').onclick=()=>{if(answered){index++;show()}};
 $('practice').onclick=()=>start(false);$('daily').onclick=()=>start(true);start(true);
-</script></html>
+</script><script src="/world/keys.js"></script></html>

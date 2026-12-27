@@ -65,7 +65,7 @@
     .modal-card { background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; width: 88%; max-width: 360px; padding: 24px; color: #fff; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.8); display: flex; flex-direction: column; gap: 14px; }
     .modal-title { font-family: 'Orbitron', system-ui, sans-serif; font-size: 22px; font-weight: 900; color: #fbbf24; text-transform: uppercase; }
   </style>
-</head>
+<style>:root{--cover:url(/images/games/tiny-wheels-cover.webp)}</style><link rel="stylesheet" href="/world/scene.css"><script src="/world/scene.js"></script></head>
 <body>
   <div id="canvas-container"></div>
 
@@ -178,7 +178,7 @@
   <script src="/sdk/motuplay-audio.js"></script>
   <script src="/sdk/motuplay-shell.js"></script>
   <script src="/sdk/motuplay-fx.js"></script>
-  <script src="three.min.js"></script>
+  <script src="three.min.js"></script><script src="/world/roads.js"></script>
 
   <script>
     /* =====================================================================
@@ -267,7 +267,7 @@
       const container = document.getElementById('canvas-container');
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x87CEEB);
-      scene.fog = new THREE.Fog(0x87CEEB, 60, 220);
+      RoadWorld.panorama(scene,true);
 
       camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 350);
       setCameraView('chase');
@@ -338,6 +338,21 @@
     }
 
     // --- PROCEDURAL 3D VEHICLE MESHES ---
+    const bodyShapes=new Map();
+    function sculptedBody(w,h,d){
+      const key=[w,h,d].join('/');
+      if(bodyShapes.has(key))return bodyShapes.get(key);
+      const r=Math.min(.13,w*.21,h*.21,d*.21);
+      const shape=new THREE.BoxGeometry(w,h,d,4,4,4);
+      const pos=shape.attributes.position;
+      const lim=new THREE.Vector3(w/2-r,h/2-r,d/2-r);
+      const low=lim.clone().negate(),v=new THREE.Vector3(),c=new THREE.Vector3();
+      for(let i=0;i<pos.count;i++){
+        v.fromBufferAttribute(pos,i);c.copy(v).clamp(low,lim);
+        v.sub(c).normalize().multiplyScalar(r).add(c);pos.setXYZ(i,v.x,v.y,v.z);
+      }
+      shape.computeVertexNormals();bodyShapes.set(key,shape);return shape
+    }
     function buildVehicleModel(type) {
       const group = new THREE.Group();
       const vehData = VEHICLES.find(v => v.id === type) || VEHICLES[0];
@@ -349,7 +364,7 @@
       const glowRed = new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff2d20, emissiveIntensity: 1.0 });
 
       const box = (w, h, d, mat, x, y, z) => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        const m = new THREE.Mesh(sculptedBody(w,h,d), mat);
         m.position.set(x, y, z);
         m.castShadow = true; m.receiveShadow = true;
         group.add(m);
@@ -452,6 +467,13 @@
         }
       }
 
+      if(type==='SchoolBus'){
+        const panel=RoadWorld.card(group,'school',0,-2.51,2,1.8,.19);
+        panel.geometry=panel.geometry.clone();
+        const uv=panel.geometry.attributes.uv;
+        for(let i=0;i<uv.count;i++)uv.setY(i,.08+uv.getY(i)*.66);
+        panel.name='BusDetail';
+      }
       // Shield Aura Mesh
       const shield = new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 16), new THREE.MeshBasicMaterial({ color: 0x00f5ff, transparent: true, opacity: 0.35, wireframe: true }));
       shield.name = 'ShieldAura';
@@ -477,6 +499,12 @@
       );
       rim.rotation.z = Math.PI / 2;
       g.add(rim);
+      const hub=new THREE.Mesh(new THREE.CylinderGeometry(diameter*.12,diameter*.12,width+.05,16),new THREE.MeshStandardMaterial({color:0xeaa433,metalness:.5}));
+      hub.rotation.z=Math.PI/2;g.add(hub);
+      for(let j=0;j<3;j++){
+        const spoke=new THREE.Mesh(new THREE.BoxGeometry(width+.035,diameter*.48,.04),tire.material);
+        spoke.rotation.x=Math.PI*j/3;g.add(spoke);
+      }
       return g;
     }
 
@@ -509,7 +537,7 @@
       // Asphalt Surface
       const asphalt = new THREE.Mesh(
         new THREE.BoxGeometry(10, 0.2, roadLength),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+        RoadWorld.material('asphalt',2,5)
       );
       asphalt.position.set(0, -0.1, roadLength / 2);
       asphalt.receiveShadow = true;
@@ -523,39 +551,7 @@
         const dashR = dashL.clone(); dashR.position.x = 1.3; segmentGroup.add(dashR);
       }
 
-      // Sidewalk Curbs
-      const curbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
-      const curbL = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.3, roadLength), curbMat);
-      curbL.position.set(-5.8, 0.15, roadLength / 2); segmentGroup.add(curbL);
-      const curbR = curbL.clone(); curbR.position.x = 5.8; segmentGroup.add(curbR);
-
-      // Buildings & Street Architecture
-      const bldgColors = [0x334155, 0x1e293b, 0x475569, 0x0f172a];
-      for (let z = 5; z < roadLength; z += 12) {
-        const hL = 10 + Math.random() * 10;
-        const bL = new THREE.Mesh(new THREE.BoxGeometry(6, hL, 9), new THREE.MeshStandardMaterial({ color: bldgColors[Math.floor(Math.random() * bldgColors.length)], roughness: 0.7 }));
-        bL.position.set(-10, hL / 2, z); segmentGroup.add(bL);
-
-        // Windows on building
-        const winMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.6 });
-        for (let wy = 2; wy < hL - 2; wy += 3) {
-          const win = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.4), winMat);
-          win.position.set(-6.98, wy, z);
-          win.rotation.y = Math.PI / 2;
-          segmentGroup.add(win);
-        }
-
-        const hR = 10 + Math.random() * 10;
-        const bR = new THREE.Mesh(new THREE.BoxGeometry(6, hR, 9), new THREE.MeshStandardMaterial({ color: bldgColors[Math.floor(Math.random() * bldgColors.length)], roughness: 0.7 }));
-        bR.position.set(10, hR / 2, z); segmentGroup.add(bR);
-
-        // Streetlamp
-        const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.5, 8), curbMat);
-        lamp.position.set(5.2, 2.25, z); segmentGroup.add(lamp);
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-        bulb.position.set(4.8, 4.5, z); segmentGroup.add(bulb);
-      }
-
+      RoadWorld.street(segmentGroup,5,true,Math.floor(zPos/30));
       scene.add(segmentGroup);
       roadSegments.push(segmentGroup);
       return segmentGroup;
@@ -568,7 +564,7 @@
       // School Bus Stop with Animated Waiting Passengers
       if (selectedMode === 'SchoolBus' && Math.random() < 0.45) {
         const stopGroup = new THREE.Group();
-        stopGroup.position.set(laneWidth, 0, segZ + segLength * 0.5);
+        stopGroup.position.set(-laneWidth, 0, segZ + segLength * 0.5);
 
         // Green deceleration zone indicator
         const plat = new THREE.Mesh(
@@ -577,22 +573,19 @@
         );
         stopGroup.add(plat);
 
-        // Shelter
-        const shelter = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.4, 4.5), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
-        shelter.position.set(2.4, 1.2, 0); stopGroup.add(shelter);
-
-        // Signpost
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.8, 8), new THREE.MeshStandardMaterial({ color: 0xffffff }));
-        pole.position.set(1.8, 1.4, 2.4); stopGroup.add(pole);
-        const sign = new THREE.Mesh(new THREE.CircleGeometry(0.35, 16), new THREE.MeshBasicMaterial({ color: 0x0284c7 }));
-        sign.position.set(1.8, 2.7, 2.4); sign.rotation.y = -Math.PI / 2; stopGroup.add(sign);
-
-        // Waiting passengers (2-3 animated students)
-        const passengers = [];
-        for (let i = 0; i < 3; i++) {
-          const pass = createPassengerFigure();
-          pass.position.set(2.2 + (Math.random() - 0.5) * 0.4, 0, -1.2 + i * 1.1);
-          stopGroup.add(pass);
+        // Place the shelter beyond the boarding lane on the pavement.
+        const metal=new THREE.MeshStandardMaterial({color:0x154563,metalness:.55});
+        for(const z of [-2,2]){
+          const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,2.8,10),metal);
+          post.position.set(-3.95,1.4,z);stopGroup.add(post);
+        }
+        const roof=new THREE.Mesh(sculptedBody(2.2,.2,4.7),metal);
+        roof.position.set(-3.55,2.85,0);stopGroup.add(roof);
+        const bench=new THREE.Mesh(sculptedBody(.55,.2,3.7),metal);
+        bench.position.set(-3.9,.55,0);stopGroup.add(bench);
+        const passengers=[];
+        for(let i=0;i<3;i++){
+          const pass=RoadWorld.card(stopGroup,'student',-2.8-i*.18,-1.4+i*1.25,.64,1.54,.15);
           passengers.push(pass);
         }
         stopGroup.passengers = passengers;
@@ -622,6 +615,10 @@
           if (Math.random() < 0.7) {
             // Road obstacle (construction barrier or hazard cone)
             const obs = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.75, 0.4), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+            for(const a of [-.78,-.26,.26,.78]){
+              const stripe=new THREE.Mesh(new THREE.BoxGeometry(.24,.62,.42),new THREE.MeshBasicMaterial({color:0xfff6dc}));
+              stripe.position.x=a;stripe.rotation.z=-.38;obs.add(stripe)
+            }
             obs.position.set(x, 0.38, segZ + segLength * 0.45);
             scene.add(obs);
             activeObstacles.push(obs);
@@ -644,14 +641,14 @@
     function steerLeft() {
       if (gameState !== 'Playing') return;
       currentLane = Math.max(-1, currentLane - 1);
-      targetX = currentLane * laneWidth;
+      targetX = -currentLane * laneWidth;
       if (window.MotuAudio) MotuAudio.ensureContext();
     }
 
     function steerRight() {
       if (gameState !== 'Playing') return;
       currentLane = Math.min(1, currentLane + 1);
-      targetX = currentLane * laneWidth;
+      targetX = -currentLane * laneWidth;
       if (window.MotuAudio) MotuAudio.ensureContext();
     }
 
@@ -711,8 +708,8 @@
 
       // Pre-warm 5 initial road segments
       for (let i = 0; i < 5; i++) {
-        buildRoadSegment(i * 30);
-        if (i > 0) populateSegmentItems(i * 30);
+        buildRoadSegment((i-1) * 30);
+        if (i > 1) populateSegmentItems((i-1)*30);
       }
 
       currentLane = 0;
@@ -757,10 +754,10 @@
     function animate() {
       requestAnimationFrame(animate);
       const now = performance.now();
-      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      const dt = window.MotuShell?.isPaused ? 0 : Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
 
-      if (gameState === 'Playing') {
+      if (gameState === 'Playing' && !window.MotuShell?.isPaused) {
         // Accelerate up to max speed
         currentSpeed = Math.min(currentSpeed + dt * 4.5, maxSpeed);
         distanceDriven += currentSpeed * dt;
@@ -890,13 +887,14 @@
 
         // Camera follow
         if (cameraMode === 'driver') {
-          camera.position.set(playerVehicleGroup.position.x, 1.45, playerVehicleGroup.position.z + 1.2);
+          camera.position.set(playerVehicleGroup.position.x, 1.45, playerVehicleGroup.position.z + 2.7);
           camera.lookAt(playerVehicleGroup.position.x, 1.35, playerVehicleGroup.position.z + 20);
         } else {
-          camera.position.x = playerVehicleGroup.position.x * 0.45;
-          camera.position.y = 4.2;
-          camera.position.z = -7.2;
-          camera.lookAt(playerVehicleGroup.position.x * 0.35, 1.4, 5);
+          const portrait=camera.aspect<1;
+          camera.position.x = playerVehicleGroup.position.x * (portrait?.83:.45);
+          camera.position.y = portrait?4.6:3.85;
+          camera.position.z = portrait?-11.2:-8.5;
+          camera.lookAt(playerVehicleGroup.position.x * (portrait?.65:.35), 1, 5);
         }
 
         // Screen shake
@@ -909,6 +907,10 @@
         garageVehicleGroup.rotation.y += dt * 0.8;
       }
 
+      if(playerVehicleGroup){
+        const panel=playerVehicleGroup.getObjectByName('BusDetail');
+        if(panel)panel.visible=cameraMode==='chase';
+      }
       renderer.render(scene, camera);
     }
 
@@ -1079,4 +1081,4 @@
     });
   </script>
 </body>
-</html>
+<script src="/world/keys.js"></script></html>
