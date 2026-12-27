@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>capital-flight</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:white;font:bold clamp(13px,2.5vmin,19px) system-ui;background:radial-gradient(ellipse at 50% 70%,#412068,#080c24 78%);height:100dvh;display:grid;place-items:center;overflow:hidden;user-select:none}
+button{cursor:pointer;background:#28274b;border:1px solid #ffffff45;color:white;font:inherit;border-radius:14px;padding:9px 13px}
+button:hover,button:focus-visible{outline:2px solid #8dfdf3}
+.gold{background:#ffcf55;color:#211236}
+header,footer{display:flex;align-items:center;gap:9px;justify-content:center}
+</style>
+<script src="/sdk/motuplay-sdk.js"></script>
+<script>
+const sdk=window.MotuPlay;
+sdk?.init({gameId:'capital-flight'}).then(()=>sdk.gameReady());
+function read(k){try{return +localStorage.getItem(k)||0}catch{return 0}}
+function save(k,v){try{localStorage.setItem(k,v)}catch{}}
+</script>
+<style>
+body{background:linear-gradient(#02122988,#021229ed),url(/images/games/capital-flight-cover.webp) center/cover;overflow:auto}
+main{width:min(94vw,540px);background:#091830ef;padding:clamp(14px,4vh,32px);border-radius:24px;border:1px solid #73c6ff82;text-align:center}
+h1{font-size:1.4em;margin:0;color:#61eddf}h2{margin:.6em 0;font-size:1.45em}
+#options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#options button{background:#20355c;padding:14px 6px}
+#options .right{background:#08644d}#options .wrong{background:#912d48}
+p{margin:.8em 0}#result{color:#ffdc8c}
+</style>
+<main><h1>Capital Flight</h1><p id="progress"></p><h2 id="country"></h2>
+<div id="options"></div><p id="result" role="status"></p><footer><button id="next" class="gold" hidden>Next stop →</button><button id="practice" hidden>Practice</button><button id="daily" hidden>Daily route</button></footer></main>
+<script>
+const places='Uganda:Kampala|Kenya:Nairobi|Rwanda:Kigali|Tanzania:Dodoma|Burundi:Gitega|Ethiopia:Addis Ababa|Somalia:Mogadishu|South Sudan:Juba|Egypt:Cairo|Morocco:Rabat|Nigeria:Abuja|Ghana:Accra|Cameroon:Yaoundé|Senegal:Dakar|Zambia:Lusaka|Zimbabwe:Harare|Botswana:Gaborone|Malawi:Lilongwe|Madagascar:Antananarivo|Namibia:Windhoek|Algeria:Algiers|Tunisia:Tunis|Angola:Luanda|Mozambique:Maputo|Mali:Bamako|Sierra Leone:Freetown|Liberia:Monrovia|Gabon:Libreville|Togo:Lomé|Mauritius:Port Louis|Lesotho:Maseru|Chad:N’Djamena'.split('|').map(x=>x.split(':'));
+const $=id=>document.getElementById(id),today=Math.floor(Date.now()/86400000);
+let seed,route,index,score,daily,answered;
+function shuffle(list){
+ const a=list.slice();
+ for(let i=a.length-1;i>0;i--){seed=(Math.imul(1664525,seed)+1013904223)>>>0;const j=Math.floor(seed/4294967296*(i+1));[a[j],a[i]]=[a[i],a[j]]}
+ return a
+}
+function start(isDaily){
+ daily=isDaily;seed=daily?today:Date.now();index=score=0;
+ route=shuffle(places).slice(0,10);sdk?.gameStart();show()
+}
+function show(){
+ $('next').hidden=true;$('options').replaceChildren();$('result').textContent='';
+ $('progress').textContent=(daily?'Daily route':'Practice')+' • '+Math.min(10,index+1)+'/10 • Score '+score;
+ $('practice').hidden=index<10;$('daily').hidden=index<10;
+ if(index===10){
+ $('country').textContent=score+' of 10 capitals correct';
+ if(daily){const key='flight.best';const best=Math.max(score,read('flight.day')===today?read(key):0);save('flight.day',today);save(key,best);$('result').textContent='Daily best '+best+'/10 • New route at midnight UTC'}
+ else $('result').textContent='Try a fresh route or return to today’s challenge.';
+ sdk?.submitScore(score);sdk?.gameOver({score});return
+ }
+ answered=false;
+ const [country,answer]=route[index];
+ $('country').textContent='What is the capital of '+country+'?';
+ const others=shuffle(places.filter(pair=>pair[1]!==answer)).slice(0,3).map(p=>p[1]);
+ for(const city of shuffle([...others,answer])){
+ const b=document.createElement('button');b.textContent=city;
+ b.onclick=()=>{
+ if(answered)return;answered=true;
+ const ok=city===answer;if(ok)score++;else b.classList.add('wrong');
+ for(const btn of $('options').children){btn.disabled=true;if(btn.textContent===answer)btn.classList.add('right')}
+ $('result').textContent=(ok?'Correct! ':'Answer • ')+answer+', '+country;
+ $('next').textContent=index===9?'See results':'Next stop →';$('next').hidden=false;$('next').focus()
+ };$('options').append(b)
+ }
+}
+$('next').onclick=()=>{if(answered){index++;show()}};
+$('practice').onclick=()=>start(false);$('daily').onclick=()=>start(true);start(true);
+</script></html>

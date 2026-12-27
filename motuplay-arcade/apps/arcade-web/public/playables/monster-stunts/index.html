@@ -295,6 +295,7 @@
         truck.onGround = false;
       }
 
+      wheelSpin=(wheelSpin+truck.vx*dt/truck.wheelRadius)%(Math.PI*2);
       score += Math.floor(truck.vx * dt * 0.1);
       document.getElementById('hud-score').innerText = score;
     }
@@ -403,6 +404,9 @@
       ctx.restore();
     }
 
+    const truckBody=new Image();
+    truckBody.src='./truck.webp';
+    let wheelSpin=0;
     function drawTruck() {
       ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
@@ -413,6 +417,10 @@
       ctx.translate(truck.x, truck.y - truck.suspensionCompression);
       ctx.rotate(truck.angle);
 
+      if(truckBody.naturalWidth){
+        ctx.fillStyle='#15232d';ctx.fillRect(-41,-11,82,18);
+        ctx.drawImage(truckBody,-58,-52,116,55);
+      }else{
       // Chassis
       ctx.fillStyle = '#84cc16';
       ctx.beginPath();
@@ -431,6 +439,7 @@
       ctx.roundRect(-16, -48, 42, 18, 4);
       ctx.fill();
 
+      }
       // Giant Off-road Wheels
       function drawWheel(wx, wy) {
         ctx.save();
@@ -439,11 +448,20 @@
         ctx.arc(wx, wy, truck.wheelRadius, 0, Math.PI * 2);
         ctx.fill();
 
+        ctx.save();ctx.translate(wx,wy);ctx.rotate(wheelSpin);
+        for(let j=0;j<14;j++){
+          ctx.rotate(Math.PI/7);ctx.fillStyle='#313849';ctx.fillRect(-3,-27,6,5);
+        }
+        ctx.restore();
         // Rim
         ctx.fillStyle = '#f59e0b';
         ctx.beginPath();
-        ctx.arc(wx, wy, 12, 0, Math.PI * 2);
+        ctx.arc(wx, wy, 14, 0, Math.PI * 2);
         ctx.fill();
+        ctx.translate(wx,wy);ctx.rotate(wheelSpin);
+        ctx.fillStyle='#202539';
+        for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.fillRect(-2,-12,4,8)}
+        ctx.fillStyle='#dae6f0';ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fill();
         ctx.restore();
       }
 

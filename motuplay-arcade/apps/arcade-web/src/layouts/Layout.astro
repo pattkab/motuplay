@@ -73,7 +73,7 @@ const {
       const initial = params.get('q') || '';
       if (input && initial) input.value = initial;
 
-      const live = location.pathname === '/' || location.pathname === '/search';
+      const live = location.pathname.replace(/\/$/, "") === "/search";
       const cards = document.querySelectorAll<HTMLElement>('[data-find]');
       const empty = document.querySelector<HTMLElement>('[data-empty]');
       const apply = () => {

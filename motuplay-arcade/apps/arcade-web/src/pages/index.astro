@@ -4,164 +4,67 @@ import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
 import GameCard from '../components/GameCard.astro';
 import { GAME_REGISTRY } from '@motuplay/game-sdk';
-import { lookFor } from '../lib/look';
-
-const featured = GAME_REGISTRY.find((g) => g.slug === 'tiny-wheels') || GAME_REGISTRY[0];
-const look = lookFor(featured.slug);
-const featuredFind = `${featured.title} ${featured.category} ${featured.tags.join(' ')} ${featured.tagline}`.toLowerCase();
-
-// Popular games
-const popularSlugs = ['tiny-wheels', 'boda-rush', 'highway-rush', 'penalty-kings', 'street-food-tycoon'];
-const popularGames = popularSlugs
-  .map((s) => GAME_REGISTRY.find((g) => g.slug === s))
-  .filter((g): g is typeof GAME_REGISTRY[0] => !!g);
-
-// New games sorted by releaseDate
-const newGames = [...GAME_REGISTRY]
-  .sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime())
-  .slice(0, 5);
+const first=['capital-flight','seed-duel','star-patrol','honey-shift','boda-rush','monster-stunts','penalty-kings','tiny-wheels'];
+const rank=(s:string)=>first.includes(s)?first.indexOf(s):99;
+const games=[...GAME_REGISTRY].sort((a,b)=>rank(a.slug)-rank(b.slug));
 ---
-
-<Layout title="Play Free Games Online">
-  <Navbar />
-
-  <main id="content" class="floor">
-    <!-- Featured Hero Banner -->
-    <a
-      class="hero-screen"
-      href={`/games/${featured.slug}`}
-      style={`--a:${look.a};--b:${look.b}`}
-      aria-label={`Play ${featured.title}`}
-      data-find={featuredFind}
-    >
-      <div class="hero-copy">
-        <span class="hero-badge">Featured Game</span>
-        <h1>{featured.title}</h1>
-        <p class="hero-tag">{featured.tagline}</p>
-        <span class="btn-play">Play</span>
-      </div>
-      <div class="hero-visual" aria-hidden="true">
-        <img
-          src={`/images/games/${featured.slug}-cover.webp`}
-          alt=""
-          class="hero-cover-img"
-          width="1200"
-          height="675"
-          loading="eager"
-          decoding="async"
-        />
-        <div class="hero-visual-fade"></div>
-      </div>
-    </a>
-
-    <!-- Continue Playing Shelf (Client-side dynamic) -->
-    <section id="continue-shelf" class="shelf" aria-label="Continue Playing" hidden>
-      <div class="shelf-header">
-        <h2 class="shelf-title">Continue Playing</h2>
-      </div>
-      <div id="continue-grid" class="shelf-grid"></div>
-    </section>
-
-    <!-- Popular Games Shelf -->
-    <section class="shelf" aria-label="Popular Games">
-      <div class="shelf-header">
-        <h2 class="shelf-title">Popular</h2>
-      </div>
-      <div class="shelf-grid">
-        {popularGames.map((game) => (
-          <GameCard game={game} badge="Popular" />
-        ))}
-      </div>
-    </section>
-
-    <!-- New Games Shelf -->
-    <section class="shelf" aria-label="New Games">
-      <div class="shelf-header">
-        <h2 class="shelf-title">New Releases</h2>
-      </div>
-      <div class="shelf-grid">
-        {newGames.map((game) => (
-          <GameCard game={game} badge="New" />
-        ))}
-      </div>
-    </section>
-
-    <!-- Complete Library Shelf -->
-    <section class="shelf" aria-label="Game Library">
-      <div class="shelf-header">
-        <h2 class="shelf-title">All Games</h2>
-      </div>
-      <div class="shelf-grid" id="main-library-grid">
-        {GAME_REGISTRY.map((game) => (
-          <GameCard game={game} />
-        ))}
-      </div>
-      <p class="empty" data-empty hidden>No games match your search.</p>
-    </section>
-  </main>
-
-  <Footer />
-
-  <script is:inline define:vars={{ allGames: GAME_REGISTRY }}>
-    // Continue Playing hydration
-    try {
-      const recentSlugs = JSON.parse(localStorage.getItem('MotuPlay_recent_games') || '[]');
-      const shelf = document.getElementById('continue-shelf');
-      const grid = document.getElementById('continue-grid');
-      if (shelf && grid && recentSlugs.length > 0) {
-        const recentGames = recentSlugs
-          .map((slug) => allGames.find((g) => g.slug === slug))
-          .filter(Boolean)
-          .slice(0, 5);
-
-        if (recentGames.length > 0) {
-          shelf.hidden = false;
-          grid.innerHTML = recentGames
-            .map(
-              (game) => `
-              <a href="/games/${game.slug}" class="cabinet" aria-label="Resume ${game.title}">
-                <div class="screen">
-                  <img src="/images/games/${game.slug}-thumb.webp" alt="${game.title}" class="cabinet-art" width="600" height="338" loading="lazy" />
-                  <div class="screen-shade"></div>
-                  <span class="card-status-badge">Resume</span>
-                  <div class="play-pip">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px;fill:currentColor;"><path d="M8 5v14l11-7z"/></svg>
-                    <span>Play</span>
-                  </div>
-                </div>
-                <div class="plaque">
-                  <p class="game-name">${game.title}</p>
-                  <span class="game-cat">${game.category}</span>
-                </div>
-              </a>
-            `
-            )
-            .join('');
-        }
-      }
-    } catch (e) {}
-
-    // Instant Search filtering
-    const searchInput = document.getElementById('q');
-    const emptyMsg = document.querySelector('[data-empty]');
-    const cards = document.querySelectorAll('.cabinet[data-find]');
-
-    if (searchInput) {
-      searchInput.addEventListener('input', (e) => {
-        const term = e.target.value.trim().toLowerCase();
-        let matchCount = 0;
-
-        cards.forEach((card) => {
-          const find = card.getAttribute('data-find') || '';
-          const match = !term || find.includes(term);
-          card.hidden = !match;
-          if (match) matchCount++;
-        });
-
-        if (emptyMsg) {
-          emptyMsg.hidden = matchCount > 0;
-        }
-      });
-    }
-  </script>
+<Layout title="Free arcade games">
+<Navbar/>
+<main id="content" class="floor">
+<section class="spot">
+  <img src="/images/games/tiny-wheels-cover.webp" fetchpriority="high" alt="" />
+  <div>
+    <strong>★ &nbsp; FEATURED RIDE</strong>
+    <h1>Tiny Wheels<br/><em>City Rush</em></h1>
+    <p>Pick up passengers, collect coins and unlock your next ride.</p>
+    <a href="/games/tiny-wheels">▶ &nbsp; Play now</a>
+  </div>
+</section>
+<div class="tools">
+<h2>Game library <small id="total" aria-live="polite">{games.length}</small></h2>
+<div role="group" aria-label="Filter games">
+<button data-mode="all" aria-pressed="true">All games</button>
+<button data-mode="recent" aria-pressed="false">Recent</button>
+<button data-mode="saved" aria-pressed="false">♥ Saved</button>
+</div>
+<button id="shuffle">Surprise me ↗</button>
+</div>
+<div class="shelf-grid" id="library">
+{games.map(game=><GameCard game={game} badge={game.slug==='capital-flight'?'Daily':game.slug==='seed-duel'?'2 players':rank(game.slug)<4?'New':undefined}/>)}
+</div>
+<p id="nothing" role="status" hidden></p>
+</main>
+<Footer/>
+<script>
+const q=document.querySelector<HTMLInputElement>('#q')!;
+const cards=Array.from(document.querySelectorAll<HTMLElement>('#library .cabinet'));
+const modes=document.querySelectorAll<HTMLButtonElement>('[data-mode]');
+const surprise=document.querySelector<HTMLButtonElement>('#shuffle')!;
+let mode='all';
+function filter(){
+ const term=q.value.trim().toLowerCase();
+ let ids:string[]=[];
+ try{ids=JSON.parse(localStorage.getItem(mode==='saved'?'motu.saved':'motuplay_recent_games')||'[]');if(!Array.isArray(ids))ids=[]}catch{}
+ let count=0;
+ for(const card of cards){
+   const i=ids.indexOf(card.dataset.slug!);
+   card.hidden=(mode!=='all'&&i<0)||!card.dataset.find!.includes(term);
+   card.style.order=mode==='recent'?String(i):'0';
+   if(!card.hidden) count++;
+ }
+ document.querySelector<HTMLElement>('.spot')!.hidden=!!term||mode!=='all';
+ const empty=document.getElementById('nothing')!;
+ empty.hidden=count>0;
+ empty.textContent=term?'No matches in this list. Try another title or category.':mode==='saved'?'Choose ♡ Save on a game page to keep it here on this device.':'Games you open on this device will appear here.';
+ document.getElementById('total')!.textContent=String(count);
+ surprise.disabled=!count;
+ modes.forEach(b=>b.setAttribute('aria-pressed',String(mode===b.dataset.mode)));
+}
+modes.forEach(b=>b.onclick=()=>{mode=b.dataset.mode!;filter()});
+q.addEventListener('input',filter);
+window.addEventListener('pageshow',filter);
+window.addEventListener('storage',filter);
+surprise.onclick=()=>{const pool=cards.filter(c=>!c.hidden);pool[Math.floor(Math.random()*pool.length)]?.click()};
+filter();
+</script>
 </Layout>

@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>star-patrol</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:white;font:bold clamp(13px,2.5vmin,19px) system-ui;background:radial-gradient(ellipse at 50% 70%,#412068,#080c24 78%);height:100dvh;display:grid;place-items:center;overflow:hidden;user-select:none}
+button{cursor:pointer;background:#28274b;border:1px solid #ffffff45;color:white;font:inherit;border-radius:14px;padding:9px 13px}
+button:hover,button:focus-visible{outline:2px solid #8dfdf3}
+.gold{background:#ffcf55;color:#211236}
+header,footer{display:flex;align-items:center;gap:9px;justify-content:center}
+</style>
+<script src="/sdk/motuplay-sdk.js"></script>
+<script>
+const sdk=window.MotuPlay;
+sdk?.init({gameId:'star-patrol'}).then(()=>sdk.gameReady());
+function read(k){try{return +localStorage.getItem(k)||0}catch{return 0}}
+function save(k,v){try{localStorage.setItem(k,v)}catch{}}
+</script>
+<style>
+canvas{width:100%;height:100%;touch-action:none;position:absolute}
+header{position:absolute;top:8px;width:100%;justify-content:space-around}
+section{position:relative;text-align:center;padding:24px;background:#0a102beb;border:1px solid #69d8ff70;border-radius:24px;width:min(90vw,410px);box-shadow:0 0 60px #7527cf70}
+h1{font-style:italic;font-size:2em;color:#8ef9ff;margin:0}
+</style>
+<canvas aria-label="Star Patrol flight area"></canvas>
+<header><span id="score"></span><button id="pause">Pause</button></header>
+<section><h1>Star Patrol</h1><p>Drag or use ← → to steer. Cannons fire automatically. Dodge asteroids and defend your three shields.</p><button class="gold">Launch</button></section>
+<script>
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),panel=document.querySelector('section'),launch=panel.querySelector('button'),pause=document.querySelector('#pause'),hud=document.querySelector('#score');
+let W,H,x,target,rocks,shots,trail,points,hp,spawn,cool,age,immune,mode='ready',last=0,best=read('patrol.best');
+const keys=new Set(),rand=Math.random;
+function resize(){
+ const scale=Math.min(innerHeight/600,innerWidth/350);W=innerWidth/scale;H=innerHeight/scale;
+ const d=Math.min(devicePixelRatio,2);canvas.width=innerWidth*d;canvas.height=innerHeight*d;ctx.setTransform(d*scale,0,0,d*scale,0,0);
+ x=target=W/2;
+}
+onresize=resize;resize();
+function reset(){rocks=[];shots=[];trail=[];points=age=spawn=cool=immune=0;hp=3;x=target=W/2}
+reset();
+function toggle(){
+ if(mode==='playing'){mode='paused';launch.textContent='Resume';panel.hidden=false;keys.clear()}
+ else{if(mode!=='paused'){reset();sdk?.gameStart()}mode='playing';panel.hidden=true}
+ pause.hidden=mode!=='playing';last=performance.now()
+}
+launch.onclick=toggle;pause.onclick=toggle;pause.hidden=true;
+onblur=()=>{if(mode==='playing')toggle()};
+onkeydown=e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys.add(e.key);if((e.key===' '||e.key==='Escape')&&!e.repeat&&e.target.tagName!=='BUTTON')toggle()};
+onkeyup=e=>keys.delete(e.key);
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);target=e.clientX*W/innerWidth};
+canvas.onpointermove=e=>{if(e.buttons)target=e.clientX*W/innerWidth};
+function update(dt){
+ age+=dt;spawn-=dt;cool-=dt;immune-=dt;
+ const dir=Number(keys.has('ArrowRight')||keys.has('d'))-Number(keys.has('ArrowLeft')||keys.has('a'));
+ if(dir)target=x+dir*380*dt;
+ x=Math.max(21,Math.min(W-21,x+Math.max(-500*dt,Math.min(500*dt,target-x))));
+ if(spawn<=0){rocks.push({x:26+rand()*(W-52),y:-28,r:14+rand()*13,v:110+rand()*65+Math.min(190,age*3)});spawn=Math.max(.21,.72-age*.009)}
+ if(cool<=0){shots.push({x,y:H-84});cool=.16}
+ shots.forEach(s=>s.y-=550*dt);
+ for(const a of rocks){
+ a.y+=a.v*dt;
+ const hit=shots.find(s=>s.y>0&&Math.hypot(a.x-s.x,a.y-s.y)<a.r+4);
+ if(hit){hit.y=-10;points+=10}
+ else if(Math.hypot(a.x-x,a.y-H+60)<a.r+14){if(immune<=0){hp--;immune=1.3}}
+ else continue;
+ a.dead=true;for(let j=0;j<12;j++)trail.push({x:a.x,y:a.y,vx:rand()*300-150,vy:rand()*300-150,t:.4})
+ }
+ rocks=rocks.filter(a=>!a.dead&&a.y<H+30);shots=shots.filter(s=>s.y>0);
+ trail=trail.filter(p=>(p.t-=dt)>0);trail.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt});
+ if(hp<=0){mode='over';best=Math.max(best,points);save('patrol.best',best);sdk?.submitScore(points);sdk?.gameOver({score:points});panel.hidden=false;pause.hidden=true;panel.querySelector('p').textContent='Score '+points+' • Best '+best;launch.textContent='Fly again'}
+}
+function poly(color,coords){ctx.fillStyle=color;ctx.beginPath();coords.forEach(([u,v])=>ctx.lineTo(u,v));ctx.closePath();ctx.fill()}
+function frame(now){
+ const dt=Math.min(.04,(now-last)/1000);last=now;if(mode==='playing')update(dt);
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#cadcff';for(let i=1;i<150;i++)ctx.fillRect((i*137.3)%W,(i*i*19+age*(50+i))%H,1.6,1+i%4);
+ ctx.fillStyle='#72ffff';shots.forEach(s=>ctx.fillRect(s.x-2,s.y,4,16));
+ rocks.forEach(a=>{ctx.save();ctx.translate(a.x,a.y);ctx.rotate(age+a.x);ctx.scale(a.r,a.r);
+ poly('#cc83ff',[[-1,0],[-.6,-.9],[.4,-1],[1,-.3],[.8,.7],[0,1],[-.8,.6]]);
+ poly('#6938a6',[[-1,0],[.1,-.5],[1,-.3],[.8,.7],[0,1],[-.8,.6]]);
+ poly('#391c6b',[[0,1],[.1,-.5],[1,-.3],[.8,.7]]);ctx.restore()});
+ ctx.fillStyle='#ffca58';trail.forEach(p=>ctx.fillRect(p.x,p.y,p.t*11,p.t*11));
+ ctx.save();ctx.translate(x,H-60);if(immune>0)ctx.globalAlpha=.6+.4*Math.cos(age*28);
+ poly('#ff9952',[[-7,12],[0,32+Math.sin(age*45)*7],[7,12]]);
+ poly('#25bcd8',[[-29,17],[-5,-11],[0,-28],[5,-11],[29,17],[0,10]]);
+ poly('#adffff',[[0,-28],[10,17],[-10,17]]);poly('#153675',[[0,-15],[5,5],[-5,5]]);ctx.restore();
+ hud.textContent='◆ '.repeat(hp)+'  '+points+'  •  Best '+best;requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
+</script></html>

@@ -365,6 +365,8 @@
       document.getElementById('hud-score').innerText = score;
     }
 
+    const playerArt=new Image();
+    playerArt.src='./ride.webp';
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -483,6 +485,9 @@
       ctx.ellipse(0, 8, 16, 36, 0, 0, Math.PI * 2);
       ctx.fill();
 
+      if(playerArt.naturalWidth){
+        ctx.drawImage(playerArt,-20,-39,40,78);
+      } else {
       // Rear Wheel
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(-4, 14, 8, 22);
@@ -529,6 +534,7 @@
       ctx.textAlign = 'center';
       ctx.fillText('EXPRESS', 0, 27);
 
+      }
       // Turbo Boost Flame
       if (isBoosting) {
         ctx.fillStyle = '#00f5ff';

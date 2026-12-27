@@ -292,6 +292,8 @@
       }
     }
 
+    const playerArt=new Image();
+    playerArt.src='./ride.webp';
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -389,6 +391,9 @@
       ctx.ellipse(0, 4, 44, 24, 0, 0, Math.PI * 2);
       ctx.fill();
 
+      if(playerArt.naturalWidth){
+        ctx.save();ctx.rotate(Math.PI/2);ctx.drawImage(playerArt,-22,-44,44,88);ctx.restore();
+      } else {
       // Body (Crimson Metallic)
       ctx.fillStyle = '#e11d48';
       ctx.beginPath();
@@ -401,6 +406,7 @@
       ctx.roundRect(-16, -15, 36, 30, 4);
       ctx.fill();
 
+      }
       // Front Headlight Cones (projecting beam forward)
       ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
       ctx.beginPath();

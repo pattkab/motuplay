@@ -22,18 +22,11 @@ const structuredData = {
   "description": game.fullDescription,
   "genre": [game.category, ...game.tags],
   "url": `https://motuplay.com/games/${game.slug}`,
-  "playMode": "SinglePlayer",
+  "playMode": game.slug === "seed-duel" ? ["SinglePlayer","MultiPlayer"] : "SinglePlayer",
   "applicationCategory": "Game",
   "operatingSystem": "Web Browser",
   "author": { "@type": "Organization", "name": game.developer },
   "publisher": { "@type": "Organization", "name": game.publisher },
-  "aggregateRating": {
-    "@type": "AggregateRating",
-    "ratingValue": game.ratingAverage || 4.8,
-    "reviewCount": game.ratingCount || 500,
-    "bestRating": "5",
-    "worstRating": "1"
-  }
 };
 ---
 
@@ -53,6 +46,7 @@ const structuredData = {
       <div class="stage-bar">
         <h1>{game.title}</h1>
         <div class="stage-actions">
+          <button type="button" id="save-game" class="ghost" aria-pressed="false">♡ Save</button>
           <button id="fullscreen-btn" class="ghost" type="button">Fullscreen</button>
           <button id="reload-btn" class="ghost" type="button">Restart</button>
         </div>
@@ -69,6 +63,7 @@ const structuredData = {
     </section>
 
     <p class="lede">{game.shortDescription}</p>
+    {game.features.length > 0 && <details class="fold"><summary>Game features</summary><ul>{game.features.map((item) => <li>{item}</li>)}</ul></details>}
 
     <section class="block" id="controls">
       <h2>Controls</h2>
@@ -115,6 +110,13 @@ const structuredData = {
   <Footer />
 
   <script is:inline define:vars={{ slug: game.slug }}>
+    const saveGame = document.getElementById("save-game");
+    try {
+      const readSaved = () => new Set(JSON.parse(localStorage.getItem("motu.saved") || "[]"));
+      function paintSaved(on){saveGame.textContent=on?"♥ Saved":"♡ Save";saveGame.setAttribute("aria-pressed",String(on))}
+      paintSaved(readSaved().has(slug));
+      saveGame.onclick=()=>{const list=readSaved(); if(list.has(slug))list.delete(slug);else list.add(slug);try{localStorage.setItem("motu.saved",JSON.stringify([...list]));paintSaved(list.has(slug))}catch{saveGame.textContent="Storage unavailable"}};
+    } catch {saveGame.hidden=true}
     const container = document.getElementById('game-frame-container');
     const iframe = document.getElementById('game-iframe');
     const fullscreenBtn = document.getElementById('fullscreen-btn');

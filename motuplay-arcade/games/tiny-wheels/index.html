@@ -187,7 +187,7 @@
 
     const VEHICLES = [
       { id: 'SchoolBus', name: 'Sunny School Bus', desc: 'Reliable & cheerful school bus. Safe stops!', color: 0xF5B400, cost: 0, unlocked: true, speed: 6, accel: 6, hand: 5.5, health: 4 },
-      { id: 'SportsCar', name: 'Turbo GT', desc: 'Ultra-fast wedge racer with spoiler!', color: 0xEA3546, cost: 400, unlocked: false, speed: 9, accel: 8.5, hand: 7.5, health: 2 },
+      { id: 'SportsCar', name: 'Turbo GT', desc: 'Ultra-fast wedge racer with spoiler!', color: 0xffb400, cost: 400, unlocked: false, speed: 9, accel: 8.5, hand: 7.5, health: 2 },
       { id: 'PoliceCar', name: 'Cruiser 99', desc: 'Police cruiser with flashing beacons.', color: 0x1E3888, cost: 600, unlocked: false, speed: 7.5, accel: 7.5, hand: 7, health: 3 },
       { id: 'FireTruck', name: 'Rescue Engine', desc: 'Heavy rescue vehicle with emergency ladder.', color: 0xD62828, cost: 800, unlocked: false, speed: 6, accel: 5.5, hand: 5, health: 5 },
       { id: 'MonsterTruck', name: 'Big Wheeler', desc: 'High-suspension monster tires crush bumps.', color: 0x2EC4B6, cost: 1200, unlocked: false, speed: 7, accel: 6.5, hand: 6.5, health: 5 }
@@ -342,7 +342,7 @@
       const group = new THREE.Group();
       const vehData = VEHICLES.find(v => v.id === type) || VEHICLES[0];
       const bodyMat = new THREE.MeshStandardMaterial({ color: vehData.color, roughness: 0.35, metalness: 0.25 });
-      const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xcfeafe, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.55 });
+      const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x174875, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.87 });
       const rubberMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.95 });
       const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.2, metalness: 0.9 });
       const glowWhite = new THREE.MeshStandardMaterial({ color: 0xfffde7, emissive: 0xfff3c4, emissiveIntensity: 1.2 });
@@ -397,16 +397,59 @@
           w.position.set(...pos);
           group.add(w);
         });
+        box(1.52,.68,.06,glassMat,0,1.42,-2.29);
+        box(.08,.7,.08,bodyMat,0,1.42,-2.31);
+        box(1.96,.11,4.28,rubberMat,0,.92,-.15);
+        for(const side of [-1,1]){
+          box(.22,.13,.09,glowRed,.68*side,1.83,-2.29);
+          box(.12,.32,.16,rubberMat,1.08*side,1.56,1.76);
+        }
       } else {
-        // Sports car / Other vehicle
-        box(1.7, 0.46, 3.3, bodyMat, 0, 0.46, 0);
-        box(1.25, 0.42, 1.35, glassMat, 0, 0.74, -0.15);
-        box(0.22, 0.14, 0.08, glowWhite, -0.55, 0.48, 1.67);
-        box(0.22, 0.14, 0.08, glowWhite, 0.55, 0.48, 1.67);
-        box(0.5, 0.08, 0.06, glowRed, 0, 0.48, -1.67);
-        [[-0.88, 0.32, 1.1], [0.88, 0.32, 1.1], [-0.88, 0.34, -1.05], [0.88, 0.34, -1.05]].forEach(pos => {
-          const w = createWheelMesh(0.66, 0.3); w.position.set(...pos); group.add(w);
-        });
+        const fire=type==='FireTruck', big=type==='MonsterTruck', cop=type==='PoliceCar';
+        const y=big ? .88 : fire ? .65 : .49;
+        const blue=new THREE.MeshStandardMaterial({color:0x117aff,emissive:0x154dff});
+        const white=new THREE.MeshStandardMaterial({color:0xf3f6ff});
+        const cab=fire ? 1 : big ? .4 : -.16;
+        const roof=y+(fire ? 1.24 : big ? .94 : cop ? .86 : .74);
+        box(1.74,.5,3.34,bodyMat,0,y,0);
+        box(1.67,.16,3.4,rubberMat,0,y-.25,0);
+        box(1.46,roof-y-.25,1.34,glassMat,0,(roof+y+.25)/2,cab);
+        box(1.52,.1,1.36,bodyMat,0,roof,cab);
+        box(1.12,.18,.08,rubberMat,0,y,1.68);
+        box(1.55,.13,.08,chromeMat,0,y-.16,-1.7);
+        for(const side of [-1,1]){
+          box(.34,.14,.08,glowRed,.63*side,y+.1,-1.68);
+          box(.3,.12,.08,glowWhite,.65*side,y+.1,1.68);
+          box(.18,.12,.23,bodyMat,.85*side,y+.42,cab+.48);
+          box(.08,roof-y-.25,.09,bodyMat,.73*side,(roof+y+.25)/2,cab-.12);
+          if(cop||fire){
+            box(.54,.16,.23,side===1?blue:glowRed,.29*side,roof+.13,cab);
+            box(.03,.25,1.5,white,.88*side,y,cab);
+          }
+          if(fire){
+            box(.08,.09,2.92,chromeMat,.38*side,roof,-.29);
+            for(let k=0;k<3;k++)box(.05,.55,.54,chromeMat,.86*side,y+.54,-1.31+k*.63);
+          }else if(big){
+            box(.15,.34,1.78,bodyMat,side*.78,y+.38,-.77);
+            box(.1,.82,.11,chromeMat,side*.59,y+.62,-.45);
+          }else if(!cop){
+            box(.08,.28,.11,rubberMat,side*.55,y+.37,-1.42);
+            box(.19,.025,1.12,rubberMat,side*.16,y+.26,1.08);
+            box(.19,.025,1.35,rubberMat,side*.16,roof+.06,cab);
+          }
+          for(const z of [-1.08,1.08]){
+            const d=big ? 1.19 : fire ? .87 : .71;
+            const wheel=createWheelMesh(d,big ? .49 : .32);
+            wheel.position.set(side*(big ? .99 : .87),d/2,z);group.add(wheel);
+            if(big&&side===1)box(1.9,.14,.16,chromeMat,0,.6,z);
+          }
+        }
+        if(fire){
+          box(1.68,.82,1.95,bodyMat,0,y+.65,-.66);
+          for(let i=0;i<10;i++)box(.8,.06,.07,chromeMat,0,roof,-1.66+.29*i);
+        }else if(!big&&!cop){
+          box(1.86,.09,.32,rubberMat,0,y+.54,-1.43);
+        }
       }
 
       // Shield Aura Mesh

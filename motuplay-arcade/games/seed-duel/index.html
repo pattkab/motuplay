@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>seed-duel</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:white;font:bold clamp(13px,2.5vmin,19px) system-ui;background:radial-gradient(ellipse at 50% 70%,#412068,#080c24 78%);height:100dvh;display:grid;place-items:center;overflow:hidden;user-select:none}
+button{cursor:pointer;background:#28274b;border:1px solid #ffffff45;color:white;font:inherit;border-radius:14px;padding:9px 13px}
+button:hover,button:focus-visible{outline:2px solid #8dfdf3}
+.gold{background:#ffcf55;color:#211236}
+header,footer{display:flex;align-items:center;gap:9px;justify-content:center}
+</style>
+<script src="/sdk/motuplay-sdk.js"></script>
+<script>
+const sdk=window.MotuPlay;
+sdk?.init({gameId:'seed-duel'}).then(()=>sdk.gameReady());
+function read(k){try{return +localStorage.getItem(k)||0}catch{return 0}}
+function save(k,v){try{localStorage.setItem(k,v)}catch{}}
+</script>
+<style>
+body{background:linear-gradient(#07131dbb,#081322f5),url(/images/games/seed-duel-cover.webp) center/cover;overflow:auto;text-align:center}
+main{width:min(96vw,130vh,850px);padding:10px 0}
+h1{margin:0;color:#ffd279;font-size:1.6em}p{margin:.6em auto;max-width:54ch;font-weight:500}
+#pits{display:grid;grid-template-columns:repeat(6,1fr);gap:1.5vw;gap:min(1.5vw,13px);padding:3%;background:linear-gradient(145deg,#bf7a3c,#592608);border:3px solid #d6954e;border-radius:24px;box-shadow:0 6px #351506}
+#pits button{border-radius:50%;aspect-ratio:1;background:#321808;box-shadow:inset 0 5px 12px #090503;position:relative;padding:0;border:2px solid transparent;font-size:clamp(16px,3vw,28px)}
+#pits button:enabled{border-color:#93fff0}
+#pits button:last-child{margin:0}
+i{width:15%;aspect-ratio:1.3;position:absolute;left:43%;top:44%;border-radius:60%;background:radial-gradient(at 32% 30%,white,#00c9bf 40%,#004444);transform:rotate(var(--angle)) translateY(-300%)}
+i:nth-child(even){background:radial-gradient(at 32% 30%,white,#ffac11 40%,#b43e01)}
+.score{margin:12px;color:#9fffe7}
+#notice{color:#ffcf55;min-height:1.6em;margin:.5em 0}
+</style>
+<main><h1>Seed Duel</h1>
+<div id="notice" role="status"></div>
+<div class="score" id="north"></div><div id="pits"></div><div class="score" id="south"></div>
+<footer><button id="solo" class="gold">Play computer</button><button id="pair">Two players</button></footer>
+<p>Pick a glowing bowl. Seeds travel around the board, one per bowl. Finish in your bank for another turn, or in an empty bowl on your side to capture the opposite seeds. Most seeds wins.</p></main>
+<script>
+const $=id=>document.getElementById(id);
+let pots,side,solo,timer,finished;
+function play(board,turn,i){
+ const a=board.slice(),bank=6+turn*7;
+ let n=a[i];a[i]=0;
+ while(n){i=(i+1)%14;if(i!==19-bank){a[i]++;n--}}
+ let note='';
+ if(i>=bank-6&&i<bank&&a[i]===1&&a[12-i]){
+   const take=a[12-i]+1;a[bank]+=take;a[i]=a[12-i]=0;note='Captured '+take+'! '
+ }
+ const end=[0,7].some(k=>a.slice(k,k+6).every(x=>!x));
+ if(end)for(let j=0;j<14;j++)if(j%7<6){a[j<6?6:13]+=a[j];a[j]=0}
+ return {a,end,turn:i===bank?turn:1-turn,note:i===bank?'Bonus turn! ':note}
+}
+function reset(ai){
+ clearTimeout(timer);solo=ai;side=0;finished=false;
+ pots=Array.from({length:14},(_,i)=>i%7===6?0:4);
+ $('solo').classList.toggle('gold',ai);$('pair').classList.toggle('gold',!ai);
+ sdk?.gameStart();render('')
+}
+function move(i){
+ if(finished||Math.floor(i/7)!==side||i%7===6||!pots[i])return;
+ const out=play(pots,side,i);pots=out.a;side=out.turn;finished=out.end;
+ if(finished){sdk?.submitScore(pots[6]);sdk?.gameOver({score:pots[6]})}
+ render(out.note)
+}
+function render(note){
+ const labels=solo?['You','Computer']:['Player 1','Player 2'];
+ $('north').textContent='← '+labels[1]+' • '+pots[13];
+ $('south').textContent=labels[0]+' • '+pots[6]+' →';
+ $('notice').textContent=finished?(pots[6]===pots[13]?'Draw!':labels[Number(pots[13]>pots[6])]+' won!')+' Choose a mode to replay.':note+(solo&&!side?'Your turn':labels[side]+' to play');
+ $('pits').replaceChildren();
+ for(const i of [12,11,10,9,8,7,0,1,2,3,4,5]){
+ const b=document.createElement('button');b.textContent=pots[i];
+ b.setAttribute('aria-label',labels[Math.floor(i/7)]+' bowl '+(i%7+1)+', '+pots[i]+' seeds');
+ b.disabled=finished||!pots[i]||Math.floor(i/7)!==side||!!(solo&&side);b.onclick=()=>move(i);
+ for(let j=0;j<Math.min(12,pots[i]);j++){const dot=document.createElement('i');dot.style.setProperty('--angle',360*j/Math.min(12,pots[i])+'deg');b.append(dot)}
+ $('pits').append(b)
+ }
+ if(!finished&&solo&&side){
+ const options=[7,8,9,10,11,12].filter(i=>pots[i]);
+ const value=i=>{const out=play(pots,1,i);return out.a[13]-out.a[6]+(out.end?0:out.turn*2)};
+ timer=setTimeout(()=>move(options.sort((a,b)=>value(b)-value(a))[0]),720)
+ }
+}
+$('solo').onclick=()=>reset(true);$('pair').onclick=()=>reset(false);reset(true);
+</script></html>

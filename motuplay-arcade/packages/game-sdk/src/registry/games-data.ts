@@ -32,7 +32,7 @@ export const GAME_REGISTRY: GameManifest[] = [
       '/images/games/tiny-wheels-screen3.webp'
     ],
     shortDescription: 'Flagship 3D arcade driving game! Pick up cartoon passengers in the Sunny School Bus, dodge road hazards, collect coins, and race against AI rivals.',
-    fullDescription: 'Tiny Wheels: City Rush is a cheerful 3D arcade driving game featuring vibrant cartoon cities, 10 unlockable miniature vehicles, and three exciting game modes: School Bus Adventure, Endless City Dash, and Mini Racing Championship. Maneuver across three lanes, collect shiny coins and power-ups (Coin Magnet, Protective Shield, Speed Boost, and 2x Multiplier), and upgrade your vehicle stats in the 3D garage.',
+    fullDescription: 'Tiny Wheels: City Rush is a cheerful 3D arcade driving game featuring vibrant cartoon cities, five miniature vehicles, and three exciting game modes: School Bus Adventure, Endless City Dash, and Mini Racing Championship. Maneuver across three lanes, collect shiny coins and power-ups (Coin Magnet, Protective Shield, Speed Boost, and 2x Multiplier), and upgrade your vehicle stats in the 3D garage.',
     controls: [
       { device: 'keyboard', action: 'Steer Left / Right', keys: ['A / D', 'Arrow Left / Right'] },
       { device: 'keyboard', action: 'Honk Horn', keys: ['H'] },
@@ -45,7 +45,7 @@ export const GAME_REGISTRY: GameManifest[] = [
     ],
     features: [
       '3 Game Modes: School Bus Adventure, Endless City Dash, Mini Racing Championship',
-      '10 Unique Vehicles: School Bus, Turbo Sports Car, Police Cruiser, Fire Truck, Monster Truck, Tuk-Tuk, and more',
+      'Five vehicles including a school bus, rescue engine and monster truck',
       'Interactive 3D Garage with upgrades for Speed, Acceleration, and Handling',
       'Parental Gate protection and family-friendly gameplay'
     ]
@@ -669,7 +669,241 @@ export const GAME_REGISTRY: GameManifest[] = [
       'Calming ambient nature birdsong and wooden tile audio',
       'Educational wildlife facts on chapter completion'
     ]
+  },
+
+  {
+    "id": "star-patrol",
+    "title": "Star Patrol",
+    "slug": "star-patrol",
+    "version": "1.0.0",
+    "tagline": "Pilot a starfighter through an accelerating asteroid belt",
+    "category": "action",
+    "tags": [
+      "space",
+      "survival",
+      "shooter"
+    ],
+    "engine": "html5-canvas",
+    "orientation": "responsive",
+    "supportsMobile": true,
+    "supportsDesktop": true,
+    "status": "published",
+    "featured": false,
+    "monetizationEnabled": false,
+    "publisher": "Potentia Motus Games",
+    "developer": "Potentia Motus Ventures Ltd",
+    "releaseDate": "2026-12-27",
+    "lastUpdated": "2026-12-27",
+    "assetSizeApprox": "6 KB",
+    "entryPoint": "/playables/star-patrol/index.html",
+    "thumbnail": "/images/games/star-patrol-thumb.webp",
+    "coverImage": "/images/games/star-patrol-cover.webp",
+    "screenshots": [],
+    "shortDescription": "Pilot a starfighter through an accelerating asteroid belt. Each hit earns ten points. Protect your three shields.",
+    "fullDescription": "Pilot a starfighter through an accelerating asteroid belt. Each hit earns ten points. Protect your three shields. Move early to line up a shot. Your cannon fires straight ahead. When rocks arrive in pairs, aim for the open lane first.",
+    "controls": [
+      {
+        "device": "keyboard",
+        "action": "Steer",
+        "keys": [
+          "\u2190 \u2192",
+          "A / D"
+        ]
+      },
+      {
+        "device": "touch",
+        "action": "Drag to steer",
+        "keys": [
+          "Touch"
+        ]
+      }
+    ],
+    "tips": [
+      "Move early to line up a shot. Your cannon fires straight ahead.",
+      "When rocks arrive in pairs, aim for the open lane first."
+    ],
+    "features": [
+      "Local progress",
+      "Touch and keyboard controls"
+    ]
+  },
+  {
+    "id": "honey-shift",
+    "title": "Honey Shift",
+    "slug": "honey-shift",
+    "version": "1.0.0",
+    "tagline": "Light the hive by flipping groups of cells",
+    "category": "brain",
+    "tags": [
+      "logic",
+      "puzzle",
+      "hexagon"
+    ],
+    "engine": "existing",
+    "orientation": "responsive",
+    "supportsMobile": true,
+    "supportsDesktop": true,
+    "status": "published",
+    "featured": false,
+    "monetizationEnabled": false,
+    "publisher": "Potentia Motus Games",
+    "developer": "Potentia Motus Ventures Ltd",
+    "releaseDate": "2026-12-27",
+    "lastUpdated": "2026-12-27",
+    "assetSizeApprox": "4 KB",
+    "entryPoint": "/playables/honey-shift/index.html",
+    "thumbnail": "/images/games/honey-shift-thumb.webp",
+    "coverImage": "/images/games/honey-shift-cover.webp",
+    "screenshots": [],
+    "shortDescription": "Light the hive by flipping groups of cells. Every move reverses one hexagon and all its neighbours. Solve each board to unlock the next.",
+    "fullDescription": "Light the hive by flipping groups of cells. Every move reverses one hexagon and all its neighbours. Solve each board to unlock the next. A corner affects fewer cells than the centre. Tapping the same cell twice cancels the move. Try undo to test a different route.",
+    "controls": [
+      {
+        "device": "keyboard",
+        "action": "Select and flip",
+        "keys": [
+          "Tab",
+          "Enter"
+        ]
+      },
+      {
+        "device": "touch",
+        "action": "Tap a hexagon",
+        "keys": [
+          "Touch"
+        ]
+      }
+    ],
+    "tips": [
+      "A corner affects fewer cells than the centre.",
+      "Tapping the same cell twice cancels the move. Try undo to test a different route."
+    ],
+    "features": [
+      "Local progress",
+      "Touch and keyboard controls"
+    ]
   }
+,
+
+  {
+    "id": "seed-duel",
+    "title": "Seed Duel",
+    "slug": "seed-duel",
+    "version": "1.0.0",
+    "tagline": "Play a seed-sowing strategy match against the computer or a friend on one device",
+    "category": "brain",
+    "tags": [
+      "mancala",
+      "strategy",
+      "board",
+      "two players",
+      "local multiplayer"
+    ],
+    "engine": "existing",
+    "orientation": "responsive",
+    "supportsMobile": true,
+    "supportsDesktop": true,
+    "status": "published",
+    "featured": false,
+    "monetizationEnabled": false,
+    "publisher": "Potentia Motus Games",
+    "developer": "Potentia Motus Ventures Ltd",
+    "releaseDate": "2026-12-27",
+    "lastUpdated": "2026-12-27",
+    "assetSizeApprox": "8 KB",
+    "entryPoint": "/playables/seed-duel/index.html",
+    "thumbnail": "/images/games/seed-duel-thumb.webp",
+    "coverImage": "/images/games/seed-duel-cover.webp",
+    "screenshots": [],
+    "shortDescription": "Play a seed-sowing strategy match against the computer or a friend on one device. Empty either row to finish the match. The remaining seeds go to their owners.",
+    "fullDescription": "Play a seed-sowing strategy match against the computer or a friend on one device. Empty either row to finish the match. The remaining seeds go to their owners. The lower row moves right, the upper row moves left. Aim to drop your final seed in your own bank for an extra turn. Land in an empty bowl on your side to capture seeds from the opposite bowl.",
+    "controls": [
+      {
+        "device": "keyboard",
+        "action": "Choose",
+        "keys": [
+          "Tab",
+          "Enter"
+        ]
+      },
+      {
+        "device": "touch",
+        "action": "Choose a bowl",
+        "keys": [
+          "Tap"
+        ]
+      }
+    ],
+    "tips": [
+      "The lower row moves right, the upper row moves left.",
+      "Aim to drop your final seed in your own bank for an extra turn.",
+      "Land in an empty bowl on your side to capture seeds from the opposite bowl."
+    ],
+    "features": [
+      "Computer opponent",
+      "Two players on one device"
+    ]
+  },
+  {
+    "id": "capital-flight",
+    "title": "Capital Flight",
+    "slug": "capital-flight",
+    "version": "1.0.0",
+    "tagline": "Explore Africa in ten questions",
+    "category": "brain",
+    "tags": [
+      "africa",
+      "geography",
+      "quiz",
+      "daily",
+      "capitals"
+    ],
+    "engine": "existing",
+    "orientation": "responsive",
+    "supportsMobile": true,
+    "supportsDesktop": true,
+    "status": "published",
+    "featured": false,
+    "monetizationEnabled": false,
+    "publisher": "Potentia Motus Games",
+    "developer": "Potentia Motus Ventures Ltd",
+    "releaseDate": "2026-12-27",
+    "lastUpdated": "2026-12-27",
+    "assetSizeApprox": "8 KB",
+    "entryPoint": "/playables/capital-flight/index.html",
+    "thumbnail": "/images/games/capital-flight-thumb.webp",
+    "coverImage": "/images/games/capital-flight-cover.webp",
+    "screenshots": [],
+    "shortDescription": "Explore Africa in ten questions. Each day brings a new route through African capitals. Practice mode gives you a different set of questions on demand.",
+    "fullDescription": "Explore Africa in ten questions. Each day brings a new route through African capitals. Practice mode gives you a different set of questions on demand. Look at the correct answer after each stop. Come back after midnight UTC for the next daily route.",
+    "controls": [
+      {
+        "device": "keyboard",
+        "action": "Choose",
+        "keys": [
+          "Tab",
+          "Enter"
+        ]
+      },
+      {
+        "device": "touch",
+        "action": "Select an answer",
+        "keys": [
+          "Tap"
+        ]
+      }
+    ],
+    "tips": [
+      "Look at the correct answer after each stop.",
+      "Come back after midnight UTC for the next daily route."
+    ],
+    "features": [
+      "Daily challenge",
+      "Practice rounds",
+      "Local daily best"
+    ]
+  }
+
 ];
 
 export function getGameBySlug(slug: string): GameManifest | undefined {

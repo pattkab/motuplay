@@ -918,3 +918,57 @@ kbd {
   .void-grid, .hero-road, .rider, .screen::before { animation: none; }
   .cabinet, .btn-play { transition: none; }
 }
+
+/* MotuPlay club */
+body.arcade{--void:#090d1b;--ink:#f7f8ff;--muted:#abb6ce;--line:#29334c;--cyan:#62ebda;--magenta:#9574ff;--lime:#cbff61;--display:var(--font)}
+body.arcade::before{background:radial-gradient(ellipse at 28% 0%,#202549,transparent 65%)}
+body .void{display:none}
+body .topbar{background:#0c1123f7;border-bottom:1px solid var(--line);box-shadow:none}
+body .brand-mark{background:#7247ff;border-radius:13px;box-shadow:none;transform:rotate(-7deg)}
+body .brand-word,body .brand-word span{font-weight:1000;letter-spacing:-.05em;text-shadow:none}
+body .brand-word span{color:var(--lime)}
+body .cat,.tools button{border-radius:30px;text-transform:none;letter-spacing:0;font-weight:700;padding:9px 16px;background:#1b233b;color:#d7e0f3;border:1px solid var(--line);cursor:pointer;font-size:14px}
+body .cat.is-on,.tools button[aria-pressed=true]{background:var(--lime);color:#101827;border-color:transparent;box-shadow:none}
+body .find input{border-radius:30px;background:#161d33;min-width:0}
+body .find{min-width:0}
+body .cabinet{border:1px solid #ffffff12;background:#161d32;box-shadow:none;border-radius:18px;padding:0;gap:0;overflow:hidden;transition:transform .2s,border-color .2s}
+body .cabinet:hover,.tools button:hover{transform:translateY(-3px);border-color:var(--cyan);box-shadow:0 12px 32px #02051270}
+body .cabinet .plaque{background:#161d32;padding:12px;display:grid;gap:3px}
+body .cabinet .game-name{font-size:15px;letter-spacing:0;text-transform:none;white-space:normal;line-height:1.25}
+body .cabinet .game-cat{font-size:12px;text-transform:capitalize;letter-spacing:.02em;color:var(--muted)}
+body .screen-shade{background:none}
+body .stage,body .stage-bar{background:#131a30;border-color:#29334c;box-shadow:none}
+body .stage-bar,body .stage-actions{flex-wrap:wrap}
+body .ghost[aria-pressed=true]{color:var(--lime)}
+.spot{position:relative;isolation:isolate;background:#151338;border-radius:26px;overflow:hidden;margin-top:22px}
+.spot img,.spot:after{position:absolute;right:0;top:0;width:76%;height:100%;object-fit:cover;object-position:50% 52%;z-index:-2}
+.spot:after{content:"";width:100%;background:linear-gradient(90deg,#171338 24%,#171338d9 33%,transparent 64%);z-index:-1}
+.spot div{padding:clamp(24px,4vw,50px)}
+.spot strong{font-size:12px;letter-spacing:.15em;color:var(--lime)}
+.spot h1{font:1000 italic clamp(44px,5.2vw,76px)/.95 "Avenir Next",system-ui,sans-serif;letter-spacing:-.06em;margin:16px 0;text-shadow:0 4px 0 #080922}
+.spot em{color:#ffca44}
+.spot p{max-width:32ch;color:#e5e4ff;margin-bottom:22px}
+.spot a{display:inline-block;padding:13px 26px;background:var(--lime);color:#151328;font-weight:900;border-radius:14px;box-shadow:0 4px #84b739}
+.spot a:hover{background:white}
+.tools,.tools div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tools{margin:30px 0 18px}
+.tools h2{font-size:26px;letter-spacing:-.04em;margin:0 auto 0 0;font-weight:900}
+#shuffle{color:#83f6dc}
+#nothing{padding:50px 0}
+#library{margin-bottom:40px}
+@media(max-width:700px){
+body .stage-frame{height:70svh;aspect-ratio:auto}
+.tools h2{width:100%}.tools button{padding:9px 11px;font-size:12px}
+.spot img{width:100%;height:74%}
+.spot:after{background:linear-gradient(transparent 22%,#171338 73%)}
+.spot div{padding:145px 20px 25px}
+.spot p{margin:8px 0 15px;font-size:14px}
+.spot h1{margin:7px 0;font-size:39px}
+.spot strong{background:#171338;padding:5px 8px;border-radius:8px}
+body .brand-word{font-size:16px}
+body .topbar-row{gap:8px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+#total{color:#a6b9d7;font-size:.65em;vertical-align:middle;letter-spacing:0}
+@media(max-width:520px){body .topbar-row{min-height:0}body .stage-bar h1{font-size:1.2rem}body .stage-actions{gap:5px}body .ghost{padding:8px;font-size:13px}}

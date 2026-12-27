@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>honey-shift</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:white;font:bold clamp(13px,2.5vmin,19px) system-ui;background:radial-gradient(ellipse at 50% 70%,#412068,#080c24 78%);height:100dvh;display:grid;place-items:center;overflow:hidden;user-select:none}
+button{cursor:pointer;background:#28274b;border:1px solid #ffffff45;color:white;font:inherit;border-radius:14px;padding:9px 13px}
+button:hover,button:focus-visible{outline:2px solid #8dfdf3}
+.gold{background:#ffcf55;color:#211236}
+header,footer{display:flex;align-items:center;gap:9px;justify-content:center}
+</style>
+<script src="/sdk/motuplay-sdk.js"></script>
+<script>
+const sdk=window.MotuPlay;
+sdk?.init({gameId:'honey-shift'}).then(()=>sdk.gameReady());
+function read(k){try{return +localStorage.getItem(k)||0}catch{return 0}}
+function save(k,v){try{localStorage.setItem(k,v)}catch{}}
+</script>
+<style>
+body{grid-template-rows:1fr auto 1fr;text-align:center}
+#board{position:relative;width:min(96vw,74vh);aspect-ratio:1.06}
+#board button{position:absolute;width:19%;height:23%;transform:translate(-50%,-50%);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(#53467c,#211d48);font-size:min(5vw,5vh);color:#a49bc9;border:none;padding:0;transition:background .2s}
+#board button[aria-pressed=true]{background:linear-gradient(#fff29b,#ff9600);color:#993100}
+#board button:is(:hover,:focus-visible){background:#80f9ff;color:#181732}
+h1,p{margin:3px}h1{font-size:1.4em;color:#ffce44}footer{flex-wrap:wrap}
+</style>
+<div><h1>Honey Shift</h1><p>Light every cell. Each tap flips its neighbours too.</p><div id="status" role="status"></div></div>
+<div id="board"></div>
+<footer><button id="undo">Undo</button><button id="reset">Reset</button><button id="next" class="gold">Next puzzle</button></footer>
+<script>
+const cells=[],board=document.querySelector('#board'),statusBox=document.querySelector('#status');
+let level=Math.max(1,read('honey.level')),mask,moves,won;
+for(let r=-2;r<=2;r++)for(let q=-2;q<=2;q++)if(Math.abs(q+r)<=2){
+ const el=document.createElement('button'),i=cells.length;
+ el.style.left=50+(q+r/2)*20+'%';el.style.top=50+r*18+'%';
+ el.setAttribute('aria-label','Cell '+(i+1));el.onclick=()=>{if(!won){moves.push(i);flip(i);paint()}};
+ cells.push({el,q,r});board.append(el)
+}
+function flip(i){
+ const a=cells[i];
+ cells.forEach(({q,r},j)=>{if(Math.max(Math.abs(q-a.q),Math.abs(r-a.r),Math.abs(q+r-a.q-a.r))<=1)mask^=1<<j})
+}
+function start(){
+ let seed=level;mask=0;moves=[];
+ const pool=cells.map((_,i)=>i);
+ for(let i=0;i<Math.min(12,2+Math.floor(level/2));i++){
+ seed=(Math.imul(seed,1664525)+1013904223)>>>0;flip(pool.splice(seed%pool.length,1)[0])
+ }
+ if(!mask)flip(9);
+ sdk?.gameStart();paint()
+}
+function paint(){
+ won=mask===0;
+ cells.forEach(({el},i)=>{const on=!(mask&(1<<i));el.setAttribute('aria-pressed',on);el.textContent=on?'✦':'·';el.disabled=won});
+ statusBox.textContent=(won?'Hive complete! ':'')+'Level '+level+' • '+moves.length+' moves';
+ document.querySelector('#next').hidden=!won;
+ document.querySelector('#undo').disabled=!moves.length||won;
+ if(won){save('honey.level',level+1);sdk?.submitScore(level);sdk?.gameOver({score:level})}
+}
+document.querySelector('#undo').onclick=()=>{if(moves.length&&!won){flip(moves.pop());paint()}};
+document.querySelector('#reset').onclick=start;
+document.querySelector('#next').onclick=()=>{level++;start()};
+start();
+</script></html>
